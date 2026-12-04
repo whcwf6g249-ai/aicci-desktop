@@ -11,7 +11,7 @@
           <el-button tag="a" href="https://api.lolol1010.icu/docs/" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconExternalLink">
             网页版市场
           </el-button>
-          <el-button tag="a" href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconBook">
+          <el-button tag="a" href="https://api.lolol1010.icu/docs/" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconBook">
             开发者文档
           </el-button>
         </div>

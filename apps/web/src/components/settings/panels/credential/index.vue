@@ -60,7 +60,8 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
-import { saveSettings, settings } from "@/stores/settings";
+import { refreshModelChoices, saveSettings, settings } from "@/stores/settings";
+import { invalidateNodeModels } from "@toonflow/nodes-scaffold/nodeAi";
 import http from "@/lib/http";
 
 const draft = ref("");
@@ -86,7 +87,11 @@ async function save() {
   saving.value = true;
   try {
     await saveSettings(current => ({ ...current, aicciApiKey: draft.value.trim() }));
-    ElMessage.success(draft.value.trim() ? "密钥已保存" : "已清空密钥");
+    // ACT: 保存成功后强制刷新模型下拉，让刚同步的网站模型立即可见，不必等缓存自然过期。
+    invalidateNodeModels("language");
+    invalidateNodeModels("media");
+    await refreshModelChoices(true);
+    ElMessage.success(draft.value.trim() ? "密钥已保存，模型列表已更新" : "已清空密钥");
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "保存失败");
   } finally {

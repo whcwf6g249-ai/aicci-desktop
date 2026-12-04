@@ -2,6 +2,7 @@ import logger from "morgan";
 import express from "express";
 import cors from "cors";
 import { dirname, resolve } from "node:path";
+import { existsSync } from "node:fs";
 import { lstat, readdir, unlink } from "@toonflow/file";
 import type { Request, Response, NextFunction } from "express";
 import buildRoute from "@/core";
@@ -41,8 +42,19 @@ export async function createApp({
   if (dataDirectory) process.env.TOONFLOW_DATA_DIR = resolve(dataDirectory);
   const { default: conf } = await import("@/utils/conf");
   const { default: initializeProviders } = await import("@/utils/media/initializeProviders");
-  await initializeProviders(dirname(conf.path), process.env.TOONFLOW_BUILTIN_PROVIDERS_DIR
-    ?? resolve(import.meta.dirname, "../resources/builtinProviders"));
+  // ACT: 与 Claude Code 同理，打包后 server 在 <app>/bun/，内置供应商被拷到 <app>/builtinProviders。
+  // 按目录实际存在位置探测，兼容源码与打包两种布局。
+  const builtinProvidersDir = process.env.TOONFLOW_BUILTIN_PROVIDERS_DIR
+    ?? [
+      resolve(import.meta.dirname, "../builtinProviders"),           // 打包布局：bun 旁的 app/builtinProviders
+      resolve(import.meta.dirname, "../resources/builtinProviders"), // 源码布局：apps/server/resources/builtinProviders
+    ].find(dir => existsSync(dir))
+    ?? resolve(import.meta.dirname, "../resources/builtinProviders");
+  await initializeProviders(dirname(conf.path), builtinProvidersDir);
+  // ACT: 统一密钥模式下，桌面/移动 App 走 createApp() 而非 index.ts，之前从未启动目录同步，
+  // 导致用户填 Key 后模型目录缓存一直为空、下拉框误显示"请登录"。在此启动同步（内部幂等）。
+  const { startAicciCatalogSync } = await import("@/utils/ai/aicciCatalog");
+  startAicciCatalogSync();
   const providerDirectory = resolve(dirname(conf.path), "providers");
   const providerDirectoryInfo = await lstat(providerDirectory).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;

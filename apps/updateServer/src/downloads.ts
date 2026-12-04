@@ -117,16 +117,29 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]!));
 }
 
-function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[]) {
+function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[], mirrorBase: string) {
   const meta = platformMeta[platform];
+  // ACT: 火山 TOS 默认/传输加速域名禁止公网分发 APK（合规要求绑定 CNAME 自定义域名），
+  // 因此 Android 固定走本站下载，不启用镜像；其余桌面平台照常走 TOS 加速。
+  const useMirror = Boolean(mirrorBase) && platform !== "android";
   const own = assets.filter(asset => asset.platform === platform);
   const body = own.length
-    ? own.map(asset => `
-        <a class="downloadButton" href="download/${encodeURIComponent(asset.file)}" download>
-          <span class="arch">${archName[asset.arch]}</span>
-          <span class="meta">${escapeHtml(asset.version)} · ${formatSize(asset.size)}</span>
-          <span class="action">下载</span>
-        </a>`).join("")
+    ? own.map(asset => {
+        const primaryHref = useMirror
+          ? `${mirrorBase}/${encodeURIComponent(asset.file)}`
+          : `download/${encodeURIComponent(asset.file)}`;
+        const backup = useMirror
+          ? `<a class="backupLink" href="download/${encodeURIComponent(asset.file)}" download>备用线路（本站）</a>`
+          : "";
+        return `
+        <div class="asset">
+          <a class="downloadButton" href="${escapeHtml(primaryHref)}" download${useMirror ? ' rel="noopener"' : ""}>
+            <span class="arch">${archName[asset.arch]}</span>
+            <span class="meta">${escapeHtml(asset.version)} · ${formatSize(asset.size)}</span>
+            <span class="action">${useMirror ? "高速下载" : "下载"}</span>
+          </a>${backup}
+        </div>`;
+      }).join("")
     : `<div class="empty">暂未提供，稍后开放</div>`;
   // ACT: 各平台补充安装说明，避免用户误以为需要编译或不清楚如何安装。
   let hint = "";
@@ -148,7 +161,8 @@ function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[]) {
       </section>`;
 }
 
-export function renderDownloadPage(assets: DownloadAsset[]) {
+export function renderDownloadPage(assets: DownloadAsset[], mirrorBase = "") {
+  const mirror = mirrorBase.replace(/\/+$/, "");
   const version = assets.map(asset => asset.version).sort(compareVersion).at(-1) ?? "";
   return `<!doctype html>
 <html lang="zh-CN">
@@ -177,6 +191,11 @@ export function renderDownloadPage(assets: DownloadAsset[]) {
   .downloadButton { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-hover); color: inherit; text-decoration: none; transition: border-color .15s, background-color .15s, transform .15s; }
   .downloadButton:hover { border-color: #3d4a63; background: #22262f; transform: translateY(-1px); }
   .downloadButton:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .asset { flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; }
+  .asset .downloadButton { flex: 1 1 auto; }
+  .backupLink { align-self: flex-start; color: var(--muted); font-size: 12px; text-decoration: none; border-bottom: 1px dashed var(--line); }
+  .backupLink:hover { color: var(--brand); border-color: var(--brand); }
+  .backupLink:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .arch { font-weight: 620; font-size: 14px; min-width: 52px; }
   .meta { color: var(--muted); font-size: 12.5px; flex: 1; }
   .action { color: var(--brand); font-size: 13.5px; font-weight: 600; }
@@ -195,7 +214,7 @@ export function renderDownloadPage(assets: DownloadAsset[]) {
   <h1>下载 AICCI 客户端</h1>
   <p class="lead">选择你的系统，安装后填入 AICCI API 密钥即可使用。</p>
   <p class="version">${version ? `最新版本 v${escapeHtml(version)}` : "安装包正在准备中"}</p>
-  <div class="grid">${platformOrder.map(platform => renderPlatform(platform, assets)).join("")}</div>
+  <div class="grid">${platformOrder.map(platform => renderPlatform(platform, assets, mirror)).join("")}</div>
   <footer>
     安装包内已内置更新通道，后续版本可在客户端内直接升级。<br>
     接口文档：<a href="https://api.lolol1010.icu/docs/" rel="noopener">api.lolol1010.icu/docs</a>

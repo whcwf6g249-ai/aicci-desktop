@@ -275,8 +275,10 @@ export function saveSettings(update?: (current: Record<string, unknown>) => Reco
       } finally { applyingSettings = false; }
     }
     const accountChanged = Object.hasOwn(savedPatch, "toonflowProvider") || Object.hasOwn(savedPatch, "toonflowAccount");
-    if (accountChanged || Object.hasOwn(savedPatch, "customProviders")) invalidateNodeModels("language");
-    if (accountChanged) invalidateNodeModels("media");
+    // ACT: 统一密钥变更会让服务端立即同步模型目录，前端需失效语言/媒体缓存并强制刷新下拉列表。
+    const credentialChanged = Object.hasOwn(savedPatch, "aicciApiKey");
+    if (accountChanged || credentialChanged || Object.hasOwn(savedPatch, "customProviders")) invalidateNodeModels("language");
+    if (accountChanged || credentialChanged) invalidateNodeModels("media");
     if (accountChanged || Object.hasOwn(savedPatch, "mediaProviderConfigs")) {
       window.dispatchEvent(new Event("toonflow:provider-config-changed"));
     }

@@ -16,6 +16,12 @@ function readVerifyUrl() {
   return (process.env.UPDATE_VERIFY_URL ?? "").trim();
 }
 
+// ACT: 设置 DOWNLOAD_MIRROR_BASE 后，下载页主按钮改走该镜像（如 TOS 传输加速域名），本站链接作为备用。
+// 未设置时保持原行为，零配置变更。示例：https://6663.tos-accelerate.volces.com
+function readDownloadMirror() {
+  return (process.env.DOWNLOAD_MIRROR_BASE ?? "").trim().replace(/\/+$/, "");
+}
+
 function safeEqual(left: string, right: string) {
   const a = Buffer.from(left);
   const b = Buffer.from(right);
@@ -53,6 +59,7 @@ export function createApp(publicDirectory: string) {
   const publicDir = resolve(publicDirectory);
   const token = readToken();
   const verifyUrl = readVerifyUrl();
+  const mirrorBase = readDownloadMirror();
   const verifyCache = new Map<string, number>();
   const verifyTtl = 5 * 60_000;
   const hasAuth = Boolean(token || verifyUrl);
@@ -93,11 +100,11 @@ export function createApp(publicDirectory: string) {
 
   // 客户端下载页公开访问，方便直接发给新用户；更新清单与增量补丁仍需密钥。
   app.get("/", (_req, res) => {
-    res.set("Cache-Control", "no-cache").type("html").send(renderDownloadPage(listDownloads(publicDir)));
+    res.set("Cache-Control", "no-cache").type("html").send(renderDownloadPage(listDownloads(publicDir), mirrorBase));
   });
 
   app.get("/downloads.json", (_req, res) => {
-    res.set("Cache-Control", "no-cache").json({ assets: listDownloads(publicDir) });
+    res.set("Cache-Control", "no-cache").json({ assets: listDownloads(publicDir), mirrorBase });
   });
 
   app.get("/download/:name", async (req, res) => {

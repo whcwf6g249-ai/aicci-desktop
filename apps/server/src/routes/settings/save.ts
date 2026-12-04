@@ -55,7 +55,16 @@ export default router.put("/", validateFields({ expectedRevision: z.number().int
     if (!nextAccount?.token || nextAccount.token !== previousAccount?.token) settings.toonflowProvider = null;
     // 开关只由超管接口修改；保存时读取最新值，避免其他页面的旧快照覆盖。
     settings.multiTenantEnabled = u.multiTenant.isEnabled();
+    // ACT: 统一密钥发生变更时，立即拉取网站模型目录，避免"填了 Key 但模型列表要等 6 小时才刷新"。
+    // 刷新在 conf.set 之后执行，确保 getAicciApiKey() 读到新 Key；纯查询 GET，不消耗额度。
+    const previousApiKey = typeof previousSettings.aicciApiKey === "string" ? previousSettings.aicciApiKey.trim() : "";
+    const nextApiKey = typeof settings.aicciApiKey === "string" ? settings.aicciApiKey.trim() : "";
+    const apiKeyChanged = previousApiKey !== nextApiKey;
     u.conf.set("settings", settings);
+    if (apiKeyChanged && nextApiKey) {
+      const { refreshAicciCatalog } = await import("@/utils/ai/aicciCatalog");
+      await refreshAicciCatalog();
+    }
     await u.mcpRuntime.reloadMcpRuntime();
     return { customProviders: settings.customProviders ?? [], mediaProviderConfigs: settings.mediaProviderConfigs ?? {}, toonflowProvider: settings.toonflowProvider ?? null,
       aiModels: await u.ai.listAiModels(), nodeMenu: u.conf.get("settings.general.nodeMenu") ?? null, multiTenantEnabled: u.multiTenant.isEnabled() };

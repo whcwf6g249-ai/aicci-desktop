@@ -10,8 +10,19 @@ import { getAicciApiKey } from "@/utils/credential";
 
 const router = Router();
 
-// ACT: Claude Code 随发行包内置（resources/claude-code），不依赖全局安装。
-const claudeCodeDirectory = process.env.TOONFLOW_CLAUDE_CODE_DIR ?? resolve(import.meta.dirname, "../../../resources/claude-code");
+// ACT: Claude Code 随发行包内置，不依赖全局安装。
+// 源码运行时 server 在 apps/server/src/routes/claudeCode，资源在 apps/server/resources/claude-code；
+// 桌面/移动打包后 server 代码在 <app>/bun/，资源被拷到 <app>/claudeCode。
+// 按 cli.js 实际存在位置探测，兼容两种布局，避免打包后 fallback 指向不存在的路径。
+function resolveClaudeCodeDirectory() {
+  if (process.env.TOONFLOW_CLAUDE_CODE_DIR) return process.env.TOONFLOW_CLAUDE_CODE_DIR;
+  const candidates = [
+    resolve(import.meta.dirname, "../claudeCode"),                  // 打包布局：bun 旁的 app/claudeCode
+    resolve(import.meta.dirname, "../../../resources/claude-code"), // 源码布局：apps/server/resources/claude-code
+  ];
+  return candidates.find(dir => existsSync(resolve(dir, "cli.js"))) ?? candidates[0]!;
+}
+const claudeCodeDirectory = resolveClaudeCodeDirectory();
 const cliPath = resolve(claudeCodeDirectory, "cli.js");
 const aicciBaseUrl = process.env.TOONFLOW_AICCI_BASE_URL ?? "https://api.lolol1010.icu";
 const claudeCodeVersion = "1.0.128";
