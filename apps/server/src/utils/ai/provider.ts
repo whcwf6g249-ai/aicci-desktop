@@ -2,7 +2,8 @@ import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/pro
 import { getSupportedThinkingLevels, type KnownApi, type Model, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { defaultThinkingLevels, thinkingLevels, type ThinkingLevel } from "@/lib/modelReasoning";
 import conf from "@/utils/conf";
-import { applyAicciApiKey } from "@/utils/credential";
+import { applyAicciApiKey, isAicciProvider } from "@/utils/credential";
+import { getAicciCatalogModels } from "@/utils/ai/aicciCatalog";
 import { findModelContextLimits } from "@/utils/ai/modelContextLimits";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import { z } from "zod";
@@ -65,10 +66,33 @@ export function getAccountProvider() {
   return accountToken && parsed.success && parsed.data.token ? { ...parsed.data, apiKey: parsed.data.token } : undefined;
 }
 
+// ACT: AICCI 统一密钥模式下，把网站目录里的最新文本模型增量合并进内置供应商。
+// 保留本地已有模型及其能力配置（reasoningEfforts/contextWindow 等），只新增目录里的模型，不删除任何模型。
+function mergeAicciCatalog<T extends { id?: unknown; models?: unknown }>(provider: T): T {
+  if (!isAicciProvider(provider.id)) return provider;
+  const catalog = getAicciCatalogModels();
+  if (!catalog.length || !Array.isArray(provider.models)) return provider;
+  const existing = new Set<string>();
+  for (const model of provider.models) {
+    if (model && typeof model === "object" && typeof (model as { id?: unknown }).id === "string") {
+      existing.add((model as { id: string }).id);
+    }
+  }
+  const additions: { id: string; label: string }[] = [];
+  for (const model of catalog) {
+    if (existing.has(model.id)) continue;
+    // ACT: 只增补目录里本地尚不存在的模型；已有模型及其能力配置保持本地优先。
+    additions.push({ id: model.id, label: model.label });
+  }
+  if (!additions.length) return provider;
+  return { ...provider, models: [...provider.models, ...additions] } as T;
+}
+
 export function getConfiguredProviders() {
   const providers = conf.get("settings", {}).customProviders;
   const account = getAccountProvider();
-  return [...(account ? [account] : []), ...(Array.isArray(providers) ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow").map(applyAicciApiKey) : [])];
+  const resolved = [...(account ? [account] : []), ...(Array.isArray(providers) ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow").map(applyAicciApiKey) : [])];
+  return resolved.map(item => mergeAicciCatalog(item));
 }
 
 const builtinModels: Model<KnownApi>[] = getBuiltinProviders().flatMap(provider => getBuiltinModels(provider));

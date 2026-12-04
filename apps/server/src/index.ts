@@ -30,7 +30,10 @@ const { initializeMcpRuntime } = await import("./utils/mcp/runtime");
 const { startAutomations, stopAutomations } = await import("./agent/runtime/automations");
 const { startMobileLinkRuntime } = await import("./utils/mobileLink");
 const { startMultiTenantRuntime } = await import("./utils/multiTenant");
+const { startAicciCatalogSync, stopAicciCatalogSync } = await import("./utils/ai/aicciCatalog");
 await startMultiTenantRuntime(app);
+// ACT: 启动即拉取网站模型目录，之后定时刷新；统一密钥模式下文本模型不再依赖发行包写死的列表。
+startAicciCatalogSync();
 const server = app.listen(realPort, async (error?: Error) => {
   if (error) throw error;
   await initializeMcpRuntime(app, `http://127.0.0.1:${realPort}`, resolve(appDirectory, fromSource ? "packages/mcp/src/stdio.ts" : "build/mcp/stdio.js"));
@@ -42,6 +45,7 @@ const server = app.listen(realPort, async (error?: Error) => {
 
 async function shutdown() {
   server.close();
+  stopAicciCatalogSync();
   await stopAutomations();
   process.exit(0);
 }

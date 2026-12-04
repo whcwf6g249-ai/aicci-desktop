@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { aspectRatioPattern, getQuoteTotal, type Provider, type ProviderTaskData } from "@toonflow/providers";
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
-import { applyAicciMediaConfig } from "@/utils/credential";
+import { applyAicciMediaConfig, isAicciProvider } from "@/utils/credential";
+import { getAicciMediaModels } from "@/utils/ai/aicciCatalog";
 import { getAccountProvider } from "@/utils/ai/provider";
 import { getMediaProvider, listMediaProviders, loadMediaProviderSource } from "@/utils/media/provider";
 import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/utils/workspace/files";
@@ -45,6 +46,24 @@ function invalid(message: string): never {
   throw Object.assign(new Error(message), { status: 400 });
 }
 
+// ACT: AICCI 统一密钥模式下，把网站目录里的新媒体模型增量并入内置供应商。
+// 只增补本地尚不存在的模型，已有模型及其能力配置保持本地优先；能力字段取自目录 capabilities，
+// 生成时再由媒体适配器的 loadCatalog 按模型精确校正。
+function effectiveAicciModels<T>(provider: { id: string; models: T[] }): T[] {
+  const own = Array.isArray(provider.models) ? provider.models : [];
+  if (!isAicciProvider(provider.id)) return own;
+  const catalog = getAicciMediaModels();
+  if (!catalog.length) return own;
+  const existing = new Set<string>();
+  for (const model of own) {
+    if (model && typeof model === "object" && typeof (model as unknown as { id?: unknown }).id === "string") {
+      existing.add((model as unknown as { id: string }).id);
+    }
+  }
+  const additions = catalog.filter(model => !existing.has(model.id));
+  return additions.length ? [...own, ...additions as unknown as T[]] : own;
+}
+
 function requireGenerationMode(task?: MediaGenerationTask) {
   if (modelGateway.enabled()) {
     if (!task?.modelRouteCipher) invalid("多租户媒体生成必须通过持久任务提交");
@@ -66,7 +85,7 @@ export async function listMediaModels(): Promise<MediaModel[]> {
   const installedProviders = await listMediaProviders();
   installedProviders.sort((left, right) => Number(right.id === "toonflow") - Number(left.id === "toonflow"));
   // ACT: 模型能力以已安装源码为准，读取目录不请求在线预设；旧源码需更新后才能获得新增能力。
-  return installedProviders.filter(provider => provider.id !== "toonflow" || !!getAccountProvider()).flatMap(provider => provider.models.flatMap(model => {
+  return installedProviders.filter(provider => provider.id !== "toonflow" || !!getAccountProvider()).flatMap(provider => effectiveAicciModels(provider).flatMap(model => {
     if (model.type !== "image" && model.type !== "video" && model.type !== "audio") return [];
     return [{
       providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: model.label, type: model.type,
