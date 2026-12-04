@@ -120,6 +120,10 @@ function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[]) {
           <span class="action">下载</span>
         </a>`).join("")
     : `<div class="empty">暂未提供，稍后开放</div>`;
+  // ACT: Linux 安装包内置完整程序，只有运行时在安装时补齐，提前说明避免误以为要编译。
+  const hint = platform === "linux" && own.length
+    ? `<p class="cardHint">下载后双击或用 <code>sudo apt install ./${escapeHtml(own[0]!.file)}</code> 安装，首次安装会自动补齐运行时（约 51 MB），无需编译。</p>`
+    : "";
   return `
       <section class="card">
         <header>
@@ -129,7 +133,7 @@ function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[]) {
             <p>${meta.note}</p>
           </div>
         </header>
-        <div class="buttons">${body}</div>
+        <div class="buttons">${body}</div>${hint}
       </section>`;
 }
 
@@ -166,6 +170,8 @@ export function renderDownloadPage(assets: DownloadAsset[]) {
   .meta { color: var(--muted); font-size: 12.5px; flex: 1; }
   .action { color: var(--brand); font-size: 13.5px; font-weight: 600; }
   .empty { flex: 1; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; }
+  .cardHint { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+  .cardHint code { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: #1b1f27; color: #cfd8e6; font-size: 12px; word-break: break-all; }
   footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.9; }
   footer a { color: #a9c4ff; text-decoration: none; }
   footer a:hover { text-decoration: underline; }
