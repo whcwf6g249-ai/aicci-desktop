@@ -119,7 +119,9 @@ async function manageEntry(action: "mkdir" | "rename" | "remove", entry?: Worksp
       await files.remove(entry.path, entry.type === "directory");
     } else {
       const { value } = await ElMessageBox.prompt("请输入名称", action === "mkdir" ? "新建文件夹" : "重命名", {
-        inputValue: entry?.name ?? "新建文件夹",
+        // ACT: 新建时留空并要求重新输入，避免默认值被当成前缀追加成「新建文件夹xxx」。
+        inputValue: action === "mkdir" ? "" : entry?.name ?? "",
+        inputPlaceholder: action === "mkdir" ? "新建文件夹" : undefined,
         inputValidator: value => {
           const name = value?.trim();
           return !!name && name !== "." && name !== ".." && !/[\\/:*?"<>|\u0000-\u001f]/.test(name) || translate("请输入有效的单个文件或文件夹名称");

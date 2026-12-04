@@ -104,7 +104,7 @@
       </div>
     </el-card>
 
-    <section class="sponsorPanel" aria-label="赞助商">
+    <section v-if="sponsors.length" class="sponsorPanel" aria-label="赞助商">
       <h3 class="sponsorTitle">
         <icon-gift :size="20" aria-hidden="true" />
         赞助商
@@ -306,8 +306,8 @@ const sponsors = ref<Sponsor[]>([]);
 onMounted(async () => {
   try {
     sponsors.value = await http<Sponsor[]>({ method: "GET", url: "/api/channel/community/getSponsorList", signal: controller.signal });
-  } catch (error) {
-    if (!controller.signal.aborted) ElMessage.error(getUpdateError(error));
+  } catch {
+    // ACT: 本地版没有在线渠道，赞助商列表取不到时保持区块隐藏，不打断关于页。
   }
 });
 

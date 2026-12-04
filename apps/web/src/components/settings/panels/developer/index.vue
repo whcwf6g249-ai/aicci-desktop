@@ -467,12 +467,13 @@ async function openDevTools() {
 
       .updateSourceEditor {
         display: flex;
-        flex: 1;
+        flex: 1 1 460px;
         flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 8px;
-        min-width: min(100%, 280px);
+        min-width: 0;
 
-        .el-input { flex: 1; min-width: 200px; }
+        .el-input { flex: 1 1 220px; min-width: 0; }
       }
     }
 
