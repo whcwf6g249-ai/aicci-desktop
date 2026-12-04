@@ -37,6 +37,10 @@ jobs:
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
+      - name: 恢复内置 Claude Code 运行时
+        shell: pwsh
+        run: bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
+
       - name: 解析版本号
         id: version
         shell: pwsh
