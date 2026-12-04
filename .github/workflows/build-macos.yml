@@ -1,0 +1,158 @@
+name: 构建 macOS 安装包
+
+# 触发方式：
+#   1. Actions 页面手动运行，填版本号
+#   2. 推送 v2.0.3 这类 tag
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（X.Y.Z）"
+        required: true
+        default: "2.0.2"
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+            target: macArm64
+          - arch: x64
+            runner: macos-15-intel
+            target: macX64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: --experimental-strip-types
+      HAS_DEPLOY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: 安装依赖
+        run: bun install --frozen-lockfile
+
+      - name: 恢复内置 Claude Code 运行时
+        run: bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
+
+      - name: 解析版本号
+        id: version
+        run: |
+          raw="${{ inputs.version }}"
+          if [ -z "$raw" ]; then raw="${{ github.ref_name }}"; raw="${raw#v}"; fi
+          if ! printf '%s' "$raw" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "版本号必须为 X.Y.Z，当前为：$raw" >&2
+            exit 1
+          fi
+          echo "value=$raw" >> "$GITHUB_OUTPUT"
+          echo "构建版本：$raw（${{ matrix.arch }}）"
+
+      - name: 初始化 Hutch 运行时锁
+        run: |
+          # prepareRuntime 需要 Hutch 登记当前平台 Bun 工具链；仓库里的 .hutch 被忽略。
+          mkdir -p .hutch
+          platform="macos-${{ matrix.arch }}"
+          bun -e '
+          import { writeFileSync } from "node:fs";
+          const platform = process.argv[1];
+          const lock = {
+            schemaVersion: 1,
+            kind: "hutch-project-dependencies",
+            objects: [{
+              type: "toolchain",
+              toolchain: "bun",
+              platform,
+              version: "1.4.5",
+              relativeRoot: `toolchains/bun/1.4.5/${platform}`,
+            }],
+          };
+          writeFileSync(".hutch/dependencies.lock", JSON.stringify(lock, null, 2));
+          console.log(JSON.stringify(lock, null, 2));
+          ' "$platform"
+
+      - name: 准备 Electrobun SDK
+        run: bun apps/desktop/node_modules/electrobun/bin/electrobun.cjs prepare
+
+      - name: 编译 macOS 原生启动库
+        run: bun packages/startup/scripts/buildMac.ts ${{ matrix.arch }}
+
+      - name: 构建 macOS 安装包及更新文件
+        id: build
+        env:
+          appVersion: ${{ steps.version.outputs.value }}
+          TOONFLOW_EXTERNAL_RUNTIME: "1"
+          # 不签名：macCodesign 默认非 1，electrobun 与 packageMacPkg 均跳过签名/公证。
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          # 首次构建：更新源尚无本平台基线，用 --initial 生成完整包，不依赖旧补丁基线。
+          bun run release:desktop "$version" --initial
+
+      - name: 列出产物
+        run: |
+          dir="build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}"
+          if [ ! -d "$dir" ]; then echo "产物目录不存在：$dir" >&2; exit 1; fi
+          ls -lh "$dir"
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicci-macos-${{ matrix.arch }}-${{ steps.version.outputs.value }}
+          path: |
+            build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}/*.pkg
+            build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}/*-update.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: 发布到更新服务器
+        if: env.HAS_DEPLOY == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          key="$HOME/.ssh/aicci_deploy"
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          chmod 600 "$key"
+          server="${DEPLOY_HOST:-47.83.157.89}"
+          remote="root@$server"
+          dir="build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}"
+          files=()
+          for f in "$dir"/*.pkg "$dir"/*-update.json; do
+            [ -f "$f" ] && files+=("$f")
+          done
+          if [ "${#files[@]}" -eq 0 ]; then echo "没有找到可发布的安装包" >&2; exit 1; fi
+          for f in "${files[@]}"; do
+            echo "上传 $(basename "$f")（$(( $(stat -f%z "$f") / 1048576 )) MB）"
+            scp -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$f" "${remote}:/root/aicci-update/public/"
+          done
+          ssh -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$remote" \
+            "chmod 644 /root/aicci-update/public/*.pkg /root/aicci-update/public/*update.json"
+
+      - name: 写入构建摘要
+        run: |
+          dir="build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}"
+          {
+            echo "## macOS ${{ matrix.arch }} ${{ steps.version.outputs.value }} 构建完成"
+            echo
+            echo "| 文件 | 大小 |"
+            echo "| --- | --- |"
+            for f in "$dir"/*; do
+              [ -f "$f" ] && echo "| $(basename "$f") | $(( $(stat -f%z "$f") / 1048576 )) MB |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
