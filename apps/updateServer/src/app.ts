@@ -4,6 +4,7 @@ import { lstatSync, withFileAccess } from "@toonflow/file";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { join, resolve } from "node:path";
 import { error } from "@/lib/responseFormat";
+import { findDownload, listDownloads, renderDownloadPage } from "@/downloads";
 
 // ACT: 设置 UPDATE_TOKEN 后所有更新文件都要求 Bearer 鉴权；未设置时保持公开，兼容本地测试。
 function readToken() {
@@ -26,6 +27,25 @@ function requestToken(req: Request) {
   if (header.startsWith("Bearer ")) return header.slice(7).trim();
   const custom = req.headers["x-update-token"];
   return typeof custom === "string" ? custom.trim() : "";
+}
+
+// ACT: 下载页与安装包对外公开，更新清单和增量补丁仍走鉴权；大文件保留 Range 与断点续传。
+function serveFile(req: Request, res: Response, filePath: string, downloadName?: string) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  // Bun 在响应头发出前断开只触发请求 aborted，不能只监听响应 close。
+  req.once("aborted", cancel);
+  res.once("close", cancel);
+  return withFileAccess([filePath], "read", () => new Promise<void>((done, fail) => {
+    if (req.aborted || res.destroyed) return done();
+    if (downloadName) res.attachment(downloadName);
+    res.sendFile(filePath, { cacheControl: false, lastModified: false, etag: false }, err => err ? fail(err) : done());
+  }), controller.signal).catch(err => {
+    if (!controller.signal.aborted && !req.aborted && !res.destroyed) throw err;
+  }).finally(() => {
+    req.off("aborted", cancel);
+    res.off("close", cancel);
+  });
 }
 
 export function createApp(publicDirectory: string) {
@@ -71,6 +91,25 @@ export function createApp(publicDirectory: string) {
     res.json({ ok: true, auth: token ? "bearer" : verifyUrl ? "upstream" : "none" });
   });
 
+  // 客户端下载页公开访问，方便直接发给新用户；更新清单与增量补丁仍需密钥。
+  app.get("/", (_req, res) => {
+    res.set("Cache-Control", "no-cache").type("html").send(renderDownloadPage(listDownloads(publicDir)));
+  });
+
+  app.get("/downloads.json", (_req, res) => {
+    res.set("Cache-Control", "no-cache").json({ assets: listDownloads(publicDir) });
+  });
+
+  app.get("/download/:name", async (req, res) => {
+    const asset = findDownload(publicDir, req.params.name);
+    if (!asset) {
+      res.status(404).end();
+      return;
+    }
+    res.set("Cache-Control", "public, max-age=3600");
+    await serveFile(req, res, join(publicDir, asset.file), asset.file);
+  });
+
   app.use(async (req, res, next) => {
     if (!hasAuth) return next();
     const supplied = requestToken(req);
@@ -92,22 +131,7 @@ export function createApp(publicDirectory: string) {
       res.status(404).end();
       return;
     }
-    const controller = new AbortController();
-    const cancel = () => controller.abort();
-    // Bun 在响应头发出前断开只触发请求 aborted，不能只监听响应 close。
-    req.once("aborted", cancel);
-    res.once("close", cancel);
-    try {
-      await withFileAccess([filePath], "read", () => new Promise<void>((resolve, reject) => {
-        if (req.aborted || res.destroyed) return resolve();
-        res.sendFile(filePath, { cacheControl: false, lastModified: false, etag: false }, err => err ? reject(err) : resolve());
-      }), controller.signal);
-    } catch (error) {
-      if (!controller.signal.aborted && !req.aborted && !res.destroyed) throw error;
-    } finally {
-      req.off("aborted", cancel);
-      res.off("close", cancel);
-    }
+    await serveFile(req, res, filePath);
   });
 
   app.use((err: Error & { status?: number; code?: string }, req: Request, res: Response, next: NextFunction) => {

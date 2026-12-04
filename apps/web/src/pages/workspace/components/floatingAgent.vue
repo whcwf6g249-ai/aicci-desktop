@@ -27,7 +27,7 @@
         tabindex="0"
         @pointerdown.stop="startInteraction($event, handle.edge)"
         @keydown="resizeWithKeyboard($event, handle.edge)" />
-      <agent v-model="visible">
+      <agent ref="agentRef" v-model="visible">
         <template #menuActions>
           <el-button
             text
@@ -190,6 +190,12 @@ onBeforeUnmount(() => {
   stopInteraction();
   window.removeEventListener("resize", resizeViewport);
 });
+
+const agentRef = ref<InstanceType<typeof agent>>();
+function fillPrompt(prompt: string) {
+  return agentRef.value?.fillPrompt(prompt);
+}
+defineExpose({ fillPrompt });
 </script>
 
 <style scoped lang="scss">

@@ -67,7 +67,7 @@
         </el-tooltip>
       </div>
     </div>
-    <floatingAgent v-model="agentVisible" :inert="workspaceStore.projectLoadingVisible" @resize="agentWidth = $event" />
+    <floatingAgent ref="floatingAgentRef" v-model="agentVisible" :inert="workspaceStore.projectLoadingVisible" @resize="agentWidth = $event" />
     <settings ref="settingsDialog" v-model="settingsVisible" />
     <modelInstallDialog ref="modelInstaller" />
   </main>
@@ -120,6 +120,13 @@ const panelOptions = [
 ];
 const agentVisible = ref(true);
 const agentWidth = ref(0);
+const floatingAgentRef = ref<InstanceType<typeof floatingAgent>>();
+// ACT: 画布空状态等入口通过这个能力打开 Agent 并预填提示词，发送仍由用户确认。
+provide("openAgentWithPrompt", async (prompt: string) => {
+  agentVisible.value = true;
+  await nextTick();
+  await floatingAgentRef.value?.fillPrompt(prompt);
+});
 const settingsVisible = ref(false);
 const settingsDialog = ref<InstanceType<typeof settings>>();
 const modelInstaller = ref<InstanceType<typeof modelInstallDialog>>();

@@ -95,7 +95,34 @@ UPDATE_VERIFY_URL=http://127.0.0.1:13000/v1/models
 
 改完执行 `systemctl restart aicci-update` 生效。
 
-## 3. 发版
+## 3. 客户端下载页
+
+对外地址：
+
+| 地址 | 说明 |
+| --- | --- |
+| `https://api.lolol1010.icu/download` | 短链，301 到下载页 |
+| `https://api.lolol1010.icu/desktopUpdates/` | 下载页本体 |
+| `https://api.lolol1010.icu/desktopUpdates/downloads.json` | 机器可读的安装包索引 |
+
+页面由更新服务直接渲染（`apps/updateServer/src/downloads.ts`），**不需要密钥**，可以直接发给新用户。服务启动时实时扫描 `public/` 目录：
+
+- 只识别打包脚本产出的安装包：`aicci-<版本>-linux-<arch>.deb`、`aicci-<版本>-macos-<arch>.pkg`、`aicci-<版本>[-win-<arch>]-Setup.exe`
+- 同一平台同一架构只展示最高版本，旧包继续留在磁盘上供增量更新
+- 没有安装包的平台显示“暂未提供”
+
+公开与鉴权的边界：
+
+| 路径 | 鉴权 | 用途 |
+| --- | --- | --- |
+| `/`、`/downloads.json`、`/download/<安装包>` | 公开 | 新用户首次安装 |
+| `*-update.json`、`*.tar.zst`、`*.patch` | Bearer | 应用内更新 |
+
+安装包支持 Range（`206`）与 `Content-Disposition: attachment`，可直接用浏览器或下载工具续传。
+
+发新版本后无需改页面：`scripts/aicci/publish-to-server.sh` 把新包同步进 `public/`，刷新页面即可看到新版本号。Windows / macOS 安装包目前未产出，补齐后会自动出现在对应卡片。
+
+## 4. 发版
 
 ### ① 打包
 
@@ -143,7 +170,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   https://api.lolol1010.icu/desktopUpdates/stable-linux-x64-update.json
 ```
 
-## 4. 客户端配置
+## 5. 客户端配置
 
 正常情况**什么都不用配**：默认更新源已指向 `https://api.lolol1010.icu/desktopUpdates`，密钥自动用统一 API 密钥。
 
@@ -168,7 +195,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 `desktopUpdateToken` 留空即回落 `aicciApiKey`。
 
-## 5. 反代与网络
+## 6. 反代与网络
 
 nginx 片段在 `/etc/nginx/conf.d/api-resource-cloud.conf`，标记为 `>>> AICCI_UPDATE >>>`：
 
@@ -199,7 +226,7 @@ location = /desktopUpdates { return 301 /desktopUpdates/; }
 
 如果要绕开 Cloudflare（更快、更稳），可以给 `update.lolol1010.icu` 加一条**灰云** A 记录指向源站，单独签证书后把客户端地址换成它，服务端不用改。
 
-## 6. 排错
+## 7. 排错
 
 | 现象 | 原因 |
 | --- | --- |
@@ -213,7 +240,7 @@ location = /desktopUpdates { return 301 /desktopUpdates/; }
 | `/healthz` 正常但清单 404 | 反代路径被改写，或 `public/` 没同步 |
 | 502 | `aicci-update` 服务没起来，`systemctl status aicci-update` 看日志 |
 
-## 7. 安全边界
+## 8. 安全边界
 
 - 只走 HTTPS，客户端拒绝 302 跳转到 HTTP。
 - 服务只按白名单文件名返回文件，不解码 URL、不跟随符号链接、不列目录。

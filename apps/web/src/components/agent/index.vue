@@ -630,6 +630,15 @@ onBeforeUnmount(() => {
   window.removeEventListener("storage", syncReadMarker);
 });
 
+// ACT: 画布空状态等外部入口可以预填提示词，让用户确认后再发送，避免误触发计费。
+async function fillPrompt(prompt: string) {
+  if (!initialized.value) await loadHistory(true);
+  if (!conversations.value.length) await newConversation();
+  await nextTick();
+  await conversationRefs.get(conversationKey.value)?.fillPrompt(prompt);
+}
+defineExpose({ fillPrompt });
+
 </script>
 
 <style scoped lang="scss">

@@ -14,7 +14,15 @@
         </button>
       </div>
       <nav class="sidebarNav" aria-label="首页导航">
-        <button v-for="section in homeSections" :key="section.id" class="sidebarItem" :class="{ active: activeSection === section.id }" type="button" :aria-current="activeSection === section.id ? 'page' : undefined" :aria-label="translate(section.label)" :title="translate(section.label)" @click="showSection(section.id)">
+        <button v-for="section in homeSections.slice(0, 2)" :key="section.id" class="sidebarItem" :class="{ active: activeSection === section.id }" type="button" :aria-current="activeSection === section.id ? 'page' : undefined" :aria-label="translate(section.label)" :title="translate(section.label)" @click="showSection(section.id)">
+          <component :is="section.icon" :size="18" aria-hidden="true" />
+          <span class="sidebarText">{{ translate(section.label) }}</span>
+        </button>
+        <button class="sidebarItem" type="button" aria-label="画布" title="画布" :disabled="creating || opening" @click="openCanvas">
+          <icon-vector :size="18" aria-hidden="true" />
+          <span class="sidebarText">画布</span>
+        </button>
+        <button v-for="section in homeSections.slice(2)" :key="section.id" class="sidebarItem" :class="{ active: activeSection === section.id }" type="button" :aria-current="activeSection === section.id ? 'page' : undefined" :aria-label="translate(section.label)" :title="translate(section.label)" @click="showSection(section.id)">
           <component :is="section.icon" :size="18" aria-hidden="true" />
           <span class="sidebarText">{{ translate(section.label) }}</span>
         </button>
@@ -61,7 +69,7 @@ import axios from "axios";
 import { defineAsyncComponent, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, type ScrollbarInstance } from "element-plus";
-import { IconHome, IconCompass, IconFolder, IconTerminal2 } from "@tabler/icons-vue";
+import { IconHome, IconCompass, IconFolder, IconTerminal2, IconVector } from "@tabler/icons-vue";
 import type { HomeAdvertisement, HomeAdvertisements } from "@toonflow/server/channel";
 import logoUrl from "@toonflow/assets/logo.svg";
 import { useWorkspaceStore, type Project } from "@/stores/workspace";
@@ -263,6 +271,16 @@ async function openProject(project: Project) {
       ? err.response?.data.message || "无法打开项目，请重试"
       : err instanceof Error ? err.message : "无法打开项目，请重试");
   } finally { opening.value = false; }
+}
+
+// 画布依附于项目：有当前项目直接进入，否则打开最近项目，都没有就引导去新建。
+async function openCanvas() {
+  if (creating.value || opening.value) return;
+  if (workspaceStore.project?.directory) return openProject(workspaceStore.project);
+  const recent = [...workspaceStore.projectList].sort((left, right) => right.lastOpenedAt - left.lastOpenedAt)[0];
+  if (recent) return openProject(recent);
+  showSection("projects");
+  ElMessage.info("画布跟着项目走，请先新建一个项目并选择空文件夹");
 }
 
 // 首页面板传入创作请求；项目面板不传，改为选择文件夹新建或打开。

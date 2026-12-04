@@ -148,6 +148,7 @@ declare module 'vue' {
     IconTextSize: typeof import('@tabler/icons-vue')['IconTextSize']
     IconUpload: typeof import('@tabler/icons-vue')['IconUpload']
     IconUserCircle: typeof import('@tabler/icons-vue')['IconUserCircle']
+    IconVector: typeof import('@tabler/icons-vue')['IconVector']
     IconVideo: typeof import('@tabler/icons-vue')['IconVideo']
     IconWorld: typeof import('@tabler/icons-vue')['IconWorld']
     IconX: typeof import('@tabler/icons-vue')['IconX']
