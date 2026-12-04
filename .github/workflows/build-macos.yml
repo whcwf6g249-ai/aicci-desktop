@@ -132,17 +132,22 @@ jobs:
           server="${DEPLOY_HOST:-47.83.157.89}"
           remote="root@$server"
           dir="build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}"
-          files=()
-          for f in "$dir"/*.pkg "$dir"/*-update.json; do
-            [ -f "$f" ] && files+=("$f")
+          # 归档/校验/补丁先传，update.json 最后传，避免客户端先读到新清单却拿不到归档。
+          payload=()
+          for f in "$dir"/*.pkg "$dir"/*.tar.zst "$dir"/*checksum.json "$dir"/*.patch; do
+            [ -f "$f" ] && payload+=("$f")
           done
-          if [ "${#files[@]}" -eq 0 ]; then echo "没有找到可发布的安装包" >&2; exit 1; fi
-          for f in "${files[@]}"; do
+          manifests=()
+          for f in "$dir"/*-update.json; do
+            [ -f "$f" ] && manifests+=("$f")
+          done
+          if [ "${#payload[@]}" -eq 0 ] || [ "${#manifests[@]}" -eq 0 ]; then echo "没有找到可发布的安装包或更新清单" >&2; exit 1; fi
+          for f in "${payload[@]}" "${manifests[@]}"; do
             echo "上传 $(basename "$f")（$(( $(stat -f%z "$f") / 1048576 )) MB）"
             scp -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$f" "${remote}:/root/aicci-update/public/"
           done
           ssh -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$remote" \
-            "chmod 644 /root/aicci-update/public/*.pkg /root/aicci-update/public/*update.json"
+            "chmod 644 /root/aicci-update/public/*.pkg /root/aicci-update/public/*.tar.zst /root/aicci-update/public/*checksum.json /root/aicci-update/public/*.patch /root/aicci-update/public/*update.json"
 
       - name: 写入构建摘要
         run: |

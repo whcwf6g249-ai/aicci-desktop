@@ -141,15 +141,22 @@ jobs:
           $server = if ($env:DEPLOY_HOST) { $env:DEPLOY_HOST.Trim() } else { "47.83.157.89" }
           $remote = "root@$server"
           $artifactDir = "build/desktop/artifacts"
-          $files = Get-ChildItem $artifactDir -File | Where-Object { $_.Extension -eq ".exe" -or $_.Name -like "*-update.json" }
-          if (-not $files) { throw "没有找到可发布的安装包" }
+          # 更新清单(artifact.file)引用的 tar.zst 归档 + 校验清单 + 增量补丁必须与 update.json
+          # 一起发布，否则老用户自动更新时下载不到归档会失败。update.json 最后上传，避免
+          # 客户端先读到新清单却拿不到对应归档。
+          $payload = Get-ChildItem $artifactDir -File | Where-Object {
+            $_.Extension -eq ".exe" -or $_.Name -like "*.tar.zst" -or $_.Name -like "*checksum.json" -or $_.Name -like "*.patch"
+          }
+          $manifest = Get-ChildItem $artifactDir -File | Where-Object { $_.Name -like "*-update.json" }
+          $files = @($payload) + @($manifest)
+          if (-not $payload -or -not $manifest) { throw "没有找到可发布的安装包或更新清单" }
 
           foreach ($file in $files) {
             Write-Host "上传 $($file.Name)（$([math]::Round($file.Length/1MB,1)) MB）"
             scp -i $keyPath -o StrictHostKeyChecking=accept-new -o BatchMode=yes $file.FullName "${remote}:/root/aicci-update/public/"
             if ($LASTEXITCODE -ne 0) { throw "上传失败：$($file.Name)" }
           }
-          ssh -i $keyPath -o StrictHostKeyChecking=accept-new -o BatchMode=yes $remote "chmod 644 /root/aicci-update/public/*.exe /root/aicci-update/public/*-update.json"
+          ssh -i $keyPath -o StrictHostKeyChecking=accept-new -o BatchMode=yes $remote "chmod 644 /root/aicci-update/public/*.exe /root/aicci-update/public/*.tar.zst /root/aicci-update/public/*checksum.json /root/aicci-update/public/*.patch /root/aicci-update/public/*-update.json"
           if ($LASTEXITCODE -ne 0) { throw "设置文件权限失败" }
 
       - name: 写入构建摘要
