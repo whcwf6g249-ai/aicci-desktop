@@ -12,7 +12,7 @@ export const shaPattern = /^[a-f0-9]{64}$/;
 const buildPattern = /^[a-zA-Z0-9]{1,64}$/;
 const versionPattern = /^\d+\.\d+\.\d+$/;
 export type packageAsset = { file: string; size: number; sha256: string };
-export type versionInfo = { identifier: string; version: string; channel: string; hash: string; baseUrl: string };
+export type versionInfo = { identifier: string; version: string; channel: string; hash: string; baseUrl: string; token?: string };
 type downloadProgress = NonNullable<updateSnapshot["updateProgress"]>;
 
 export function validAsset(value: packageAsset | undefined, name: string): value is packageAsset {
@@ -29,17 +29,19 @@ export async function matches(path: string, sha256: string, size?: number) {
 }
 
 // 系统即将以管理员身份安装此包；包括重定向在内只接受 HTTPS，本机自定义更新源可用 HTTP。
-async function fetchAsset(baseUrl: string, name: string, signal: AbortSignal) {
+// ACT: 自建更新源可要求 Bearer 鉴权；重定向时保留同一凭据，避免跳转后丢失。
+async function fetchAsset(baseUrl: string, name: string, signal: AbortSignal, token?: string) {
   let url = new URL(name, baseUrl.replace(/\/?$/, "/"));
   let requiresHttps = false;
   url.searchParams.set("transaction", randomUUID());
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   for (let redirect = 0; redirect <= 5; redirect++) {
     requiresHttps ||= url.protocol === "https:";
     if (url.username || url.password || (url.protocol !== "https:" &&
       (requiresHttps || url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))) {
       throw new Error(t`更新地址无效`);
     }
-    const response = await fetch(url, { signal, redirect: "manual" });
+    const response = await fetch(url, { signal, redirect: "manual", headers });
     if (response.ok && response.body) return response.body;
     await response.body?.cancel();
     const location = response.headers.get("location");
@@ -51,7 +53,7 @@ async function fetchAsset(baseUrl: string, name: string, signal: AbortSignal) {
 
 export function readInstalledVersion(resourcesDirectory: string, channels: string[]): versionInfo {
   const info = JSON.parse(readFileSync(join(resourcesDirectory, "version.json"), "utf8"));
-  if (info?.identifier !== "local.toonflow.desktop" || !channels.includes(info.channel) || typeof info.version !== "string"
+  if (info?.identifier !== "icu.lolol1010.aicci" || !channels.includes(info.channel) || typeof info.version !== "string"
     || !versionPattern.test(info.version) || typeof info.hash !== "string" || !buildPattern.test(info.hash)
     || typeof info.baseUrl !== "string") throw new Error(t`桌面安装标识无效，请重新安装`);
   return info;
@@ -59,7 +61,7 @@ export function readInstalledVersion(resourcesDirectory: string, channels: strin
 
 export async function readPackageManifest(info: versionInfo, platform: "linux" | "macos") {
   const prefix = `${info.channel}-${platform}-${process.arch}`;
-  const body = await fetchAsset(info.baseUrl, `${prefix}-update.json`, AbortSignal.timeout(30000));
+  const body = await fetchAsset(info.baseUrl, `${prefix}-update.json`, AbortSignal.timeout(30000), info.token);
   const chunks: Uint8Array[] = [];
   let length = 0;
   for await (const chunk of body) {
@@ -79,9 +81,9 @@ export function packageAssetName(baseUrl: string, alias: string, file: string) {
   return baseUrl.replace(/\/$/, "") === "https://api.lolol1010.icu/web/version/desktopUpdates" ? alias : file;
 }
 
-export async function downloadPackage(baseUrl: string, asset: packageAsset, name: string, path: string, setProgress: (progress: downloadProgress) => void) {
+export async function downloadPackage(baseUrl: string, asset: packageAsset, name: string, path: string, setProgress: (progress: downloadProgress) => void, token?: string) {
   const signal = AbortSignal.timeout(15 * 60_000);
-  const body = await fetchAsset(baseUrl, name, signal);
+  const body = await fetchAsset(baseUrl, name, signal, token);
   const digest = createHash("sha256");
   const progress: downloadProgress = { phase: "downloading", received: 0, total: asset.size };
   setProgress(progress);

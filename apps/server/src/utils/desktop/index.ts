@@ -5,6 +5,7 @@ import conf from "@/utils/conf";
 import type { DesktopRuntime, desktopUpdateAttempt, updateSnapshot } from "@/types/desktop";
 import { msg, translateError, translateMessage } from "@/lib/i18n";
 import { messageError } from "@toonflow/i18n/errors";
+import { getAicciApiKey } from "@/utils/credential";
 
 const updateBaseUrls = {
   official: "https://api.lolol1010.icu/web/version/desktopUpdates",
@@ -90,15 +91,25 @@ function getUpdateBaseUrl(): string {
   return updateBaseUrls.official;
 }
 
-async function withUpdateSource<T>(updater: DesktopRuntime["updater"], updateBaseUrl: string, run: () => Promise<T>) {
-  // ACT: SDK 和 Windows 更新器均返回缓存对象；只在互斥的更新操作期间覆盖地址。
+// ACT: 自建更新源支持 Bearer 鉴权；未单独配置时复用统一密钥，保持「一个密钥」体验。
+function getUpdateToken(): string {
+  const settings = conf.get("settings", {});
+  const value = typeof settings.desktopUpdateToken === "string" ? settings.desktopUpdateToken.trim() : "";
+  return value || getAicciApiKey();
+}
+
+async function withUpdateSource<T>(updater: DesktopRuntime["updater"], updateBaseUrl: string, token: string, run: () => Promise<T>) {
+  // ACT: SDK 和 Windows 更新器均返回缓存对象；只在互斥的更新操作期间覆盖地址与凭据。
   const info = await updater.getLocalInfo();
   const baseUrl = info.baseUrl;
+  const previousToken = info.token;
   info.baseUrl = updateBaseUrl;
+  info.token = token || undefined;
   try {
     return await run();
   } finally {
     info.baseUrl = baseUrl;
+    info.token = previousToken;
   }
 }
 
@@ -173,10 +184,11 @@ export async function checkDesktopUpdate(req: Request): Promise<void> {
   state.checkingUpdate = true;
   state.updateError = "";
   const updateBaseUrl = getUpdateBaseUrl();
+  const updateToken = getUpdateToken();
   state.checkedBaseUrl = undefined;
   state.lastBaseUrl = updateBaseUrl;
   try {
-    state.updateError = (await withUpdateSource(updater, updateBaseUrl, () => updater.checkForUpdate())).error || "";
+    state.updateError = (await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.checkForUpdate())).error || "";
     if (!state.updateError) {
       await assertUpdateVersion(updater, state);
       state.checkedBaseUrl = updateBaseUrl;
@@ -196,6 +208,7 @@ export async function downloadDesktopUpdate(req: Request): Promise<void> {
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
   const updateBaseUrl = getUpdateBaseUrl();
+  const updateToken = getUpdateToken();
   if (state.checkedBaseUrl !== updateBaseUrl)
     throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateAvailable)
@@ -219,7 +232,7 @@ export async function downloadDesktopUpdate(req: Request): Promise<void> {
         state.updateProgress = { ...state.updateProgress, phase: "preparing", received: state.updateProgress?.received ?? 0 };
       }
     });
-    await withUpdateSource(updater, updateBaseUrl, () => updater.downloadUpdate!());
+    await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.downloadUpdate!());
     const update = updater.updateInfo();
     if (update?.error || !update?.updateReady) throw new Error(update?.error || "更新包尚未准备完成，请重试。");
     await assertUpdateVersion(updater, state);
@@ -241,6 +254,7 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
   const updateBaseUrl = getUpdateBaseUrl();
+  const updateToken = getUpdateToken();
   if (state.checkedBaseUrl !== updateBaseUrl)
     throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateReady)
@@ -255,7 +269,7 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
     if (!target?.version || !target.hash) throw new Error("更新包缺少目标版本或构建号，请重新下载。");
     if (updater.usesSystemInstaller) {
       // 用户可在系统安装器中取消或稍后安装，打开窗口就释放互斥，允许再次打开。
-      await withUpdateSource(updater, updateBaseUrl, () => updater.applyUpdate!());
+      await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.applyUpdate!());
       state.applyingUpdate = false;
       return;
     }
@@ -263,7 +277,7 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
     attempt = { attemptId: crypto.randomUUID(), runtimeId: updateRuntimeId, channel: local.channel, targetVersion: target.version, targetHash: target.hash };
     // ACT: SDK 可能直接退出进程，必须在交接前写入 app 外的数据目录。
     conf.set("desktopUpdateAttempt", attempt);
-    await withUpdateSource(updater, updateBaseUrl, () => updater.applyUpdate!());
+    await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.applyUpdate!());
     const error = updater.updateInfo()?.error;
     if (error) throw new Error(error);
     state.updateHandoffComplete = true;

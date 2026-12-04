@@ -13,7 +13,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 const hashPattern = /^[a-zA-Z0-9]{1,64}$/;
 const versionPattern = /^\d+\.\d+\.\d+$/;
-type versionInfo = { identifier: string; name: string; channel: string; version: string; hash: string; baseUrl: string };
+type versionInfo = { identifier: string; name: string; channel: string; version: string; hash: string; baseUrl: string; token?: string };
 type preparedUpdate = { version: string; hash: string; archiveSha256: string; arch: string };
 type updateLifecycle = { requestQuitApproval(): unknown; cancelQuitApproval(approval: unknown): void; quitAfterApproval(approval: unknown): void };
 
@@ -96,7 +96,7 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
   async function getLocalInfo() {
     if (!localInfo) {
       const info = await file(join(resourcesDirectory, "version.json")).json();
-      if (!info || info.identifier !== "local.toonflow.desktop" || !["stable", "canary", "dev"].includes(info.channel)
+      if (!info || info.identifier !== "icu.lolol1010.aicci" || !["stable", "canary", "dev"].includes(info.channel)
         || typeof info.version !== "string" || !versionPattern.test(info.version) || typeof info.hash !== "string" || !hashPattern.test(info.hash)
         || typeof info.baseUrl !== "string" || typeof info.name !== "string" || !/^[a-zA-Z0-9_-]+$/.test(info.name)) {
         throw new Error(t`桌面安装标识无效，请重新安装`);
@@ -143,6 +143,10 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
     return localInfo;
   }
 
+  function authHeaders() {
+    return localInfo?.token ? { Authorization: `Bearer ${localInfo.token}` } : undefined;
+  }
+
   function artifactUrl(fileName: string) {
     const baseUrl = new URL(localInfo.baseUrl.endsWith("/") ? localInfo.baseUrl : `${localInfo.baseUrl}/`);
     if (!["http:", "https:"].includes(baseUrl.protocol)) throw new Error(t`更新地址无效`);
@@ -160,7 +164,7 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
       const info = await getLocalInfo();
       state.error = "";
       if (info.channel === "dev") return state;
-      const response = await fetch(artifactUrl(`${info.channel}-win-${process.arch}-update.json`), { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
+      const response = await fetch(artifactUrl(`${info.channel}-win-${process.arch}-update.json`), { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]), headers: authHeaders() });
       if (!response.ok) throw new Error(t`检查更新失败：HTTP ${response.status}`);
       const chunks: Uint8Array[] = [];
       let size = 0;
@@ -202,7 +206,7 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
     const signal = AbortSignal.timeout(15 * 60_000);
     const progress: NonNullable<updateSnapshot["updateProgress"]> = { phase: "downloading", received: 0 };
     updateProgress = progress;
-    const response = await fetch(artifactUrl(fileName), { signal });
+    const response = await fetch(artifactUrl(fileName), { signal, headers: authHeaders() });
     if (!response.ok) throw new Error(t`下载更新失败：HTTP ${response.status}`);
     if (!response.body) throw new Error(t`下载更新失败：响应为空`);
     const contentLength = response.headers.get("content-length");

@@ -1,12 +1,32 @@
 import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import { lstatSync, withFileAccess } from "@toonflow/file";
+import { timingSafeEqual } from "node:crypto";
 import { join, resolve } from "node:path";
 import { error } from "@/lib/responseFormat";
+
+// ACT: 设置 UPDATE_TOKEN 后所有更新文件都要求 Bearer 鉴权；未设置时保持公开，兼容本地测试。
+function readToken() {
+  return (process.env.UPDATE_TOKEN ?? process.env.AICCI_UPDATE_TOKEN ?? "").trim();
+}
+
+function safeEqual(left: string, right: string) {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function requestToken(req: Request) {
+  const header = req.headers.authorization ?? "";
+  if (header.startsWith("Bearer ")) return header.slice(7).trim();
+  const custom = req.headers["x-update-token"];
+  return typeof custom === "string" ? custom.trim() : "";
+}
 
 export function createApp(publicDirectory: string) {
   const app = express();
   const publicDir = resolve(publicDirectory);
+  const token = readToken();
   app.set("case sensitive routing", true);
   app.disable("x-powered-by");
   app.disable("etag");
@@ -14,6 +34,18 @@ export function createApp(publicDirectory: string) {
   app.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
+  });
+
+  // 探活用，不暴露目录内容，也不需要鉴权。
+  app.get("/healthz", (_req, res) => {
+    res.json({ ok: true, auth: token ? "bearer" : "none" });
+  });
+
+  app.use((req, res, next) => {
+    if (!token) return next();
+    if (safeEqual(requestToken(req), token)) return next();
+    res.set("WWW-Authenticate", 'Bearer realm="aicci-updates"');
+    res.status(401).json(error("更新密钥无效或缺失", null, 401));
   });
 
   app.use(async (req, res) => {

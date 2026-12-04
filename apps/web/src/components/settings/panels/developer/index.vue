@@ -58,6 +58,7 @@
         </div>
         <div class="updateSourceEditor">
           <el-input v-model="customUpdateUrl" placeholder="https://example.com/desktopUpdates" aria-label="自定义更新源目录地址" clearable :disabled="savingUpdateUrl" @keyup.enter="saveCustomUpdateUrl" />
+          <el-input v-model="customUpdateToken" type="password" show-password placeholder="更新密钥（留空则使用统一 API 密钥）" aria-label="自定义更新源密钥" clearable :disabled="savingUpdateUrl" @keyup.enter="saveCustomUpdateUrl" />
           <el-button type="primary" :loading="savingUpdateUrl" @click="saveCustomUpdateUrl">保存</el-button>
         </div>
       </div>
@@ -163,6 +164,7 @@ const openingUpdateBox = ref(false);
 const updateBoxBuild = ref({ version: import.meta.env.appVersion ?? "", hash: import.meta.env.DEV ? "dev" : "" });
 const developerLocked = computed(() => !developerStore.developerConfirmed);
 const customUpdateUrl = ref(typeof settings.value.desktopUpdateCustomUrl === "string" ? settings.value.desktopUpdateCustomUrl : "");
+const customUpdateToken = ref(typeof settings.value.desktopUpdateToken === "string" ? settings.value.desktopUpdateToken : "");
 const savingUpdateUrl = ref(false);
 const updateUrlError = ref("");
 
@@ -198,9 +200,11 @@ async function saveCustomUpdateUrl() {
     savingUpdateUrl.value = true;
     await saveSettings(current => ({
       desktopUpdateCustomUrl: url,
+      desktopUpdateToken: customUpdateToken.value.trim(),
       ...(url || current.desktopUpdateSource !== "custom" ? {} : { desktopUpdateSource: "official" }),
     }));
     customUpdateUrl.value = url;
+    customUpdateToken.value = customUpdateToken.value.trim();
     ElMessage.success("自定义更新源已保存");
   } catch (error) {
     updateUrlError.value = axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || error.message : error instanceof Error ? error.message : "保存更新源失败";

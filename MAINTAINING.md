@@ -131,6 +131,28 @@ bun run package:desktop    # 出安装包
 
 ---
 
+## 3.1 自建更新服务器
+
+发版不再依赖任何官方服务：构建产物发布到 `apps/updateServer/public`，上传到自己的服务器，客户端凭 API 密钥拉取。
+
+```bash
+appVersion=2.0.1 bun run package:desktop   # 打包，产物含 *-update.json
+bun run publish:update <产物目录>            # 校验并写入 apps/updateServer/public
+rsync -av --delete apps/updateServer/public/ user@server:/srv/aicci-updates/
+```
+
+服务器启动（`UPDATE_TOKEN` 为空则不鉴权）：
+
+```bash
+UPDATE_TOKEN='...' HOST=0.0.0.0 PORT=8091 bun apps/updateServer/build/index.js
+```
+
+客户端在「设置 → 关于 → 更新源」选择自定义并填地址；密钥在「设置 → 开发者」填写，留空自动复用统一 API 密钥。
+
+完整协议、Nginx 配置、排错表见 [docs/update-server.md](docs/update-server.md)。
+
+---
+
 ## 4. 跟进上游更新
 
 ### 策略 A：锁定版本（推荐）
