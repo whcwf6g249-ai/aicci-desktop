@@ -48,6 +48,28 @@ jobs:
           "value=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "构建版本：$raw"
 
+      - name: 初始化 Hutch 运行时锁
+        shell: pwsh
+        run: |
+          # prepareRuntime 需要确认 Hutch 已登记当前平台的 Bun 工具链；
+          # 仓库里的 .hutch 被忽略，Linux 本地锁也不能用于 Windows runner。
+          New-Item -ItemType Directory -Force -Path ".hutch" | Out-Null
+          $lock = @{
+            schemaVersion = 1
+            kind = "hutch-project-dependencies"
+            objects = @(
+              @{
+                type = "toolchain"
+                toolchain = "bun"
+                platform = "windows-x64"
+                version = "1.4.5"
+                relativeRoot = "toolchains/bun/1.4.5/windows-x64"
+              }
+            )
+          }
+          $lock | ConvertTo-Json -Depth 6 | Set-Content -Path ".hutch/dependencies.lock" -Encoding utf8
+          Get-Content ".hutch/dependencies.lock"
+
       - name: 构建安装包
         shell: pwsh
         env:
