@@ -6,6 +6,7 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "build": "bun build src/index.ts --target=bun --minify --outdir build",
+    "build:node": "bun build src/index.ts --target=node --format=esm --outfile=build/node/index.js",
     "publish": "bun scripts/publish.ts",
     "typecheck": "tsc --noEmit"
   },

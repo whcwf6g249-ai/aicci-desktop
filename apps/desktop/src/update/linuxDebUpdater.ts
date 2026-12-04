@@ -138,8 +138,8 @@ export default function createLinuxDebUpdater(resourcesDirectory: string, dataDi
       if (installed.hash !== target.hash || installed.version !== target.version) throw new Error(t`更新包版本与清单不一致`);
       // 等待旧桌面进程及 SDK 启动器释放单实例锁；由原用户启动，绝不继承安装器的 root 身份。
       const restart = spawn("/bin/sh", ["-c",
-        '/usr/bin/timeout 120 /usr/bin/tail --pid="$1" -f /dev/null && /usr/bin/flock -w 90 "$2" /bin/true && exec /usr/bin/toonflow',
-        "toonflow", String(process.pid), join(dataDirectory, "desktopInstance.lock")], { detached: true, stdio: "ignore" });
+        '/usr/bin/timeout 120 /usr/bin/tail --pid="$1" -f /dev/null && /usr/bin/flock -w 90 "$2" /bin/true && exec /usr/bin/aicci',
+        "aicci", String(process.pid), join(dataDirectory, "desktopInstance.lock")], { detached: true, stdio: "ignore" });
       await once(restart, "spawn");
       restart.unref();
       await rm(join(cache, `${local.hash}.deb`), { force: true }).catch(error => console.warn("无法清理旧 DEB 缓存：", error));

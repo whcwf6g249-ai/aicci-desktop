@@ -61,6 +61,8 @@ const releasesDir = join(serverDir, "releases", targetFolder);
 const releaseDir = join(releasesDir, version);
 mkdirSync(publicDir, { recursive: true });
 mkdirSync(releasesDir, { recursive: true });
+// ACT: 同一版本重新打包后允许覆盖发布；version 已校验为纯版本号，不会越出 releasesDir。
+rmSync(releaseDir, { recursive: true, force: true });
 mkdirSync(releaseDir);
 try {
   for (const name of files) copyFileSync(join(artifactDir, name), join(releaseDir, name));

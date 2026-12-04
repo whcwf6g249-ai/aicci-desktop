@@ -87,24 +87,24 @@ try {
     await writeAtomic(join(controlDir, name), installerScript, { mode: 0o755 });
   }
 
-  await writeAtomic(join(binDir, "toonflow"), [
+  await writeAtomic(join(binDir, "aicci"), [
     "#!/bin/sh",
     "export TOONFLOW_INSTALL_METHOD=deb",
     'exec /opt/toonflow/bin/bun /opt/toonflow/Resources/app/linuxLauncher.js "$@"',
     "",
   ].join("\n"), { mode: 0o755 });
-  await writeAtomic(join(desktopDir, "toonflow.desktop"), [
+  await writeAtomic(join(desktopDir, "aicci.desktop"), [
     "[Desktop Entry]", "Version=1.0", "Type=Application", "Name=AICCI",
-    "Exec=/usr/bin/toonflow %u", "Icon=toonflow", "Terminal=false", "StartupNotify=true",
-    "Categories=AudioVideo;Graphics;", "MimeType=x-scheme-handler/toonflow;", "",
+    "Exec=/usr/bin/aicci %u", "Icon=aicci", "Terminal=false", "StartupNotify=true",
+    "Categories=AudioVideo;Graphics;", "MimeType=x-scheme-handler/aicci;", "",
   ].join("\n"), { mode: 0o644 });
-  await copyFile(resolve(projectDir, "packages/assets/logo.iconset/icon_256x256.png"), join(iconDir, "toonflow.png"));
-  await chmod(join(iconDir, "toonflow.png"), 0o644);
+  await copyFile(resolve(projectDir, "packages/assets/logo.iconset/icon_256x256.png"), join(iconDir, "aicci.png"));
+  await chmod(join(iconDir, "aicci.png"), 0o644);
   const sizeKiB = (await $`du -sk ${join(packageRoot, "opt")} ${join(packageRoot, "usr")}`.text())
     .trim().split("\n").reduce((sum, line) => sum + Number(line.split(/\s+/)[0]), 0)
     + Math.ceil(runtime.executableSize / 1024);
   await writeAtomic(join(controlDir, "control"), [
-    "Package: toonflow", `Version: ${version}`, "Section: graphics", "Priority: optional",
+    "Package: aicci", `Version: ${version}`, "Section: graphics", "Priority: optional",
     `Architecture: ${process.arch === "x64" ? "amd64" : "arm64"}`,
     "Maintainer: HBAI-Ltd <ltlctools@outlook.com>",
     `Installed-Size: ${sizeKiB}`,

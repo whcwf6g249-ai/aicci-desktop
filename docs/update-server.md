@@ -37,6 +37,13 @@ journalctl -u aicci-update -n 50     # 日志
 ls -lh /root/aicci-update/public/    # 当前分发的包
 ```
 
+换机器或重装时，服务器只需要 Node 18+，不需要 Bun：
+
+```bash
+bun run --cwd apps/updateServer build:node          # 产出 build/node/index.js（约 0.9 MB）
+scp apps/updateServer/build/node/index.js root@新服务器:/root/aicci-update/app/index.js
+```
+
 ## 2. 鉴权：一个 API 密钥通用
 
 服务端有两道校验，满足任一即可下载：
