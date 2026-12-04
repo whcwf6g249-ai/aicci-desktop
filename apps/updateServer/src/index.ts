@@ -1,8 +1,11 @@
 import { mkdirSync } from "@toonflow/file";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createApp } from "@/app";
 
-const publicDir = join(import.meta.dir, "..", "public");
+// ACT: Bun 提供 import.meta.dir，Node 只有 dirname(fileURLToPath(...))；打包成单文件后两者都要能用。
+const here = (import.meta as { dir?: string }).dir ?? dirname(fileURLToPath(import.meta.url));
+const publicDir = process.env.UPDATE_PUBLIC_DIR?.trim() || join(here, "..", "public");
 mkdirSync(publicDir, { recursive: true });
 const app = createApp(publicDir);
 const host = process.env.HOST?.trim() || "127.0.0.1";

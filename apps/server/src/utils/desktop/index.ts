@@ -8,7 +8,7 @@ import { messageError } from "@toonflow/i18n/errors";
 import { getAicciApiKey } from "@/utils/credential";
 
 const updateBaseUrls = {
-  official: "https://api.lolol1010.icu/web/version/desktopUpdates",
+  official: "https://api.lolol1010.icu/desktopUpdates",
   github: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest/download",
 };
 const updateRuntimeId = crypto.randomUUID();

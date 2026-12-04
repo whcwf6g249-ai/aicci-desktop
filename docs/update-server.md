@@ -1,147 +1,188 @@
 # 自建更新服务器
 
-客户端不连接任何官方服务，更新包由你自己的服务器分发，凭 API 密钥鉴权。整条链路是：
+桌面端更新不经过任何第三方：包由你自己的服务器托管，凭 API 密钥鉴权下载。
 
 ```
-构建机（打包）  →  publish  →  apps/updateServer/public  →  上传到你的服务器
-                                                              ↑
-客户端「检查更新」 ── HTTPS + Bearer 密钥 ─────────────────────┘
+构建机                    你的服务器 47.83.157.89
+bun run package:desktop   ┌──────────────────────────────────────┐
+  → publish:update        │ nginx  /desktopUpdates/ → 127.0.0.1:8091
+  → rsync ───────────────▶│ aicci-update.service (node)          │
+                          │   /root/aicci-update/public/         │
+客户端「检查更新」─────────▶│   鉴权：固定密钥 或 网关 API 密钥      │
+                          └──────────────────────────────────────┘
 ```
 
-> 客户端拉取的是**构建产物**（`*-update.json` + `.tar.zst` + `.patch` + 安装包），不是源码。源码在构建机上编译，服务器只负责托管文件。
+> 客户端拉取的是**构建产物**（`*-update.json` + `.tar.zst` + `.patch` + 安装包），不是源码。服务器只负责托管和鉴权。
 
----
+## 1. 线上部署现状
 
-## 1. 服务端部署
-
-```bash
-# 构建更新服务
-bun run --cwd apps/updateServer build     # 产物在 apps/updateServer/build
-
-# 启动（TOKEN 必填才会开启鉴权）
-UPDATE_TOKEN='你的更新密钥' \
-HOST=0.0.0.0 \
-PORT=8091 \
-bun apps/updateServer/build/index.js
-```
-
-| 环境变量 | 说明 |
+| 项 | 值 |
 | --- | --- |
-| `UPDATE_TOKEN` / `AICCI_UPDATE_TOKEN` | 更新密钥；留空则**公开可下载**，仅建议本机测试 |
-| `HOST` | 监听地址，默认 `127.0.0.1`；对外服务用 `0.0.0.0` |
-| `PORT` | 默认 `8091` |
+| 更新源地址 | `https://api.lolol1010.icu/desktopUpdates` |
+| 服务器 | `root@47.83.157.89`（Ubuntu 22.04，nginx 1.30.7） |
+| 服务单元 | `aicci-update.service`（systemd，开机自启，`Restart=always`） |
+| 监听 | `127.0.0.1:8091`，仅本机，由 nginx 反代 |
+| 程序目录 | `/root/aicci-update/app/index.js`（Node 单文件，无需依赖） |
+| 公开目录 | `/root/aicci-update/public/` |
+| 配置文件 | `/root/aicci-update/.env`（权限 600） |
+| 部署密钥 | `~/.ssh/aicci_deploy`（已装到服务器 authorized_keys） |
 
-探活接口 `GET /healthz` 不需要鉴权，返回 `{ ok: true, auth: "bearer" }`。
-
-### Nginx 反代（推荐）
-
-```nginx
-location /desktopUpdates/ {
-    proxy_pass http://127.0.0.1:8091/;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    client_max_body_size 512m;
-}
-```
-
-注意：更新服务只认**根路径下的平铺文件名**（`stable-macos-arm64-update.json`），反代不要改写路径，也不要在前面加子目录重写。
-
----
-
-## 2. 发版流程
-
-### ① 改版本号并打包
+常用运维命令：
 
 ```bash
-# 版本号来自 appVersion，未设置时为 2.0.0
+ssh root@47.83.157.89
+systemctl status aicci-update        # 运行状态
+systemctl restart aicci-update       # 重启
+journalctl -u aicci-update -n 50     # 日志
+ls -lh /root/aicci-update/public/    # 当前分发的包
+```
+
+## 2. 鉴权：一个 API 密钥通用
+
+服务端有两道校验，满足任一即可下载：
+
+| 方式 | 环境变量 | 用途 |
+| --- | --- | --- |
+| 固定密钥 | `UPDATE_TOKEN` | 应急、运维脚本、给不带 API 密钥的场景兜底 |
+| 网关密钥 | `UPDATE_VERIFY_URL` | 客户端填的任意有效 AICCI API 密钥 |
+
+`UPDATE_VERIFY_URL` 指向网关的 `/v1/models`，服务端用请求里的 Bearer 去问一次：
+
+- 200 → 放行，并把结果缓存 5 分钟（同一密钥后续下载不再回源）
+- 401 → 拒绝
+
+**对用户来说只需要填一个 API 密钥**：客户端 `desktopUpdateToken` 留空时自动回落到 `settings.aicciApiKey`，也就是聊天、生图用的那一个密钥。无需额外配置。
+
+当前 `.env`：
+
+```ini
+UPDATE_TOKEN=<48 位随机串，见服务器 /root/aicci-update/.env>
+UPDATE_VERIFY_URL=http://127.0.0.1:13000/v1/models
+```
+
+改完执行 `systemctl restart aicci-update` 生效。
+
+## 3. 发版
+
+### ① 打包
+
+```bash
 appVersion=2.0.1 bun run package:desktop
 ```
 
-产物在 `electrobun.config.ts` 的 `build.artifactFolder`，其中必须包含且仅包含一个：
+产物在 `electrobun.config.ts` 的 `build.artifactFolder`，必须包含且仅包含一个 `*-update.json`，以及它引用的 `.tar.zst`、历史 `.patch`、macOS `.pkg` 或 Linux `.deb`。
 
+> 打包必须在目标平台本机执行：macOS 包在 Mac 上打，Windows 包在 Windows 上打。
+
+### ② 一条命令发布上线
+
+```bash
+scripts/aicci/publish-to-server.sh <产物目录>
 ```
-stable-<platform>-<arch>-update.json
-```
 
-以及它引用的 `.tar.zst`、历史 `.patch`、macOS `.pkg` 或 Linux `.deb`。
+脚本做三件事：校验清单与摘要 → 写入 `apps/updateServer/public/` → rsync 到服务器并验证。
 
-### ② 发布到本地公开目录
+加 `--dry-run` 只看会传哪些文件。
+
+手工等价操作：
 
 ```bash
 bun run publish:update <产物目录>
+rsync -avz apps/updateServer/public/ root@47.83.157.89:/root/aicci-update/public/
 ```
 
-脚本会校验清单版本、hash、归档、安装包摘要，然后写入 `apps/updateServer/public/`。
-平台目录映射：`macX64` / `macArm64` / `linuxX64` / `linuxArm64` / （Windows x64 用根目录）。
+不要加 `--delete`，历史 `.patch` 修补包要留着给老版本增量更新。
 
-### ③ 同步到服务器
+### ③ 验证
 
 ```bash
-rsync -av --delete apps/updateServer/public/ user@your-server:/srv/aicci-updates/
+# 探活（免鉴权）
+curl -s https://api.lolol1010.icu/desktopUpdates/healthz
+# {"ok":true,"auth":"bearer"}
+
+# 不带密钥：期望 401
+curl -s -o /dev/null -w '%{http_code}\n' \
+  https://api.lolol1010.icu/desktopUpdates/stable-linux-x64-update.json
+
+# 带 API 密钥：期望 200
+curl -s -o /dev/null -w '%{http_code}\n' \
+  -H "Authorization: Bearer sk-你的密钥" \
+  https://api.lolol1010.icu/desktopUpdates/stable-linux-x64-update.json
 ```
 
-`--delete` 会移除旧版本文件；要保留历史修补包就不要加。
+## 4. 客户端配置
 
-### ④ 验证
+正常情况**什么都不用配**：默认更新源已指向 `https://api.lolol1010.icu/desktopUpdates`，密钥自动用统一 API 密钥。
 
-```bash
-curl -s https://updates.example.com/desktopUpdates/healthz
-curl -s -o /dev/null -w '%{http_code}\n' \
-  https://updates.example.com/desktopUpdates/stable-macos-arm64-update.json
-# 期望 401（未带密钥）
-curl -s -o /dev/null -w '%{http_code}\n' \
-  -H "Authorization: Bearer $UPDATE_TOKEN" \
-  https://updates.example.com/desktopUpdates/stable-macos-arm64-update.json
-# 期望 200
-```
+需要改时：
 
----
-
-## 3. 客户端配置
-
-两处入口等价，改任意一处即可：
-
-**设置 → 关于 → 更新源**：选择「自定义」，填入服务器地址。
-
-**设置 → 开发者 → 自定义更新源**：填地址与密钥。
-
-| 字段 | 值 |
+| 入口 | 字段 |
 | --- | --- |
-| 地址 | `https://updates.example.com/desktopUpdates` |
-| 密钥 | 与服务器 `UPDATE_TOKEN` 一致；**留空则自动使用统一 API 密钥** |
+| 设置 → 关于 → 更新源 | 选「自定义」填地址 |
+| 设置 → 开发者 → 自定义更新源 | 地址 + 密钥 |
 
-密钥会随每次清单与安装包请求发送：`Authorization: Bearer <密钥>`。重定向时同样保留。
-
-配置存在 `data/settings.json`：
+对应 `data/settings.json`：
 
 ```json
 {
   "settings": {
     "desktopUpdateSource": "custom",
-    "desktopUpdateCustomUrl": "https://updates.example.com/desktopUpdates",
-    "desktopUpdateToken": "sk-..."
+    "desktopUpdateCustomUrl": "https://api.lolol1010.icu/desktopUpdates",
+    "desktopUpdateToken": ""
   }
 }
 ```
 
----
+`desktopUpdateToken` 留空即回落 `aicciApiKey`。
 
-## 4. 常见问题
+## 5. 反代与网络
+
+nginx 片段在 `/etc/nginx/conf.d/api-resource-cloud.conf`，标记为 `>>> AICCI_UPDATE >>>`：
+
+```nginx
+location ^~ /desktopUpdates/ {
+    proxy_pass http://127.0.0.1:8091/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    client_max_body_size 0;
+    add_header Cache-Control "no-store" always;
+}
+location = /desktopUpdates { return 301 /desktopUpdates/; }
+```
+
+要点：
+
+- `proxy_pass` 末尾的 `/` 会剥掉 `/desktopUpdates` 前缀，让请求落到服务的根路径
+- 关闭缓冲 + 放长超时，避免几百 MB 的包传到一半被 nginx 掐断
+- `Cache-Control: no-store` 防止 Cloudflare 缓存旧清单
+
+`api.lolol1010.icu` 走 Cloudflare 橙云。实测 120 MB 包下载完整、sha256 一致、速度约 3 MB/s，Range 请求返回 206，`cf-cache-status: DYNAMIC` 表示未被缓存。
+
+如果要绕开 Cloudflare（更快、更稳），可以给 `update.lolol1010.icu` 加一条**灰云** A 记录指向源站，单独签证书后把客户端地址换成它，服务端不用改。
+
+## 6. 排错
 
 | 现象 | 原因 |
 | --- | --- |
-| 检查更新提示 HTTP 401 | 客户端密钥为空或与 `UPDATE_TOKEN` 不一致 |
-| 提示「更新源版本早于当前版本」 | 打包时 `appVersion` 小于客户端版本，已阻止降级 |
-| 提示「更新清单不匹配当前应用」 | 清单的 identifier/channel/platform/arch 与客户端不一致，检查是否用错了平台的产物 |
-| 提示「桌面安装标识无效」 | `version.json` 的 identifier 必须是 `icu.lolol1010.aicci`，与 `electrobun.config.ts` 保持一致 |
-| 下载完成但安装失败 | macOS PKG 摘要校验失败或包名不匹配，确认 `publish` 校验通过后再上传 |
-| `/healthz` 正常但清单 404 | 反代路径被重写，或 `public/` 没有同步 |
+| 401 | 密钥为空、非 AICCI 有效密钥，且不等于 `UPDATE_TOKEN` |
+| 404 且文件名正常 | 文件名必须字母或数字开头（下划线开头会被拒），且不含路径分隔符 |
+| 404 清单不存在 | 还没发布过该平台的包 |
+| 「更新源版本早于当前版本」 | 打包时 `appVersion` 小于客户端版本，已阻止降级 |
+| 「更新清单不匹配当前应用」 | 清单的 identifier/channel/platform/arch 与客户端不一致，多半用错了平台的产物 |
+| 「桌面安装标识无效」 | `version.json` 的 identifier 必须是 `icu.lolol1010.aicci` |
+| 下载完成但安装失败 | 安装包摘要校验失败，确认 `publish:update` 通过后再上传 |
+| `/healthz` 正常但清单 404 | 反代路径被改写，或 `public/` 没同步 |
+| 502 | `aicci-update` 服务没起来，`systemctl status aicci-update` 看日志 |
 
----
+## 7. 安全边界
 
-## 5. 安全建议
-
-- 生产环境只走 HTTPS；客户端会拒绝 302 跳转到 HTTP。
-- `UPDATE_TOKEN` 至少 32 位随机字符，定期轮换（客户端改一次即刻生效）。
-- 不要把 `public/` 目录暴露成可列目录的静态站点，只允许按文件名访问。
-- 更新包只由 `publish:update` 产出并上传，避免手工改名导致清单与文件不一致。
+- 只走 HTTPS，客户端拒绝 302 跳转到 HTTP。
+- 服务只按白名单文件名返回文件，不解码 URL、不跟随符号链接、不列目录。
+- `UPDATE_TOKEN` 至少 48 位随机串，轮换后客户端无需改动（走 API 密钥那条路）。
+- 更新包只由 `publish:update` 产出并上传，不要手工改名，否则清单里的 hash 对不上。
