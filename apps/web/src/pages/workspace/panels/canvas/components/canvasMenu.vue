@@ -39,9 +39,9 @@
     </el-card>
     <div class="menuExtension"><slot /></div>
   </panel>
-  <panel v-if="showToonflowBalance || otherProviderBalances.length" class="balanceMenuPanel" position="top-right">
+  <panel v-if="showAICCIBalance || otherProviderBalances.length" class="balanceMenuPanel" position="top-right">
     <div class="balanceList" tabindex="0" aria-label="供应商余额">
-      <toonflowBalance v-if="showToonflowBalance" :token="toonflowAccountToken" />
+      <toonflowBalance v-if="showAICCIBalance" :token="toonflowAccountToken" />
       <el-card v-for="item in otherProviderBalances" :key="item.id" class="balanceCard" shadow="never" :bodyStyle="{ padding: '2px 4px' }">
         <el-button class="balanceTrigger" text :loading="item.loading" :title="item.error || `点击刷新 ${item.label} 余额`" :aria-label="`刷新 ${item.label} 余额`" @click="refreshProviderBalance(item.id)">
           <span class="providerLabel">{{ item.label }}</span>
@@ -94,7 +94,7 @@ const props = defineProps<{
   getSnapshot: () => FlowExportObject;
 }>();
 const workspaceStore = useWorkspaceStore();
-const showToonflowBalance = computed(() => !multiTenantEnabled.value && !!toonflowAccountToken.value);
+const showAICCIBalance = computed(() => !multiTenantEnabled.value && !!toonflowAccountToken.value);
 const otherProviderBalances = computed(() => providerBalances.value.filter(item => item.id !== "toonflow"));
 const balanceFormat = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 6 }));
 const workspaceName = computed(() => workspaceStore.project?.name || translate("未命名工作区"));

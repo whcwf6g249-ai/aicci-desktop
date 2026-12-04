@@ -9,8 +9,8 @@ export const desktopTarget = process.platform === "darwin" ? (process.arch === "
 
 export default {
   app: {
-    name: "toonflow",
-    identifier: "local.toonflow.desktop",
+    name: "aicci",
+    identifier: "icu.lolol1010.aicci",
     version: process.env.appVersion ?? "2.0.0",
     urlSchemes: ["toonflow"],
   },
@@ -50,6 +50,8 @@ export default {
       "build/nodes": "nodes",
       "build/ext": "ext",
       "packages/skills": "skills",
+      "apps/server/resources/builtinProviders": "builtinProviders",
+      "apps/server/resources/claude-code": "claudeCode",
       ...(startupTarget ? {
         "packages/startup/assets/startup.json": "startup/startup.json",
         "packages/startup/assets/license.txt": "startup/license.txt",

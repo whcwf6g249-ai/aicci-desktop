@@ -28,6 +28,10 @@ const router = createRouter({
       beforeEnter: () => publicWeb.value && !useWorkspaceStore().project ? { path: "/home", replace: true } : true,
       component: () => import("@/pages/workspace/index.vue"),
     },
+    {
+      path: "/claude-code",
+      component: () => import("@/pages/claudeCode/index.vue"),
+    },
     adminRoute,
   ],
 });

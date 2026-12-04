@@ -32,7 +32,7 @@ export default router.put("/", validateFields({ expectedRevision: z.number().int
   const user = u.multiTenant.requestIdentity(req);
   if (user?.role === "user") {
     const saved = await u.multiTenant.writeUserSettings(user.id, u.multiTenant.userSettings(settings), req.body.expectedRevision);
-    res.set("X-Toonflow-Settings-Revision", String(saved.revision));
+    res.set("X-AICCI-Settings-Revision", String(saved.revision));
     return res.json(success({ multiTenantEnabled: true, aiModels: await u.ai.listAiModels() }, "设置已保存"));
   }
   // ACT: 串行保存完整快照，避免较早的请求覆盖较晚的配置。

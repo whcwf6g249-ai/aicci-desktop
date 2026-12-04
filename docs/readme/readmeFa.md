@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="نشان Toonflow" width="120" height="120" />
+  <img src="../images/logo.png" alt="نشان AICCI" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · استودیوی سریال کوتاه با هوش مصنوعی · ایده‌ها را به داستان تبدیل کنید" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · استودیوی سریال کوتاه با هوش مصنوعی · ایده‌ها را به داستان تبدیل کنید" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="گواهی AtomGit G-Star شمارهٔ 540 برای Toonflow" width="100%" />
+          <img src="../images/gStar.png" alt="گواهی AtomGit G-Star شمارهٔ 540 برای AICCI" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="گواهی Gitee GVP برای Toonflow" width="100%" />
+          <img src="../images/gvp.jpg" alt="گواهی Gitee GVP برای AICCI" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">دانلود</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">راهنمای کاربر</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">بازار افزونه‌ها</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">بازار افزونه‌ها</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">مستندات توسعه‌دهندگان</a> ·
-  <a href="https://api.toonflow.net/">پلتفرم رسمی مدل‌ها</a>
+  <a href="https://api.lolol1010.icu/">پلتفرم رسمی مدل‌ها</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">دموی پیش‌نمایش TrumanMap</a>
 </p>
 
-<p align="center">🔥 سریال‌های کوتاهی که بر پایهٔ Toonflow ساخته شده‌اند در Hongguo میلیون‌ها، ده‌ها میلیون و بیش از 100 میلیون بازدید گرفته‌اند. <a href="#works">دیدن آثار</a></p>
+<p align="center">🔥 سریال‌های کوتاهی که بر پایهٔ AICCI ساخته شده‌اند در Hongguo میلیون‌ها، ده‌ها میلیون و بیش از 100 میلیون بازدید گرفته‌اند. <a href="#works">دیدن آثار</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 حامیان و پشتیبانی
 
-از شرکای زیر برای حمایت از پروژهٔ متن‌باز Toonflow سپاسگزاریم.
+از شرکای زیر برای حمایت از پروژهٔ متن‌باز AICCI سپاسگزاریم.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ### پرسش‌های متداول
 
-**Toonflow چیست؟** پلتفرم متن‌باز برای ساخت درام کوتاه، کمیک و ویدیو با هوش مصنوعی.
+**AICCI چیست؟** پلتفرم متن‌باز برای ساخت درام کوتاه، کمیک و ویدیو با هوش مصنوعی.
 
 **رایگان است؟** با مجوز MIT و رایگان برای میزبانی شخصی؛ API مدل‌های شخص ثالث ممکن است هزینه داشته باشد.
 
@@ -257,13 +257,13 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · فیلمنامه را بچسبانید، پیش‌نمایش سه‌بعدی بگیرید" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · فیلمنامه را بچسبانید، پیش‌نمایش سه‌بعدی بگیرید" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · فیلمنامه را بچسبانید، پیش‌نمایش سه‌بعدی بگیرید" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · فیلمنامه را بچسبانید، پیش‌نمایش سه‌بعدی بگیرید" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · فیلمنامه را بچسبانید، پیش‌نمایش سه‌بعدی بگیرید" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · فیلمنامه را بچسبانید، پیش‌نمایش سه‌بعدی بگیرید" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 حصار شهر، کوچه‌ها، کانال‌ها، معابد و کوه‌ها: بیش از ۱٬۵۰۰ شیء.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · شهرک آبی بی‌پایان جیانگنان" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · شهرک آبی بی‌پایان جیانگنان" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · شهرک آبی بی‌پایان جیانگنان" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · شهرک آبی بی‌پایان جیانگنان" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · شهرک آبی بی‌پایان جیانگنان" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · شهرک آبی بی‌پایان جیانگنان" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · ۶۴ صحنهٔ آماده + بیش از ۸۰٬۰۰۰ دارایی" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · ۶۴ صحنهٔ آماده + بیش از ۸۰٬۰۰۰ دارایی" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · ۶۴ صحنهٔ آماده + بیش از ۸۰٬۰۰۰ دارایی" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · ۶۴ صحنهٔ آماده + بیش از ۸۰٬۰۰۰ دارایی" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · آب‌وهوا، زمان و زمین با یک کلیک" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · بوم بی‌پایان + دستیار هوش مصنوعی" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · بوم بی‌پایان + دستیار هوش مصنوعی" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · بوم بی‌پایان + دستیار هوش مصنوعی" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · بوم بی‌پایان + دستیار هوش مصنوعی" width="100%" /></a></td>
   </tr>
 </table>
 
 ### ویژگی 7 | تولید ویدیو با چند مرجع
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · تولید ویدیو با چند مرجع" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · تولید ویدیو با چند مرجع" width="100%" /></a>
 </p>
 
 ### ویژگی 8 | اسناد فیلمنامه و فضای کار
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · اسناد فیلمنامه و فضای کار" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · اسناد فیلمنامه و فضای کار" width="100%" /></a>
 </p>
 
 ### ویژگی 9 | خانه و کتابخانهٔ دارایی
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · خانه و کتابخانهٔ دارایی" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · خانه و کتابخانهٔ دارایی" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · خانه و کتابخانهٔ دارایی" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · خانه و کتابخانهٔ دارایی" width="100%" /></a></td>
   </tr>
 </table>
 
 ### ویژگی 10 | بازار افزونه
 
-افزونه‌های بیشتر در [بازار افزونهٔ وب](https://api.toonflow.net/console/plugIn).
+افزونه‌های بیشتر در [بازار افزونهٔ وب](https://api.lolol1010.icu/console/plugIn).
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · بازار افزونه" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · بازار افزونه" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 نصب‌کنندهٔ Windows به‌طور خودکار WebView2 را شناسایی و نصب می‌کند. اگر برنامه پس از نصب بلافاصله بسته شد، محیط اجرا را از [صفحهٔ دانلود WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) دریافت و دستی نصب کنید.
 
-در macOS ‏(Apple Silicon)، ‏Toonflow را به پوشهٔ Applications بکشید و مستقیماً باز کنید. نیازی به اجرای دستور در ترمینال از قبل نیست. اگر macOS هشدار امنیتی نشان داد، مراحل زیر را به‌ترتیب دنبال کنید.
+در macOS ‏(Apple Silicon)، ‏AICCI را به پوشهٔ Applications بکشید و مستقیماً باز کنید. نیازی به اجرای دستور در ترمینال از قبل نیست. اگر macOS هشدار امنیتی نشان داد، مراحل زیر را به‌ترتیب دنبال کنید.
 
 <details>
-<summary><strong>اگر نصب یا باز کردن Toonflow در macOS ممکن نیست</strong></summary>
+<summary><strong>اگر نصب یا باز کردن AICCI در macOS ممکن نیست</strong></summary>
 
-**1. در بخش حریم خصوصی و امنیت، اجازهٔ اجرای Toonflow را بدهید**
+**1. در بخش حریم خصوصی و امنیت، اجازهٔ اجرای AICCI را بدهید**
 
-اگر هشداری دربارهٔ تأیید نشدن توسعه‌دهنده یا ناتوانی Apple در بررسی بدافزار نشان داده شد، ابتدا برای باز کردن Toonflow تلاش کنید. سپس به تنظیمات سیستم ← حریم خصوصی و امنیت بروید، پیام مسدود شدن Toonflow را پیدا کنید، «باز کردن در هر صورت» را بزنید و تأیید کنید. [راهنمای رسمی Apple](https://support.apple.com/zh-cn/102445) را ببینید.
+اگر هشداری دربارهٔ تأیید نشدن توسعه‌دهنده یا ناتوانی Apple در بررسی بدافزار نشان داده شد، ابتدا برای باز کردن AICCI تلاش کنید. سپس به تنظیمات سیستم ← حریم خصوصی و امنیت بروید، پیام مسدود شدن AICCI را پیدا کنید، «باز کردن در هر صورت» را بزنید و تأیید کنید. [راهنمای رسمی Apple](https://support.apple.com/zh-cn/102445) را ببینید.
 
 **2. اگر محدودیت قرنطینه همچنان مانع اجراست، ویژگی قرنطینه را حذف کنید**
 
@@ -408,7 +408,7 @@ sudo spctl --master-disable
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ bun --version
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ bun run start:server
 
 ### 4.5 استقرار ابری
 
-شریک ما [AI Galaxy (智星云)](https://www.ai-galaxy.com/) ایمیج تجاری Toonflow را با مجوز رسمی و محیطی آمادهٔ استفاده ارائه می‌کند. برای دستورالعمل‌ها، [راهنمای تصویری استقرار ایمیج](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) را ببینید.
+شریک ما [AI Galaxy (智星云)](https://www.ai-galaxy.com/) ایمیج تجاری AICCI را با مجوز رسمی و محیطی آمادهٔ استفاده ارائه می‌کند. برای دستورالعمل‌ها، [راهنمای تصویری استقرار ایمیج](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) را ببینید.
 
 ---
 
@@ -498,14 +498,14 @@ bun run start:server
 
 ### آثار پرطرفدار در Hongguo
 
-🔥 سریال‌های کوتاهی که بر پایهٔ Toonflow ساخته شده‌اند در Hongguo میلیون‌ها، ده‌ها میلیون و بیش از 100 میلیون بازدید گرفته‌اند.
+🔥 سریال‌های کوتاهی که بر پایهٔ AICCI ساخته شده‌اند در Hongguo میلیون‌ها، ده‌ها میلیون و بیش از 100 میلیون بازدید گرفته‌اند.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="سریال کوتاه 《悍妻进门，扶起一屋软骨头》 ساخته‌شده بر پایهٔ Toonflow: 3.5 میلیارد بازدید در Hongguo و 5 میلیارد در همهٔ پلتفرم‌ها" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="سریال کوتاه 《悍妻进门，扶起一屋软骨头》 ساخته‌شده بر پایهٔ AICCI: 3.5 میلیارد بازدید در Hongguo و 5 میلیارد در همهٔ پلتفرم‌ها" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="پوسترهای سریال‌های کوتاه ساخته‌شده بر پایهٔ Toonflow با میلیون‌ها تا بیش از 100 میلیون بازدید در Hongguo" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="پوسترهای سریال‌های کوتاه ساخته‌شده بر پایهٔ AICCI با میلیون‌ها تا بیش از 100 میلیون بازدید در Hongguo" width="100%" />
 </p>
 
 ### ویدیوهای تبلیغاتی
@@ -533,7 +533,7 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 برای تماس با دستیار دعوت به گروه، کد QR را اسکن کنید:
 
-<img src="../images/qr.png" alt="کد QR جامعهٔ Toonflow" height="400"/>
+<img src="../images/qr.png" alt="کد QR جامعهٔ AICCI" height="400"/>
 
 همچنین می‌توانید با کلیک روی نماد زیر به Discord بپیوندید:
 
@@ -545,15 +545,15 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 ## 7. 💌 تماس با ما
 
-📧 ایمیل: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 ایمیل: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 مجوز متن‌باز
 
-Toonflow تحت [MIT License](../../LICENSE) منتشر می‌شود. وابستگی‌ها و دارایی‌های شخص ثالث همچنان تابع مجوزها و اعلامیه‌های حق نشر خود هستند.
+AICCI تحت [MIT License](../../LICENSE) منتشر می‌شود. وابستگی‌ها و دارایی‌های شخص ثالث همچنان تابع مجوزها و اعلامیه‌های حق نشر خود هستند.
 
-[![تاریخچهٔ ستاره‌های Toonflow](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![تاریخچهٔ ستاره‌های AICCI](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **بند عدم عطف به ماسبق**: کاربرانی که نسخه‌های پیش از v1.0.8 را تحت AGPL-3.0 استفاده کرده‌اند، همچنان تابع AGPL-3.0 هستند. نسخه‌های v1.0.8 تا v1.1.8 همچنان تابع Apache-2.0 و توافق‌نامهٔ تکمیلی آن هستند. این تغییر مجوز شامل آن کاربران نمی‌شود.
 
@@ -576,4 +576,4 @@ Xi'an Zhongxing Digital Intelligence Technology Co., Ltd. (西安中星数字智
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="پاورقی Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="پاورقی AICCI" width="100%" />

@@ -81,7 +81,7 @@ export function useProviderBalances() {
     const accountProvider = settings.value.toonflowProvider as { id?: string } | null | undefined;
     const previousEntries = new Map(providerBalances.value.map(entry => [entry.id, entry]));
     providerBalances.value = providers.filter(item => item.supportsBalance
-      && (item.id !== "toonflow" || (toonflowAccountToken.value && (accountProvider?.id === "Toonflow" || accountProvider?.id === "toonflow")))).map(provider => {
+      && (item.id !== "toonflow" || (toonflowAccountToken.value && (accountProvider?.id === "AICCI" || accountProvider?.id === "toonflow")))).map(provider => {
       const configKey = JSON.stringify([configs?.[provider.id] ?? {}, provider.id === "toonflow" ? toonflowAccountToken.value : ""]);
       const previous = previousEntries.get(provider.id);
       if (previous?.configKey === configKey) {

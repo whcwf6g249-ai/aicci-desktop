@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Toonflow లోగో" width="120" height="120" />
+  <img src="../images/logo.png" alt="AICCI లోగో" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · AI షార్ట్ డ్రామా స్టూడియో · ఆలోచనలను కథలుగా మార్చండి" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · AI షార్ట్ డ్రామా స్టూడియో · ఆలోచనలను కథలుగా మార్చండి" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Toonflow AtomGit G-స్టార్ సర్టిఫికేట్ No.540" width="100%" />
+          <img src="../images/gStar.png" alt="AICCI AtomGit G-స్టార్ సర్టిఫికేట్ No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Toonflow Gitee GVP సర్టిఫికేట్" width="100%" />
+          <img src="../images/gvp.jpg" alt="AICCI Gitee GVP సర్టిఫికేట్" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
 <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">డౌన్‌లోడ్</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">వినియోగదారు మార్గదర్శిని</a> ·
-<a href="https://api.toonflow.net/console/plugIn">ప్లగిన్ మార్కెట్‌ప్లేస్</a> ·
+<a href="https://api.lolol1010.icu/console/plugIn">ప్లగిన్ మార్కెట్‌ప్లేస్</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd"> డెవలపర్ డాక్యుమెంటేషన్</a> ·
-<a href="https://api.toonflow.net/">అధికారిక మోడల్ వేదిక</a>
+<a href="https://api.lolol1010.icu/">అధికారిక మోడల్ వేదిక</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">TrumanMap ప్రీవిజ్ డెమో</a>
 </p>
 
-<p align="center">🔥 Toonflow ఆధారంగా రూపొందిన షార్ట్ డ్రామాలు Hongguo లో లక్షల నుంచి కోట్ల వరకు, 10 కోట్లకు పైగా వీక్షణలు సాధించాయి. <a href="#works">రచనలు చూడండి</a></p>
+<p align="center">🔥 AICCI ఆధారంగా రూపొందిన షార్ట్ డ్రామాలు Hongguo లో లక్షల నుంచి కోట్ల వరకు, 10 కోట్లకు పైగా వీక్షణలు సాధించాయి. <a href="#works">రచనలు చూడండి</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 స్పాన్సర్లు మరియు మద్దతు
 
-Toonflow ఓపెన్ సోర్స్ ప్రాజెక్ట్‌కు మద్దతు ఇచ్చినందుకు క్రింది భాగస్వాములకు ధన్యవాదాలు.
+AICCI ఓపెన్ సోర్స్ ప్రాజెక్ట్‌కు మద్దతు ఇచ్చినందుకు క్రింది భాగస్వాములకు ధన్యవాదాలు.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Toonflow ఓపెన్ సోర్స్ ప్రాజెక్ట్‌క
 
 ### తరచుగా అడిగే ప్రశ్నలు
 
-**Toonflow అంటే ఏమిటి?** AI షార్ట్ డ్రామాలు, AI కామిక్స్, AI వీడియోల కోసం ఓపెన్-సోర్స్ ప్లాట్‌ఫారమ్.
+**AICCI అంటే ఏమిటి?** AI షార్ట్ డ్రామాలు, AI కామిక్స్, AI వీడియోల కోసం ఓపెన్-సోర్స్ ప్లాట్‌ఫారమ్.
 
 **ఇది ఉచితమా?** MIT లైసెన్స్, సొంతంగా హోస్ట్ చేయడం ఉచితం; థర్డ్-పార్టీ మోడల్ API కి ఛార్జీ ఉండవచ్చు.
 
@@ -257,13 +257,13 @@ Toonflow ఓపెన్ సోర్స్ ప్రాజెక్ట్‌క
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · స్క్రిప్ట్ పేస్ట్ చేయండి, 3D ప్రీవిజ్ పొందండి" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · స్క్రిప్ట్ పేస్ట్ చేయండి, 3D ప్రీవిజ్ పొందండి" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · స్క్రిప్ట్ పేస్ట్ చేయండి, 3D ప్రీవిజ్ పొందండి" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · స్క్రిప్ట్ పేస్ట్ చేయండి, 3D ప్రీవిజ్ పొందండి" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · స్క్రిప్ట్ పేస్ట్ చేయండి, 3D ప్రీవిజ్ పొందండి" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · స్క్రిప్ట్ పేస్ట్ చేయండి, 3D ప్రీవిజ్ పొందండి" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 నగర గోడలు, వీధులు, కాలువలు, ఆలయాలు, పర్వతాలు: 1,500కు పైగా వస్తువులు.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · అంతులేని జియాంగ్నాన్ జలనగరం" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · అంతులేని జియాంగ్నాన్ జలనగరం" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · అంతులేని జియాంగ్నాన్ జలనగరం" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · అంతులేని జియాంగ్నాన్ జలనగరం" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · అంతులేని జియాంగ్నాన్ జలనగరం" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · అంతులేని జియాంగ్నాన్ జలనగరం" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 సిద్ధ సెట్లు + 80,000+ అసెట్లు" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 సిద్ధ సెట్లు + 80,000+ అసెట్లు" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 సిద్ధ సెట్లు + 80,000+ అసెట్లు" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 సిద్ధ సెట్లు + 80,000+ అసెట్లు" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · వాతావరణం, సమయం, భూభాగం ఒక్క క్లిక్‌లో" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · అనంత కాన్వాస్ + AI సహాయకుడు" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · అనంత కాన్వాస్ + AI సహాయకుడు" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · అనంత కాన్వాస్ + AI సహాయకుడు" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · అనంత కాన్వాస్ + AI సహాయకుడు" width="100%" /></a></td>
   </tr>
 </table>
 
 ### ఆకర్షణ 7 | బహుళ రిఫరెన్స్ వీడియో జనరేషన్
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · బహుళ రిఫరెన్స్ వీడియో జనరేషన్" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · బహుళ రిఫరెన్స్ వీడియో జనరేషన్" width="100%" /></a>
 </p>
 
 ### ఆకర్షణ 8 | స్క్రిప్ట్ పత్రాలు & వర్క్‌స్పేస్
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · స్క్రిప్ట్ పత్రాలు & వర్క్‌స్పేస్" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · స్క్రిప్ట్ పత్రాలు & వర్క్‌స్పేస్" width="100%" /></a>
 </p>
 
 ### ఆకర్షణ 9 | హోమ్ & అసెట్ లైబ్రరీ
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · హోమ్ & అసెట్ లైబ్రరీ" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · హోమ్ & అసెట్ లైబ్రరీ" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · హోమ్ & అసెట్ లైబ్రరీ" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · హోమ్ & అసెట్ లైబ్రరీ" width="100%" /></a></td>
   </tr>
 </table>
 
 ### ఆకర్షణ 10 | ప్లగిన్ మార్కెట్
 
-మరిన్ని ప్లగిన్లు [వెబ్ ప్లగిన్ మార్కెట్](https://api.toonflow.net/console/plugIn)లో.
+మరిన్ని ప్లగిన్లు [వెబ్ ప్లగిన్ మార్కెట్](https://api.lolol1010.icu/console/plugIn)లో.
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · ప్లగిన్ మార్కెట్" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · ప్లగిన్ మార్కెట్" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Android యాప్ ARM64 పరికరాలకు మాత్రమే మ
 
 Windows ఇన్‌స్టాలర్ స్వయంచాలకంగా WebView2ని గుర్తించి, ఇన్‌స్టాల్ చేస్తుంది. ఇన్‌స్టాలేషన్ తర్వాత యాప్ వెంటనే మూసివేయబడితే, [WebView2 డౌన్‌లోడ్ పేజీ](https://developer.microsoft.com/microsoft-edge/webview2/) నుండి రన్‌టైమ్‌ను మాన్యువల్‌గా డౌన్‌లోడ్ చేసి, ఇన్‌స్టాల్ చేయండి.
 
-macOS (Apple Silicon)లో Toonflowను Applications ఫోల్డర్‌లోకి లాగి, నేరుగా తెరవండి. ముందుగా Terminal ఆదేశాలు అమలు చేయాల్సిన అవసరం లేదు. macOS భద్రతా హెచ్చరిక చూపితే క్రింది దశలను వరుసగా అనుసరించండి.
+macOS (Apple Silicon)లో AICCIను Applications ఫోల్డర్‌లోకి లాగి, నేరుగా తెరవండి. ముందుగా Terminal ఆదేశాలు అమలు చేయాల్సిన అవసరం లేదు. macOS భద్రతా హెచ్చరిక చూపితే క్రింది దశలను వరుసగా అనుసరించండి.
 
 <details>
-<summary><strong>macOSలో Toonflowను ఇన్‌స్టాల్ చేయలేకపోయినా తెరవలేకపోయినా</strong></summary>
+<summary><strong>macOSలో AICCIను ఇన్‌స్టాల్ చేయలేకపోయినా తెరవలేకపోయినా</strong></summary>
 
-**1. గోప్యత & భద్రతలో Toonflowని అనుమతించండి**
+**1. గోప్యత & భద్రతలో AICCIని అనుమతించండి**
 
-డెవలపర్‌ని ధృవీకరించడం సాధ్యం కాదని లేదా Apple హానికరమైన సాఫ్ట్‌వేర్ కోసం యాప్‌ని తనిఖీ చేయలేదని మీకు హెచ్చరిక కనిపిస్తే, ముందుగా Toonflowని తెరవడానికి ప్రయత్నించండి. ఆపై సిస్టమ్ సెట్టింగ్‌లు → గోప్యత & భద్రతకు వెళ్లి, Toonflow బ్లాక్ చేయబడిందని తెలిపే సందేశాన్ని కనుగొని, ఏమైనప్పటికీ తెరువు క్లిక్ చేసి, ప్రాంప్ట్ చేసినట్లు నిర్ధారించండి. [Apple యొక్క అధికారిక సూచనలు](https://support.apple.com/zh-cn/102445) చూడండి.
+డెవలపర్‌ని ధృవీకరించడం సాధ్యం కాదని లేదా Apple హానికరమైన సాఫ్ట్‌వేర్ కోసం యాప్‌ని తనిఖీ చేయలేదని మీకు హెచ్చరిక కనిపిస్తే, ముందుగా AICCIని తెరవడానికి ప్రయత్నించండి. ఆపై సిస్టమ్ సెట్టింగ్‌లు → గోప్యత & భద్రతకు వెళ్లి, AICCI బ్లాక్ చేయబడిందని తెలిపే సందేశాన్ని కనుగొని, ఏమైనప్పటికీ తెరువు క్లిక్ చేసి, ప్రాంప్ట్ చేసినట్లు నిర్ధారించండి. [Apple యొక్క అధికారిక సూచనలు](https://support.apple.com/zh-cn/102445) చూడండి.
 
 **2. క్వారంటైన్ పరిమితులు ఇప్పటికీ తెరవకుండా నిరోధించినట్లయితే, క్వారంటైన్ లక్షణాన్ని తీసివేయడానికి ప్రయత్నించండి**
 
@@ -408,7 +408,7 @@ sudo spctl --master-disable
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ bun --version
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ bun run start:server
 
 ### 4.5 క్లౌడ్ విస్తరణ
 
-మా భాగస్వామి [AI Galaxy (智星云)](https://www.ai-galaxy.com/) అధికారిక అనుమతి పొందిన వాణిజ్య Toonflow ఇమేజ్‌ను అందిస్తుంది. అందులో ఉపయోగించడానికి సిద్ధమైన వాతావరణం ఉంటుంది. దశల కోసం [చిత్రాలతో కూడిన ఇమేజ్ ఏర్పాటు మార్గదర్శిని](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) చూడండి.
+మా భాగస్వామి [AI Galaxy (智星云)](https://www.ai-galaxy.com/) అధికారిక అనుమతి పొందిన వాణిజ్య AICCI ఇమేజ్‌ను అందిస్తుంది. అందులో ఉపయోగించడానికి సిద్ధమైన వాతావరణం ఉంటుంది. దశల కోసం [చిత్రాలతో కూడిన ఇమేజ్ ఏర్పాటు మార్గదర్శిని](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) చూడండి.
 
 ---
 
@@ -498,14 +498,14 @@ bun run start:server
 
 ### Hongguo లో హిట్ డ్రామాలు
 
-🔥 Toonflow ఆధారంగా రూపొందిన షార్ట్ డ్రామాలు Hongguo లో లక్షల నుంచి కోట్ల వరకు, 10 కోట్లకు పైగా వీక్షణలు సాధించాయి.
+🔥 AICCI ఆధారంగా రూపొందిన షార్ట్ డ్రామాలు Hongguo లో లక్షల నుంచి కోట్ల వరకు, 10 కోట్లకు పైగా వీక్షణలు సాధించాయి.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Toonflow ఆధారంగా రూపొందిన షార్ట్ డ్రామా 《悍妻进门，扶起一屋软骨头》: Hongguo లో 350 కోట్ల వీక్షణలు, అన్ని ప్లాట్‌ఫారమ్‌లలో 500 కోట్లు" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="AICCI ఆధారంగా రూపొందిన షార్ట్ డ్రామా 《悍妻进门，扶起一屋软骨头》: Hongguo లో 350 కోట్ల వీక్షణలు, అన్ని ప్లాట్‌ఫారమ్‌లలో 500 కోట్లు" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Toonflow ఆధారంగా రూపొంది Hongguo లో లక్షల నుంచి 10 కోట్లకు పైగా వీక్షణలు పొందిన షార్ట్ డ్రామాల పోస్టర్లు" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="AICCI ఆధారంగా రూపొంది Hongguo లో లక్షల నుంచి 10 కోట్లకు పైగా వీక్షణలు పొందిన షార్ట్ డ్రామాల పోస్టర్లు" width="100%" />
 </p>
 
 ### ప్రకటన వీడియోలు
@@ -533,7 +533,7 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 సమూహ ఆహ్వాన సహాయకుడిని సంప్రదించడానికి QR కోడ్‌ని స్కాన్ చేయండి:
 
-<img src="../images/qr.png" alt="Toonflow సంఘం QR కోడ్" height="400"/>
+<img src="../images/qr.png" alt="AICCI సంఘం QR కోడ్" height="400"/>
 
 మీరు Discordలో చేరడానికి చిహ్నాన్ని కూడా క్లిక్ చేయవచ్చు:
 
@@ -545,15 +545,15 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 ## 7. 💌 మమ్మల్ని సంప్రదించండి
 
-📧 ఇమెయిల్: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 ఇమెయిల్: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 ఓపెన్ సోర్స్ లైసెన్స్
 
-Toonflow [MIT License](../../LICENSE) కింద లైసెన్స్ పొందింది. థర్డ్-పార్టీ డిపెండెన్సీలు మరియు ఆస్తులు వాటి సంబంధిత లైసెన్స్‌లు మరియు కాపీరైట్ నోటీసులకు లోబడి ఉంటాయి.
+AICCI [MIT License](../../LICENSE) కింద లైసెన్స్ పొందింది. థర్డ్-పార్టీ డిపెండెన్సీలు మరియు ఆస్తులు వాటి సంబంధిత లైసెన్స్‌లు మరియు కాపీరైట్ నోటీసులకు లోబడి ఉంటాయి.
 
-[![Toonflow స్టార్ హిస్టరీ](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI స్టార్ హిస్టరీ](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **నాన్-రెట్రోయాక్టివిటీ నిబంధన**: AGPL-3.0 కింద v1.0.8కి ముందు వెర్షన్‌లను ఉపయోగించిన వినియోగదారులు AGPL-3.0కి లోబడి ఉంటారు. v1.0.8 నుండి v1.1.8 సంస్కరణలు Apache-2.0 మరియు దాని అదనపు ఒప్పందానికి లోబడి ఉంటాయి. ఈ వినియోగదారులు ఈ లైసెన్స్ మార్పుకు కట్టుబడి ఉండరు.
 
@@ -576,4 +576,4 @@ Xi'an Zhongxing Digital Intelligence Technology Co., Ltd. (西安中星数字智
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow ఫుటరు" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI ఫుటరు" width="100%" />

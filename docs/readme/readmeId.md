@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Logo Toonflow" width="120" height="120" />
+  <img src="../images/logo.png" alt="Logo AICCI" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · Studio Drama Pendek AI · Ubah ide menjadi cerita" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · Studio Drama Pendek AI · Ubah ide menjadi cerita" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Sertifikat Toonflow AtomGit G-Star No.540" width="100%" />
+          <img src="../images/gStar.png" alt="Sertifikat AICCI AtomGit G-Star No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Sertifikat Toonflow Gitee GVP" width="100%" />
+          <img src="../images/gvp.jpg" alt="Sertifikat AICCI Gitee GVP" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">Unduh</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">Panduan Pengguna</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">Marketplace Plugin</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">Marketplace Plugin</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">Dokumentasi Pengembang</a> ·
-  <a href="https://api.toonflow.net/">Platform Model Resmi</a>
+  <a href="https://api.lolol1010.icu/">Platform Model Resmi</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">Demo previs TrumanMap</a>
 </p>
 
-<p align="center">🔥 Drama pendek yang dibangun di atas Toonflow telah meraih jutaan, puluhan juta, hingga lebih dari 100 juta penayangan di Hongguo. <a href="#works">Lihat karya</a></p>
+<p align="center">🔥 Drama pendek yang dibangun di atas AICCI telah meraih jutaan, puluhan juta, hingga lebih dari 100 juta penayangan di Hongguo. <a href="#works">Lihat karya</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 Sponsor dan Dukungan
 
-Terima kasih kepada para mitra berikut atas dukungannya untuk proyek sumber terbuka Toonflow.
+Terima kasih kepada para mitra berikut atas dukungannya untuk proyek sumber terbuka AICCI.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Terima kasih kepada para mitra berikut atas dukungannya untuk proyek sumber terb
 
 ### Pertanyaan umum
 
-**Apa itu Toonflow?** Platform sumber terbuka untuk drama pendek AI, komik AI, dan video AI.
+**Apa itu AICCI?** Platform sumber terbuka untuk drama pendek AI, komik AI, dan video AI.
 
 **Apakah gratis?** Berlisensi MIT, gratis di-host sendiri; API model pihak ketiga bisa berbayar.
 
@@ -257,13 +257,13 @@ Shot dan blocking otomatis mengikuti dialog; monitor menampilkan gambar dan subt
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · Tempel naskah, langsung previs 3D" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · Tempel naskah, langsung previs 3D" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · Tempel naskah, langsung previs 3D" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · Tempel naskah, langsung previs 3D" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · Tempel naskah, langsung previs 3D" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · Tempel naskah, langsung previs 3D" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 Tembok kota, jalan, kanal, kuil, dan pegunungan: lebih dari 1.500 objek.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · Kota air Jiangnan tanpa batas" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · Kota air Jiangnan tanpa batas" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · Kota air Jiangnan tanpa batas" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · Kota air Jiangnan tanpa batas" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · Kota air Jiangnan tanpa batas" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · Kota air Jiangnan tanpa batas" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ Tembok kota, jalan, kanal, kuil, dan pegunungan: lebih dari 1.500 objek.
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 set siap pakai + 80.000+ aset" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 set siap pakai + 80.000+ aset" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 set siap pakai + 80.000+ aset" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 set siap pakai + 80.000+ aset" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ Tembok kota, jalan, kanal, kuil, dan pegunungan: lebih dari 1.500 objek.
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · Cuaca, waktu, dan medan sekali klik" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ Storyboard, lembar empat sisi, video previs, animatik, dan daftar shot kembali k
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · Kanvas tanpa batas + asisten AI" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · Kanvas tanpa batas + asisten AI" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · Kanvas tanpa batas + asisten AI" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · Kanvas tanpa batas + asisten AI" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Sorotan 7 | Video dengan banyak referensi
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · Video dengan banyak referensi" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · Video dengan banyak referensi" width="100%" /></a>
 </p>
 
 ### Sorotan 8 | Dokumen naskah dan ruang kerja
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · Dokumen naskah dan ruang kerja" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · Dokumen naskah dan ruang kerja" width="100%" /></a>
 </p>
 
 ### Sorotan 9 | Beranda dan pustaka aset
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · Beranda dan pustaka aset" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · Beranda dan pustaka aset" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · Beranda dan pustaka aset" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · Beranda dan pustaka aset" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Sorotan 10 | Pasar plugin
 
-Plugin lainnya di [pasar plugin versi web](https://api.toonflow.net/console/plugIn).
+Plugin lainnya di [pasar plugin versi web](https://api.lolol1010.icu/console/plugIn).
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · Pasar plugin" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · Pasar plugin" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Aplikasi Android hanya mendukung perangkat ARM64. Unduh dan instal `toonflow-VER
 
 Penginstal Windows mendeteksi dan memasang WebView2 secara otomatis. Jika aplikasi langsung tertutup setelah instalasi, unduh dan pasang runtime secara manual dari [halaman unduhan WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-Di macOS (Apple Silicon), seret Toonflow ke Applications lalu buka langsung. Tidak perlu menjalankan perintah terminal terlebih dahulu. Jika macOS menampilkan peringatan keamanan, ikuti langkah berikut secara berurutan.
+Di macOS (Apple Silicon), seret AICCI ke Applications lalu buka langsung. Tidak perlu menjalankan perintah terminal terlebih dahulu. Jika macOS menampilkan peringatan keamanan, ikuti langkah berikut secara berurutan.
 
 <details>
-<summary><strong>Jika Toonflow tidak dapat diinstal atau dibuka di macOS</strong></summary>
+<summary><strong>Jika AICCI tidak dapat diinstal atau dibuka di macOS</strong></summary>
 
-**1. Izinkan Toonflow di Privasi & Keamanan**
+**1. Izinkan AICCI di Privasi & Keamanan**
 
-Jika muncul peringatan bahwa pengembang tidak dapat diverifikasi atau Apple tidak dapat memeriksa perangkat lunak berbahaya dalam aplikasi, coba buka Toonflow terlebih dahulu. Lalu masuk ke Pengaturan Sistem → Privasi & Keamanan, cari pesan bahwa Toonflow diblokir, klik Tetap Buka, dan konfirmasikan sesuai petunjuk. Lihat [petunjuk resmi Apple](https://support.apple.com/zh-cn/102445).
+Jika muncul peringatan bahwa pengembang tidak dapat diverifikasi atau Apple tidak dapat memeriksa perangkat lunak berbahaya dalam aplikasi, coba buka AICCI terlebih dahulu. Lalu masuk ke Pengaturan Sistem → Privasi & Keamanan, cari pesan bahwa AICCI diblokir, klik Tetap Buka, dan konfirmasikan sesuai petunjuk. Lihat [petunjuk resmi Apple](https://support.apple.com/zh-cn/102445).
 
 **2. Jika pembatasan karantina masih mencegah aplikasi dibuka, coba hapus atribut karantina**
 
@@ -408,7 +408,7 @@ Kloning kode sumber dan jalankan perintah berikut dari direktori utama repositor
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ Kloning kode sumber dan mulai layanan:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ Ketika muncul “服务启动成功” (layanan berhasil dimulai), buka `http://
 
 ### 4.5 Penerapan Cloud
 
-Mitra kami [AI Galaxy (智星云)](https://www.ai-galaxy.com/) menyediakan image Toonflow komersial yang telah mendapat izin resmi, dengan lingkungan siap pakai. Untuk petunjuknya, lihat [panduan penerapan image bergambar](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1).
+Mitra kami [AI Galaxy (智星云)](https://www.ai-galaxy.com/) menyediakan image AICCI komersial yang telah mendapat izin resmi, dengan lingkungan siap pakai. Untuk petunjuknya, lihat [panduan penerapan image bergambar](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1).
 
 ---
 
@@ -498,14 +498,14 @@ Mitra kami [AI Galaxy (智星云)](https://www.ai-galaxy.com/) menyediakan image
 
 ### Drama Populer di Hongguo
 
-🔥 Drama pendek yang dibangun di atas Toonflow telah meraih jutaan, puluhan juta, hingga lebih dari 100 juta penayangan di Hongguo.
+🔥 Drama pendek yang dibangun di atas AICCI telah meraih jutaan, puluhan juta, hingga lebih dari 100 juta penayangan di Hongguo.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Drama pendek 《悍妻进门，扶起一屋软骨头》 yang dibangun di atas Toonflow: 3,5 miliar penayangan di Hongguo, 5 miliar di seluruh platform" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Drama pendek 《悍妻进门，扶起一屋软骨头》 yang dibangun di atas AICCI: 3,5 miliar penayangan di Hongguo, 5 miliar di seluruh platform" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Poster drama pendek yang dibangun di atas Toonflow dengan jutaan hingga lebih dari 100 juta penayangan di Hongguo" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Poster drama pendek yang dibangun di atas AICCI dengan jutaan hingga lebih dari 100 juta penayangan di Hongguo" width="100%" />
 </p>
 
 ### Video iklan
@@ -533,7 +533,7 @@ Video demo adalah versi 480p yang dikompresi.
 
 Pindai kode QR untuk menghubungi asisten undangan grup:
 
-<img src="../images/qr.png" alt="Kode QR komunitas Toonflow" height="400"/>
+<img src="../images/qr.png" alt="Kode QR komunitas AICCI" height="400"/>
 
 Anda juga dapat mengeklik ikon untuk bergabung di Discord:
 
@@ -545,15 +545,15 @@ Atau gunakan tautan undangan: [https://discord.gg/HEjKmpNpAZ](https://discord.gg
 
 ## 7. 💌 Hubungi Kami
 
-📧 Email: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 Email: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 Lisensi Sumber Terbuka
 
-Toonflow dilisensikan di bawah [MIT License](../../LICENSE). Dependensi dan aset pihak ketiga tetap tunduk pada lisensi serta pemberitahuan hak cipta masing-masing.
+AICCI dilisensikan di bawah [MIT License](../../LICENSE). Dependensi dan aset pihak ketiga tetap tunduk pada lisensi serta pemberitahuan hak cipta masing-masing.
 
-[![Riwayat Star Toonflow](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![Riwayat Star AICCI](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **Ketentuan tidak berlaku surut**: Pengguna yang menggunakan versi sebelum v1.0.8 berdasarkan AGPL-3.0 tetap tunduk pada AGPL-3.0. Versi v1.0.8 hingga v1.1.8 tetap tunduk pada Apache-2.0 dan perjanjian tambahannya. Perubahan lisensi ini tidak mengikat para pengguna tersebut.
 
@@ -576,4 +576,4 @@ Hak cipta © 2026 北京爱阿科技有限公司
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Bagian bawah halaman Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Bagian bawah halaman AICCI" width="100%" />

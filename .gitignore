@@ -31,3 +31,5 @@ Thumbs.db
 *.keychain-db
 .tmp/
 .claude
+# 内置 Claude Code 运行时约 63 MB，由 scripts/aicci/setup-claude-code.mjs 按版本恢复
+/apps/server/resources/claude-code/

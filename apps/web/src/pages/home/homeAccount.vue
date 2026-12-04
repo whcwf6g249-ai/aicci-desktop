@@ -1,24 +1,20 @@
 <template>
   <div class="homeAccount" :class="{ collapsed }">
-    <el-dropdown class="accountDropdown" trigger="click" placement="top-start" popperClass="homeAccountMenu" @command="handleCommand" @visibleChange="(opened: boolean) => { if (opened) refreshBalance(); }">
-      <button class="accountTrigger" type="button" :aria-label="loggedIn ? '账号与余额' : '更多'" :title="loggedIn ? accountName : '更多'" aria-haspopup="menu">
-        <span v-if="loggedIn" class="accountInfo">
-          <span class="accountName">{{ accountName }}</span>
-          <span v-if="showBalance" class="accountBalance" :title="balanceError || balanceText"><span>余额</span><span>{{ balanceText || '—' }}</span></span>
+    <el-dropdown class="accountDropdown" trigger="click" placement="top-start" popperClass="homeAccountMenu" @command="handleCommand">
+      <button class="accountTrigger" type="button" :aria-label="keyConfigured ? '本地模式，已配置密钥' : '本地模式，未配置密钥'" :title="keyConfigured ? '本地模式 · 已配置密钥' : '本地模式 · 未配置密钥'" aria-haspopup="menu">
+        <span class="accountInfo">
+          <span class="accountName">{{ keyConfigured ? "本地版 · 已连接" : "本地版 · 未配置密钥" }}</span>
         </span>
-        <icon-dots v-else class="moreIcon" :size="18" aria-hidden="true" />
-        <span v-if="!loggedIn" class="moreLabel">更多</span>
-        <icon-chevron-up v-if="loggedIn" class="accountChevron" :size="14" aria-hidden="true" />
+        <icon-chevron-up class="accountChevron" :size="14" aria-hidden="true" />
       </button>
       <template #dropdown>
         <el-dropdown-menu>
+          <el-dropdown-item class="accountMenuItem" :icon="IconKey" command="credential">API 密钥</el-dropdown-item>
           <el-dropdown-item class="accountMenuItem" :icon="IconSettings" command="settings">设置</el-dropdown-item>
           <el-dropdown-item v-if="!publicWeb" class="accountMenuItem" :class="{ connected: deviceHubEnabled || mobileConnection.online === true }" command="deviceLink" :icon="deviceHubEnabled || mobileConnection.mode === 'remote' ? IconDeviceDesktop : IconQrcode">
             <span>{{ mobileConnectionLabel }}</span>
           </el-dropdown-item>
-          <el-dropdown-item class="accountMenuItem" :icon="IconBrandGithub" command="github">Github</el-dropdown-item>
-          <el-dropdown-item v-if="loggedIn" class="accountMenuItem" :icon="IconLogout" command="logout" :disabled="loggingOut">退出登录</el-dropdown-item>
-          <el-dropdown-item v-else class="accountMenuItem" :icon="IconLogin" command="account">登录</el-dropdown-item>
+          <el-dropdown-item class="accountMenuItem" :icon="IconInfoCircle" command="about">关于</el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
@@ -32,90 +28,31 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
-import { IconBrandGithub, IconDeviceDesktop, IconDownload, IconLogin, IconLogout, IconQrcode, IconSettings } from "@tabler/icons-vue";
-import { locale, translate } from "@toonflow/i18n/vue";
-import type { Login, PreviewData } from "@toonflow/server/channel";
-import http from "@/lib/http";
-import { multiTenantEnabled, saveSettings, settings, toonflowAccountToken } from "@/stores/settings";
-import { currentUser, publicWeb } from "@/stores/multiTenant";
+import { computed } from "vue";
+import { IconDeviceDesktop, IconDownload, IconInfoCircle, IconKey, IconQrcode, IconSettings } from "@tabler/icons-vue";
+import { settings } from "@/stores/settings";
+import { publicWeb } from "@/stores/multiTenant";
 import { desktopUpdateAction, desktopUpdateSnapshot, hasDesktopUpdate } from "@/stores/desktopUpdate";
 import { deviceHubEnabled, mobileConnection, mobileConnectionLabel } from "@/lib/mobile";
 
 defineProps<{ collapsed: boolean }>();
 const emit = defineEmits<{ openSettings: []; openAccount: []; openUpdate: []; openDeviceLink: [] }>();
-const loggedIn = computed(() => publicWeb.value ? !!currentUser.value : !!toonflowAccountToken.value);
-const accountName = computed(() => (publicWeb.value ? currentUser.value?.userName : (settings.value.toonflowAccount as Partial<Login> | null)?.info?.userName) || translate("未登录"));
-const showBalance = computed(() => loggedIn.value && (publicWeb.value ? currentUser.value?.role === "user" : !multiTenantEnabled.value));
+
+// ACT: 纯本地版没有账号体系，入口只反映统一密钥是否就绪。
+const keyConfigured = computed(() => typeof settings.value.aicciApiKey === "string" && settings.value.aicciApiKey.trim().length > 0);
 const updateDownloading = computed(() => desktopUpdateAction.value === "download"
   || (!!desktopUpdateSnapshot.value?.updating && !desktopUpdateSnapshot.value.updateReady));
 const updatePercentage = computed(() => {
   const progress = desktopUpdateSnapshot.value?.updateProgress;
   return progress?.total ? Math.min(100, Math.floor(progress.received / progress.total * 100)) : undefined;
 });
-const balanceText = ref("");
-const balanceError = ref("");
-const loggingOut = ref(false);
-const moneyFormat = computed(() => new Intl.NumberFormat(locale.value, { style: "currency", currency: "CNY", minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-let controller: AbortController | undefined;
 
-async function refreshBalance() {
-  controller?.abort();
-  if (!showBalance.value || document.hidden) return;
-  const request = new AbortController();
-  controller = request;
-  balanceError.value = "";
-  try {
-    if (publicWeb.value) {
-      const result = await http<{ wallets: { currency: "CNY" | "USD"; balance: string }[] }>({ method: "GET", url: "/api/multiTenant/user/balance", signal: request.signal });
-      if (!request.signal.aborted) balanceText.value = result.wallets.map(wallet => `${wallet.balance} ${wallet.currency}`).join(" / ");
-    } else {
-      const token = toonflowAccountToken.value;
-      const result = await http<PreviewData>({ method: "GET", url: "/api/channel/account/getPreviewData", signal: request.signal, headers: { Authorization: `Bearer ${token}` } });
-      if (!request.signal.aborted && toonflowAccountToken.value === token) balanceText.value = moneyFormat.value.format(result.totalPoints);
-    }
-  } catch (error) {
-    if (!request.signal.aborted) balanceError.value = error instanceof Error ? error.message : translate("加载余额失败，请刷新重试");
-  }
-}
-
-async function handleCommand(command: string) {
+function handleCommand(command: string) {
+  if (command === "credential") emit("openAccount");
   if (command === "settings") emit("openSettings");
-  if (command === "account") emit("openAccount");
   if (command === "deviceLink") emit("openDeviceLink");
-  if (command === "github") window.open("https://github.com/HBAI-Ltd/Toonflow-app", "_blank", "noopener,noreferrer");
-  if (command !== "logout" || loggingOut.value) return;
-  loggingOut.value = true;
-  try {
-    if (publicWeb.value) {
-      await http({ method: "POST", url: "/api/multiTenant/user/logout" });
-      window.location.reload();
-    } else {
-      const token = toonflowAccountToken.value;
-      const saved = await saveSettings(() => toonflowAccountToken.value === token ? { toonflowAccount: null } : undefined);
-      if (saved) ElMessage.success("已退出登录");
-    }
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : translate("退出登录失败"));
-  } finally {
-    loggingOut.value = false;
-  }
+  if (command === "about") emit("openUpdate");
 }
-
-watch([publicWeb, currentUser, toonflowAccountToken, multiTenantEnabled, locale], () => {
-  controller?.abort();
-  balanceText.value = "";
-  balanceError.value = "";
-  void refreshBalance();
-}, { immediate: true, flush: "sync" });
-window.addEventListener("focus", refreshBalance);
-document.addEventListener("visibilitychange", refreshBalance);
-onBeforeUnmount(() => {
-  controller?.abort();
-  window.removeEventListener("focus", refreshBalance);
-  document.removeEventListener("visibilitychange", refreshBalance);
-});
 </script>
 
 <style lang="scss" scoped>

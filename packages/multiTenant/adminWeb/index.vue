@@ -3,8 +3,8 @@
     <template v-if="loading || !authenticated">
       <header class="authHeader">
         <div class="brand">
-          <img class="brandLogo" :src="logoUrl" alt="Toonflow" />
-          <span class="brandName">Toonflow</span>
+          <img class="brandLogo" :src="logoUrl" alt="AICCI" />
+          <span class="brandName">AICCI</span>
           <span class="brandContext">{{ translate("超管后台") }}</span>
         </div>
       </header>
@@ -34,8 +34,8 @@
       <aside id="adminSidebar" class="sidebar" :aria-label="translate('超管后台')">
         <div class="sidebarHeader">
           <div class="sidebarBrand">
-            <img class="sidebarLogo" :src="logoUrl" alt="Toonflow" />
-            <span class="brandName">Toonflow</span>
+            <img class="sidebarLogo" :src="logoUrl" alt="AICCI" />
+            <span class="brandName">AICCI</span>
           </div>
           <button class="sidebarToggle" type="button" :aria-label="sidebarCollapsed ? translate('展开侧栏') : translate('收起侧栏')" :title="sidebarCollapsed ? translate('展开侧栏') : translate('收起侧栏')" :aria-expanded="!sidebarCollapsed" aria-controls="adminSidebar" @click="sidebarCollapsed = !sidebarCollapsed">
             <icon-layout-sidebar-left-expand v-if="sidebarCollapsed" :size="18" aria-hidden="true" />

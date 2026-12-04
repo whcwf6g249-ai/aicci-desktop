@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,15 +45,15 @@
 <div align="center">
 
 <p align="center">
-  <img src="./docs/images/logo.png" alt="Toonflow Logo" width="120" height="120" />
+  <img src="./docs/images/logo.png" alt="AICCI Logo" width="120" height="120" />
 </p>
 
-<h1 align="center">Toonflow｜开源 AI 短剧、漫剧与视频创作平台</h1>
+<h1 align="center">AICCI｜开源 AI 短剧、漫剧与视频创作平台</h1>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%E7%9F%AD%E5%89%A7%E5%B7%A5%E5%8E%82;%E8%AE%A9%E7%81%B5%E6%84%9F%E6%88%90%E4%B8%BA%E7%9C%8B%E5%BE%97%E8%A7%81%E7%9A%84%E6%95%85%E4%BA%8B" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%E7%9F%AD%E5%89%A7%E5%B7%A5%E5%8E%82;%E8%AE%A9%E7%81%B5%E6%84%9F%E6%88%90%E4%B8%BA%E7%9C%8B%E5%BE%97%E8%A7%81%E7%9A%84%E6%95%85%E4%BA%8B" alt="Toonflow · AI 短剧工厂 · 让灵感成为看得见的故事" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%E7%9F%AD%E5%89%A7%E5%B7%A5%E5%8E%82;%E8%AE%A9%E7%81%B5%E6%84%9F%E6%88%90%E4%B8%BA%E7%9C%8B%E5%BE%97%E8%A7%81%E7%9A%84%E6%95%85%E4%BA%8B" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%E7%9F%AD%E5%89%A7%E5%B7%A5%E5%8E%82;%E8%AE%A9%E7%81%B5%E6%84%9F%E6%88%90%E4%B8%BA%E7%9C%8B%E5%BE%97%E8%A7%81%E7%9A%84%E6%95%85%E4%BA%8B" alt="AICCI · AI 短剧工厂 · 让灵感成为看得见的故事" width="600" />
   </picture>
 </a>
 
@@ -125,7 +125,7 @@
   </a>
 </p>
 
-Toonflow 是免费开源的 AI 短剧、AI 漫剧与 AI 视频创作工具：无限画布写剧本分镜，3D 白模预演搭景排机位，按镜头生成视频，可本地部署。<br />
+AICCI 是免费开源的 AI 短剧、AI 漫剧与 AI 视频创作工具：无限画布写剧本分镜，3D 白模预演搭景排机位，按镜头生成视频，可本地部署。<br />
 <sub>Open-source AI short drama &amp; comic video studio · infinite canvas · 3D previs · AI video generation</sub>
 
 </div>
@@ -135,12 +135,12 @@ Toonflow 是免费开源的 AI 短剧、AI 漫剧与 AI 视频创作工具：无
     <tr>
       <td width="50%" align="center">
         <a href="./docs/images/gStar.png">
-          <img src="./docs/images/gStar.png" alt="Toonflow AtomGit G-Star 认证证书 No.540" width="100%" />
+          <img src="./docs/images/gStar.png" alt="AICCI AtomGit G-Star 认证证书 No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="./docs/images/gvp.jpg">
-          <img src="./docs/images/gvp.jpg" alt="Toonflow Gitee GVP 认证证书" width="100%" />
+          <img src="./docs/images/gvp.jpg" alt="AICCI Gitee GVP 认证证书" width="100%" />
         </a>
       </td>
     </tr>
@@ -150,9 +150,9 @@ Toonflow 是免费开源的 AI 短剧、AI 漫剧与 AI 视频创作工具：无
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">下载客户端</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">使用教程</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">插件市场</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">插件市场</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">开发者文档</a> ·
-  <a href="https://api.toonflow.net/">官方模型平台</a>
+  <a href="https://api.lolol1010.icu/">官方模型平台</a>
 </p>
 
 <p align="center">
@@ -160,7 +160,7 @@ Toonflow 是免费开源的 AI 短剧、AI 漫剧与 AI 视频创作工具：无
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">白模预演演示视频</a>
 </p>
 
-<p align="center">🔥 基于 Toonflow 打造的短剧已在红果收获百万、千万到过亿播放。<a href="#works">看作品</a></p>
+<p align="center">🔥 基于 AICCI 打造的短剧已在红果收获百万、千万到过亿播放。<a href="#works">看作品</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -168,7 +168,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 赞助与支持
 
-感谢以下合作伙伴对 Toonflow 开源项目的支持。
+感谢以下合作伙伴对 AICCI 开源项目的支持。
 
 <table>
   <tr>
@@ -233,7 +233,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ### 常见问题
 
-**Toonflow 是什么？** 开源的 AI 短剧、AI 漫剧与 AI 视频创作平台。
+**AICCI 是什么？** 开源的 AI 短剧、AI 漫剧与 AI 视频创作平台。
 
 **免费吗？** MIT 开源，可免费自部署；第三方模型 API 可能收费。
 
@@ -258,13 +258,13 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="./docs/images/screenshots/trumanMapTimeline.webp"><img src="./docs/images/screenshots/trumanMapTimeline.webp" alt="Toonflow 白模预演：粘贴剧本一键预演，人物走位路线、分镜监看窗与按台词切分的时间轴" width="100%" /></a>
+  <a href="./docs/images/screenshots/trumanMapTimeline.webp"><img src="./docs/images/screenshots/trumanMapTimeline.webp" alt="AICCI 白模预演：粘贴剧本一键预演，人物走位路线、分镜监看窗与按台词切分的时间轴" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapShot.webp"><img src="./docs/images/screenshots/trumanMapShot.webp" alt="Toonflow 白模预演：古街机位下的过肩镜头监看与台词字幕" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapStreet.webp"><img src="./docs/images/screenshots/trumanMapStreet.webp" alt="Toonflow 白模预演：古街近景，挑檐铺楼、灯笼、摊位与群演" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapShot.webp"><img src="./docs/images/screenshots/trumanMapShot.webp" alt="AICCI 白模预演：古街机位下的过肩镜头监看与台词字幕" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapStreet.webp"><img src="./docs/images/screenshots/trumanMapStreet.webp" alt="AICCI 白模预演：古街近景，挑檐铺楼、灯笼、摊位与群演" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -273,13 +273,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 城墙、街巷、水乡、寺庙、远山，1500 多件物体。
 
 <p align="center">
-  <a href="./docs/images/screenshots/trumanMapTown.webp"><img src="./docs/images/screenshots/trumanMapTown.webp" alt="Toonflow 白模预演：江南古镇全景，城门、主街、水乡、寺庙与远山" width="100%" /></a>
+  <a href="./docs/images/screenshots/trumanMapTown.webp"><img src="./docs/images/screenshots/trumanMapTown.webp" alt="AICCI 白模预演：江南古镇全景，城门、主街、水乡、寺庙与远山" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapAerial.webp"><img src="./docs/images/screenshots/trumanMapAerial.webp" alt="Toonflow 白模预演：古镇俯瞰，主街、横街、水乡河道、寺庙与文庙" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapTemple.webp"><img src="./docs/images/screenshots/trumanMapTemple.webp" alt="Toonflow 白模预演：三进寺庙近景与远山林海" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapAerial.webp"><img src="./docs/images/screenshots/trumanMapAerial.webp" alt="AICCI 白模预演：古镇俯瞰，主街、横街、水乡河道、寺庙与文庙" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapTemple.webp"><img src="./docs/images/screenshots/trumanMapTemple.webp" alt="AICCI 白模预演：三进寺庙近景与远山林海" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -287,8 +287,8 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapSets.webp"><img src="./docs/images/screenshots/trumanMapSets.webp" alt="Toonflow 白模预演：64 套整套景一键布景" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapAssets.webp"><img src="./docs/images/screenshots/trumanMapAssets.webp" alt="Toonflow 白模预演：搜索古建素材，牌楼、戏台、城墙、城门、亭子" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapSets.webp"><img src="./docs/images/screenshots/trumanMapSets.webp" alt="AICCI 白模预演：64 套整套景一键布景" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapAssets.webp"><img src="./docs/images/screenshots/trumanMapAssets.webp" alt="AICCI 白模预演：搜索古建素材，牌楼、戏台、城墙、城门、亭子" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -296,12 +296,12 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapRain.webp"><img src="./docs/images/screenshots/trumanMapRain.webp" alt="Toonflow 白模预演：天气面板与降雨效果" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapBrush.webp"><img src="./docs/images/screenshots/trumanMapBrush.webp" alt="Toonflow 白模预演：物件画笔涂放树木、围墙与铺装" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapRain.webp"><img src="./docs/images/screenshots/trumanMapRain.webp" alt="AICCI 白模预演：天气面板与降雨效果" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapBrush.webp"><img src="./docs/images/screenshots/trumanMapBrush.webp" alt="AICCI 白模预演：物件画笔涂放树木、围墙与铺装" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapWorld.webp"><img src="./docs/images/screenshots/trumanMapWorld.webp" alt="Toonflow 白模预演：世界面板按片区分组管理资产" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/trumanMapHome.webp"><img src="./docs/images/screenshots/trumanMapHome.webp" alt="Toonflow 白模预演入口：一句话描述场景" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapWorld.webp"><img src="./docs/images/screenshots/trumanMapWorld.webp" alt="AICCI 白模预演：世界面板按片区分组管理资产" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/trumanMapHome.webp"><img src="./docs/images/screenshots/trumanMapHome.webp" alt="AICCI 白模预演入口：一句话描述场景" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -313,38 +313,38 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/canvasNodeMenu.webp"><img src="./docs/images/screenshots/canvasNodeMenu.webp" alt="Toonflow 无限画布：角色三视图资产、添加节点菜单与 AI 助手" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/canvasAgent.webp"><img src="./docs/images/screenshots/canvasAgent.webp" alt="Toonflow 无限画布：角色三视图资产与 AI 创作助手对话" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/canvasNodeMenu.webp"><img src="./docs/images/screenshots/canvasNodeMenu.webp" alt="AICCI 无限画布：角色三视图资产、添加节点菜单与 AI 助手" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/canvasAgent.webp"><img src="./docs/images/screenshots/canvasAgent.webp" alt="AICCI 无限画布：角色三视图资产与 AI 创作助手对话" width="100%" /></a></td>
   </tr>
 </table>
 
 ### 看点 7｜多参考视频生成
 
 <p align="center">
-  <a href="./docs/images/screenshots/videoGenerationNode.webp"><img src="./docs/images/screenshots/videoGenerationNode.webp" alt="Toonflow 多参考素材视频生成节点：@ 引用角色与场景资产，提取音轨、逐帧拉片" width="100%" /></a>
+  <a href="./docs/images/screenshots/videoGenerationNode.webp"><img src="./docs/images/screenshots/videoGenerationNode.webp" alt="AICCI 多参考素材视频生成节点：@ 引用角色与场景资产，提取音轨、逐帧拉片" width="100%" /></a>
 </p>
 
 ### 看点 8｜剧本文档与工作区
 
 <p align="center">
-  <a href="./docs/images/screenshots/canvasDocument.webp"><img src="./docs/images/screenshots/canvasDocument.webp" alt="Toonflow 文档视图：工作区文件树、分集剧本富文本编辑与 AI 助手" width="100%" /></a>
+  <a href="./docs/images/screenshots/canvasDocument.webp"><img src="./docs/images/screenshots/canvasDocument.webp" alt="AICCI 文档视图：工作区文件树、分集剧本富文本编辑与 AI 助手" width="100%" /></a>
 </p>
 
 ### 看点 9｜首页与素材库
 
 <table>
   <tr>
-    <td width="50%"><a href="./docs/images/screenshots/home.webp"><img src="./docs/images/screenshots/home.webp" alt="Toonflow 首页：一句话开始创作与项目列表" width="100%" /></a></td>
-    <td width="50%"><a href="./docs/images/screenshots/assetLibrary.webp"><img src="./docs/images/screenshots/assetLibrary.webp" alt="Toonflow 素材库：角色三视图、场景、道具和视频片段统一管理" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/home.webp"><img src="./docs/images/screenshots/home.webp" alt="AICCI 首页：一句话开始创作与项目列表" width="100%" /></a></td>
+    <td width="50%"><a href="./docs/images/screenshots/assetLibrary.webp"><img src="./docs/images/screenshots/assetLibrary.webp" alt="AICCI 素材库：角色三视图、场景、道具和视频片段统一管理" width="100%" /></a></td>
   </tr>
 </table>
 
 ### 看点 10｜插件市场
 
-更多插件见[网页版插件市场](https://api.toonflow.net/console/plugIn)。
+更多插件见[网页版插件市场](https://api.lolol1010.icu/console/plugIn)。
 
 <p align="center">
-  <a href="./docs/images/screenshots/pluginMarket.webp"><img src="./docs/images/screenshots/pluginMarket.webp" alt="Toonflow 插件市场：白模预演、图片生成、视频生成、逐帧拉片、音频生成、3D 导演台等节点插件" width="100%" /></a>
+  <a href="./docs/images/screenshots/pluginMarket.webp"><img src="./docs/images/screenshots/pluginMarket.webp" alt="AICCI 插件市场：白模预演、图片生成、视频生成、逐帧拉片、音频生成、3D 导演台等节点插件" width="100%" /></a>
 </p>
 
 ---
@@ -371,9 +371,9 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 <details>
 <summary><strong>macOS 无法安装或打开时的处理方法</strong></summary>
 
-**1. 在“隐私与安全性”中允许 Toonflow**
+**1. 在“隐私与安全性”中允许 AICCI**
 
-如果提示“无法验证开发者”或“Apple 无法检查 App 是否包含恶意软件”，先尝试打开 Toonflow，再前往“系统设置 → 隐私与安全性”，找到 Toonflow 被阻止的提示，点击“仍要打开”，并按提示确认。详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
+如果提示“无法验证开发者”或“Apple 无法检查 App 是否包含恶意软件”，先尝试打开 AICCI，再前往“系统设置 → 隐私与安全性”，找到 AICCI 被阻止的提示，点击“仍要打开”，并按提示确认。详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
 **2. 仍因系统隔离限制无法打开时，再尝试移除隔离属性**
 
@@ -412,7 +412,7 @@ sudo spctl --master-disable
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -466,7 +466,7 @@ bun --version
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # 构建内置节点、工具、Web 与 Server
@@ -492,7 +492,7 @@ bun run start:server
 
 ### 4.5 云平台部署
 
-合作平台 [智星云](https://www.ai-galaxy.com/) 提供官方授权的 Toonflow 商用镜像，可直接使用预装环境。具体步骤见 [镜像部署图文教程](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1)。
+合作平台 [智星云](https://www.ai-galaxy.com/) 提供官方授权的 AICCI 商用镜像，可直接使用预装环境。具体步骤见 [镜像部署图文教程](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1)。
 
 ---
 
@@ -502,14 +502,14 @@ bun run start:server
 
 ### 红果热播作品
 
-🔥 基于 Toonflow 打造的短剧已在红果收获百万、千万到过亿播放。
+🔥 基于 AICCI 打造的短剧已在红果收获百万、千万到过亿播放。
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="基于 Toonflow 打造的短剧《悍妻进门，扶起一屋软骨头》：红果播放 35 亿，全网播放 50 亿" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="基于 AICCI 打造的短剧《悍妻进门，扶起一屋软骨头》：红果播放 35 亿，全网播放 50 亿" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="基于 Toonflow 打造、在红果获得百万到过亿播放的短剧作品海报墙" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="基于 AICCI 打造、在红果获得百万到过亿播放的短剧作品海报墙" width="100%" />
 </p>
 
 ### 广告片
@@ -537,7 +537,7 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 拉群小助手:
 
-<img src="./docs/images/qr.png" alt="Toonflow QR" height="400"/>
+<img src="./docs/images/qr.png" alt="AICCI QR" height="400"/>
 
 也可以点击图标加入 Discord：
 
@@ -549,15 +549,15 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 ## 7. 💌 联系我们
 
-📧 邮箱：[ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 邮箱：[ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 开源许可
 
-Toonflow 采用 [MIT 许可证](./LICENSE)。第三方依赖和素材遵循各自的许可与版权声明。
+AICCI 采用 [MIT 许可证](./LICENSE)。第三方依赖和素材遵循各自的许可与版权声明。
 
-[![Toonflow Star History](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI Star History](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **不追溯条款**：v1.0.8 发布前基于 AGPL-3.0 使用的用户，继续按 AGPL-3.0 执行，v1.0.8 ~ v1.1.8 继续按 Apache-2.0 与附加协议执行，不受本协议变更约束。
 
@@ -580,4 +580,4 @@ Copyright © 2026 北京爱阿科技有限公司
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow 页脚" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI 页脚" width="100%" />

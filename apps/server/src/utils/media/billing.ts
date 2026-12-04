@@ -3,6 +3,7 @@ import type { Response } from "express";
 import { z } from "zod";
 import { getQuoteTotal, type ProviderBalance, type ProviderPrice, type ProviderPriceRequest } from "@toonflow/providers";
 import conf from "@/utils/conf";
+import { applyAicciMediaConfig } from "@/utils/credential";
 import { getMediaProvider, loadMediaProviderSource } from "@/utils/media/provider";
 
 type RuntimeProvider = Awaited<ReturnType<typeof loadMediaProviderSource>>;
@@ -122,7 +123,7 @@ function getAccount(provider: RuntimeProvider) {
 export async function getProviderBalance(providerId: string, apiKey?: string): Promise<BalanceSnapshot> {
   const { source } = await getMediaProvider(providerId);
   const configs = conf.get("settings", {}).mediaProviderConfigs as Record<string, Record<string, unknown>> | undefined;
-  const provider = await loadMediaProviderSource(source, { ...configs?.[providerId], ...(apiKey === undefined ? {} : { apiKey }) });
+  const provider = await loadMediaProviderSource(source, applyAicciMediaConfig(providerId, { ...configs?.[providerId], ...(apiKey === undefined ? {} : { apiKey }) }));
   const account = getAccount(provider);
   if (account.provider && account.provider.sourceRevision !== provider.sourceRevision) account.epoch++;
   account.provider = provider;

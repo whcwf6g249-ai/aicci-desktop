@@ -138,7 +138,7 @@ export const privacySettings = computed(() => {
   const raw = settings.value.privacy;
   const privacy = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
   return {
-    dataCollectionEnabled: privacy.dataCollectionEnabled !== false,
+    dataCollectionEnabled: privacy.dataCollectionEnabled === true,
     anonymousId: typeof privacy.anonymousId === "string" ? privacy.anonymousId : "",
   };
 });
@@ -152,7 +152,7 @@ export const toonflowAccountToken = computed(() => {
 export const customProviders = computed<CustomProvider[]>(() => {
   const providers = Array.isArray(settings.value.customProviders) ? [...settings.value.customProviders] : [];
   const accountProvider = settings.value.toonflowProvider as CustomProvider | null | undefined;
-  if (toonflowAccountToken.value && (accountProvider?.id === "Toonflow" || accountProvider?.id === "toonflow")) providers.unshift(accountProvider);
+  if (toonflowAccountToken.value && (accountProvider?.id === "AICCI" || accountProvider?.id === "Toonflow" || accountProvider?.id === "toonflow")) providers.unshift(accountProvider);
   return providers.filter((item): item is CustomProvider => !!item && typeof item.id === "string" && typeof item.label === "string" && Array.isArray(item.models)
     && item.models.every((model: CustomProviderModel) => !!model && typeof model.id === "string" && typeof model.label === "string"));
 });
@@ -161,7 +161,7 @@ export const toonflowProviderLoading = ref(false);
 export const toonflowProviderError = ref("");
 let providerRequest: AbortController | undefined;
 
-export async function refreshToonflowProvider() {
+export async function refreshAICCIProvider() {
   providerRequest?.abort();
   toonflowProviderError.value = "";
   toonflowProviderLoading.value = false;
@@ -180,7 +180,7 @@ export async function refreshToonflowProvider() {
       "/api/providers/account/install", { sources, token },
       { signal: request.signal, headers: { "x-toonflow-workspace": "1", Authorization: `Bearer ${token}` }, timeout: 45000 },
     );
-    if (data.code !== 200 || data.data?.provider?.id !== "Toonflow") throw new Error(data.message || "安装账号供应商失败");
+    if (data.code !== 200 || data.data?.provider?.id !== "AICCI" && data.data?.provider?.id !== "Toonflow") throw new Error(data.message || "安装账号供应商失败");
     await saveSettings(() => request.signal.aborted || multiTenantEnabled.value || toonflowAccountToken.value !== token
       ? undefined : { toonflowProvider: data.data.provider }, request.signal);
   } catch (error) {
@@ -226,7 +226,7 @@ export async function loadSettings() {
   // 等初始化引发的监听执行完，再允许自动保存。
   await nextTick();
   settingsReady = true;
-  void refreshToonflowProvider();
+  void refreshAICCIProvider();
 }
 
 export function saveSettings(update?: (current: Record<string, unknown>) => Record<string, unknown> | undefined, signal?: AbortSignal) {
@@ -295,5 +295,5 @@ watch(settings, () => {
 }, { deep: true, flush: "sync" });
 
 watch([() => settings.value.toonflowAccount, multiTenantEnabled], () => {
-  if (settingsReady) void refreshToonflowProvider();
+  if (settingsReady) void refreshAICCIProvider();
 }, { flush: "sync" });

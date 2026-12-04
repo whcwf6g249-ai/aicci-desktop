@@ -77,7 +77,7 @@ async function createSession({ request, runtimePath, modelPath, sha256 }: Proces
   }
   function close() { releaseTo(0); ort.library.close(); }
   try {
-    const env = own(result(ort.createEnv, 3, cString("Toonflow")), ort.releaseEnv);
+    const env = own(result(ort.createEnv, 3, cString("AICCI")), ort.releaseEnv);
     check(ort.disableTelemetry(env));
     const allocator = result(ort.allocator);
     function load(device: "cpu" | "gpu") {

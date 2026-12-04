@@ -2,6 +2,7 @@ import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/pro
 import { getSupportedThinkingLevels, type KnownApi, type Model, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { defaultThinkingLevels, thinkingLevels, type ThinkingLevel } from "@/lib/modelReasoning";
 import conf from "@/utils/conf";
+import { applyAicciApiKey } from "@/utils/credential";
 import { findModelContextLimits } from "@/utils/ai/modelContextLimits";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import { z } from "zod";
@@ -48,7 +49,7 @@ export const providerSchema = z.object({
 });
 
 export const accountProviderSchema = providerSchema.extend({
-  id: z.enum(["Toonflow", "toonflow"]), label: z.string().min(1), apiKey: z.literal(""),
+  id: z.enum(["AICCI", "Toonflow", "toonflow"]), label: z.string().min(1), apiKey: z.literal(""),
   token: z.string().trim().min(1).max(16384).optional(),
   icon: z.string().optional(), version: z.string().optional(),
 });
@@ -67,7 +68,7 @@ export function getAccountProvider() {
 export function getConfiguredProviders() {
   const providers = conf.get("settings", {}).customProviders;
   const account = getAccountProvider();
-  return [...(account ? [account] : []), ...(Array.isArray(providers) ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow") : [])];
+  return [...(account ? [account] : []), ...(Array.isArray(providers) ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow").map(applyAicciApiKey) : [])];
 }
 
 const builtinModels: Model<KnownApi>[] = getBuiltinProviders().flatMap(provider => getBuiltinModels(provider));

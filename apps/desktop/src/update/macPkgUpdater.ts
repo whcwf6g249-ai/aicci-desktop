@@ -27,7 +27,7 @@ export default function createMacPkgUpdater(resourcesDirectory: string) {
     target = undefined;
     state.updateAvailable = false;
     state.updateReady = false;
-    throw new Error(t`磁盘上的 Toonflow 已更新，请退出并重新打开应用。`);
+    throw new Error(t`磁盘上的 AICCI 已更新，请退出并重新打开应用。`);
   }
 
   function hasPrivateCache() {
@@ -59,7 +59,7 @@ export default function createMacPkgUpdater(resourcesDirectory: string) {
       state.hash = next.hash;
       // 同版本也可能发布新构建；只有已安装相同构建才可忽略旧清单缺少 PKG 摘要。
       if (next.hash === info.hash) return state;
-      if (next.pkg === undefined) throw new Error(t`请前往 GitHub 最新发布页或官网 toonflow.net，选择适合当前系统的完整安装包，关闭客户端后重新安装。`);
+      if (next.pkg === undefined) throw new Error(t`请前往 GitHub 最新发布页或官网 api.lolol1010.icu，选择适合当前系统的完整安装包，关闭客户端后重新安装。`);
       if (!validAsset(next.pkg, `toonflow-${next.version}-macos-${process.arch}.pkg`)) throw new Error(t`更新清单不匹配当前应用`);
       const release = { version: next.version, hash: next.hash, pkg: next.pkg, path: join(cache, `${next.pkg.sha256}.pkg`), baseUrl };
       if (await matchesCache(release)) {

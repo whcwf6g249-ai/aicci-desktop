@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,15 +45,15 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Toonflow Logo" width="120" height="120" />
+  <img src="../images/logo.png" alt="AICCI Logo" width="120" height="120" />
 </p>
 
-<h1 align="center">Toonflow | Open-Source AI Short Drama, Animated Comic and Video Creation</h1>
+<h1 align="center">AICCI | Open-Source AI Short Drama, Animated Comic and Video Creation</h1>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · AI Short Drama Studio · Turn ideas into stories" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · AI Short Drama Studio · Turn ideas into stories" width="600" />
   </picture>
 </a>
 
@@ -125,7 +125,7 @@
   </a>
 </p>
 
-Toonflow is an open-source AI creation tool for short dramas, animated comics and short videos. Write scripts and storyboards, manage character and scene references, and generate images and video clips on an infinite canvas. Deploy it locally, connect the model services you choose, and extend your creative workflow with AI agents, MCP and plugins.
+AICCI is an open-source AI creation tool for short dramas, animated comics and short videos. Write scripts and storyboards, manage character and scene references, and generate images and video clips on an infinite canvas. Deploy it locally, connect the model services you choose, and extend your creative workflow with AI agents, MCP and plugins.
 
 </div>
 
@@ -134,12 +134,12 @@ Toonflow is an open-source AI creation tool for short dramas, animated comics an
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Toonflow AtomGit G-Star Certificate No.540" width="100%" />
+          <img src="../images/gStar.png" alt="AICCI AtomGit G-Star Certificate No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Toonflow Gitee GVP Certificate" width="100%" />
+          <img src="../images/gvp.jpg" alt="AICCI Gitee GVP Certificate" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@ Toonflow is an open-source AI creation tool for short dramas, animated comics an
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">Download</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">User Guide</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">Plugin Marketplace</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">Plugin Marketplace</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">Developer Documentation</a> ·
-  <a href="https://api.toonflow.net/">Official Model Platform</a>
+  <a href="https://api.lolol1010.icu/">Official Model Platform</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@ Toonflow is an open-source AI creation tool for short dramas, animated comics an
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">TrumanMap previs demo</a>
 </p>
 
-<p align="center">🔥 Short dramas built on Toonflow have reached millions, tens of millions, even over 100 million views on Hongguo. <a href="#works">See the works</a></p>
+<p align="center">🔥 Short dramas built on AICCI have reached millions, tens of millions, even over 100 million views on Hongguo. <a href="#works">See the works</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 Sponsors and Support
 
-Thank you to the following partners for supporting the Toonflow open-source project.
+Thank you to the following partners for supporting the AICCI open-source project.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Thank you to the following partners for supporting the Toonflow open-source proj
 
 ### FAQ
 
-**What is Toonflow?** An open-source platform for AI short dramas, AI comics and AI videos.
+**What is AICCI?** An open-source platform for AI short dramas, AI comics and AI videos.
 
 **Is it free?** MIT-licensed and free to self-host; third-party model APIs may charge.
 
@@ -257,13 +257,13 @@ Storyboards and blocking follow your lines; the monitor shows frames and subtitl
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · Paste a script, get a 3D previs" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · Paste a script, get a 3D previs" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · Paste a script, get a 3D previs" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · Paste a script, get a 3D previs" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · Paste a script, get a 3D previs" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · Paste a script, get a 3D previs" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 City walls, streets, canals, temples and mountains: over 1,500 objects.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · An endless Jiangnan water town" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · An endless Jiangnan water town" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · An endless Jiangnan water town" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · An endless Jiangnan water town" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · An endless Jiangnan water town" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · An endless Jiangnan water town" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ City walls, streets, canals, temples and mountains: over 1,500 objects.
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 ready-made sets + 80,000+ assets" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 ready-made sets + 80,000+ assets" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 ready-made sets + 80,000+ assets" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 ready-made sets + 80,000+ assets" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ City walls, streets, canals, temples and mountains: over 1,500 objects.
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · Weather, time and terrain at a click" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · Weather, time and terrain at a click" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · Weather, time and terrain at a click" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · Weather, time and terrain at a click" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · Weather, time and terrain at a click" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · Weather, time and terrain at a click" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · Weather, time and terrain at a click" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · Weather, time and terrain at a click" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ Storyboards, four-view sheets, previs videos, animatics and shot lists go back t
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · Infinite canvas + AI assistant" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · Infinite canvas + AI assistant" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · Infinite canvas + AI assistant" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · Infinite canvas + AI assistant" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Highlight 7 | Multi-reference video generation
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · Multi-reference video generation" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · Multi-reference video generation" width="100%" /></a>
 </p>
 
 ### Highlight 8 | Script documents and workspace
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · Script documents and workspace" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · Script documents and workspace" width="100%" /></a>
 </p>
 
 ### Highlight 9 | Home and asset library
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · Home and asset library" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · Home and asset library" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · Home and asset library" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · Home and asset library" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Highlight 10 | Plugin market
 
-More plugins in the [web plugin market](https://api.toonflow.net/console/plugIn).
+More plugins in the [web plugin market](https://api.lolol1010.icu/console/plugIn).
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · Plugin market" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · Plugin market" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ The Android app supports ARM64 devices only. Download and install `toonflow-VERS
 
 The Windows installer automatically detects and installs WebView2. If the app closes immediately after installation, download and install the runtime manually from the [WebView2 download page](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-On macOS (Apple Silicon), drag Toonflow into Applications and open it directly. No terminal commands are required beforehand. If macOS displays a security warning, follow the steps below in order.
+On macOS (Apple Silicon), drag AICCI into Applications and open it directly. No terminal commands are required beforehand. If macOS displays a security warning, follow the steps below in order.
 
 <details>
-<summary><strong>If Toonflow cannot be installed or opened on macOS</strong></summary>
+<summary><strong>If AICCI cannot be installed or opened on macOS</strong></summary>
 
-**1. Allow Toonflow in Privacy & Security**
+**1. Allow AICCI in Privacy & Security**
 
-If you see a warning that the developer cannot be verified or that Apple cannot check the app for malicious software, first try opening Toonflow. Then go to System Settings → Privacy & Security, find the message stating that Toonflow was blocked, click Open Anyway, and confirm as prompted. See [Apple's official instructions](https://support.apple.com/zh-cn/102445).
+If you see a warning that the developer cannot be verified or that Apple cannot check the app for malicious software, first try opening AICCI. Then go to System Settings → Privacy & Security, find the message stating that AICCI was blocked, click Open Anyway, and confirm as prompted. See [Apple's official instructions](https://support.apple.com/zh-cn/102445).
 
 **2. If quarantine restrictions still prevent opening, try removing the quarantine attribute**
 
@@ -408,7 +408,7 @@ Clone the source and run the following in the repository root:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ Clone the source and start the service:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ When you see “服务启动成功” (service started successfully), open `http
 
 ### 4.5 Cloud Deployment
 
-Our partner [AI Galaxy (智星云)](https://www.ai-galaxy.com/) provides an officially authorized commercial Toonflow image with a ready-to-use environment. For instructions, see the [illustrated image deployment guide](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1).
+Our partner [AI Galaxy (智星云)](https://www.ai-galaxy.com/) provides an officially authorized commercial AICCI image with a ready-to-use environment. For instructions, see the [illustrated image deployment guide](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1).
 
 ---
 
@@ -498,14 +498,14 @@ Our partner [AI Galaxy (智星云)](https://www.ai-galaxy.com/) provides an offi
 
 ### Hit Dramas on Hongguo
 
-🔥 Short dramas built on Toonflow have reached millions, tens of millions, even over 100 million views on Hongguo.
+🔥 Short dramas built on AICCI have reached millions, tens of millions, even over 100 million views on Hongguo.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Short drama 《悍妻进门，扶起一屋软骨头》 built on Toonflow: 3.5 billion views on Hongguo, 5 billion across platforms" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Short drama 《悍妻进门，扶起一屋软骨头》 built on AICCI: 3.5 billion views on Hongguo, 5 billion across platforms" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Poster wall of short dramas built on Toonflow with millions to over 100 million views on Hongguo" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Poster wall of short dramas built on AICCI with millions to over 100 million views on Hongguo" width="100%" />
 </p>
 
 ### Commercials
@@ -533,7 +533,7 @@ The demo video is a compressed 480p version.
 
 Scan the QR code to contact the group invitation assistant:
 
-<img src="../images/qr.png" alt="Toonflow community QR code" height="400"/>
+<img src="../images/qr.png" alt="AICCI community QR code" height="400"/>
 
 You can also click the icon to join Discord:
 
@@ -545,15 +545,15 @@ Or use the invitation link: [https://discord.gg/HEjKmpNpAZ](https://discord.gg/H
 
 ## 7. 💌 Contact Us
 
-📧 Email: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 Email: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 Open-Source License
 
-Toonflow is licensed under the [MIT License](../../LICENSE). Third-party dependencies and assets remain subject to their respective licenses and copyright notices.
+AICCI is licensed under the [MIT License](../../LICENSE). Third-party dependencies and assets remain subject to their respective licenses and copyright notices.
 
-[![Toonflow Star History](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI Star History](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **Non-retroactivity clause**: Users who used versions before v1.0.8 under AGPL-3.0 remain subject to AGPL-3.0. Versions v1.0.8 through v1.1.8 remain subject to Apache-2.0 and its additional agreement. These users are not bound by this license change.
 
@@ -576,4 +576,4 @@ Copyright © 2026 北京爱阿科技有限公司
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow footer" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI footer" width="100%" />

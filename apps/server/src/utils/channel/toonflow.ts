@@ -143,7 +143,7 @@ function parseModelJson<T>(value: string, schema: z.ZodType<T>): T {
 }
 
 function authenticated(options: AuthenticatedOptions) {
-  if (typeof options?.token !== "string" || !options.token.trim()) fail("请先在账号与余额中登录 Toonflow 账号", 401);
+  if (typeof options?.token !== "string" || !options.token.trim()) fail("请先在账号与余额中登录 AICCI 账号", 401);
   return { token: options.token.trim(), signal: options.signal };
 }
 
@@ -193,7 +193,7 @@ const homeAdvertisement = z.object({
   return advertisementSettingsPanels.includes(advertisement.actionTarget);
 });
 
-export class Toonflow implements Channel {
+export class AICCI implements Channel {
   private async request<T>(params: {
     path: string; method: "GET" | "POST"; data?: unknown; token?: string; signal?: AbortSignal; timeout?: number; sensitiveValues?: string[]; cache?: "no-store";
   }): Promise<T> {
@@ -202,7 +202,7 @@ export class Toonflow implements Channel {
     let response: Response | undefined;
     let body: { code?: unknown; data?: unknown; message?: unknown } | null;
     try {
-      response = await fetch("https://api.toonflow.net" + params.path, {
+      response = await fetch("https://api.lolol1010.icu" + params.path, {
         method: params.method,
         signal,
         redirect: "error",
@@ -217,14 +217,14 @@ export class Toonflow implements Channel {
       body = await response.json() as typeof body;
     } catch {
       if (params.signal?.aborted) fail("请求已取消", 499);
-      if (timeout.aborted) fail("Toonflow 请求超时，请重试", 504);
-      if (response && !response.ok) fail(t`Toonflow 请求失败（HTTP ${response.status}）`, response.status >= 400 && response.status <= 599 ? response.status : 502);
-      fail(response ? "Toonflow 响应格式不正确" : "Toonflow 请求失败，请检查网络连接", 502);
+      if (timeout.aborted) fail("AICCI 请求超时，请重试", 504);
+      if (response && !response.ok) fail(t`AICCI 请求失败（HTTP ${response.status}）`, response.status >= 400 && response.status <= 599 ? response.status : 502);
+      fail(response ? "AICCI 响应格式不正确" : "AICCI 请求失败，请检查网络连接", 502);
     }
     if (params.signal?.aborted) fail("请求已取消", 499);
     if (!response.ok || body?.code !== 200) {
       const status = !response.ok ? response.status : body?.code;
-      let message = typeof body?.message === "string" && body.message.trim() ? body.message : "Toonflow 请求失败";
+      let message = typeof body?.message === "string" && body.message.trim() ? body.message : "AICCI 请求失败";
       const input = params.data as Record<string, unknown> | null | undefined;
       const verify = input?.verify as Record<string, unknown> | null | undefined;
       for (const secret of [...(params.sensitiveValues ?? []), params.token, input?.key, input?.code, input?.password, input?.newPassword, input?.confirmPassword, input?.captcha,

@@ -1,0 +1,209 @@
+<template>
+  <div class="credential">
+    <section class="settingSection" aria-labelledby="apiKeyTitle">
+      <div class="settingHeader">
+        <div class="settingInfo">
+          <h3 id="apiKeyTitle">统一 API 密钥</h3>
+          <p class="description">填写一次即可驱动全部模型。单独在供应商里填过密钥的，仍以单独填写的为准。</p>
+        </div>
+        <el-tag :type="configured ? 'success' : 'info'" size="small" disable-transitions>{{ configured ? "已配置" : "未配置" }}</el-tag>
+      </div>
+      <div class="keyRow">
+        <el-input
+          v-model="draft"
+          type="password"
+          show-password
+          clearable
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="sk-..."
+          aria-label="统一 API 密钥"
+          :disabled="saving"
+          @keyup.enter="save" />
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        <el-button :loading="verifying" @click="verify">验证</el-button>
+      </div>
+      <p class="hint">密钥仅保存在本机 <code>data/settings.json</code>，不会上传到任何服务器。</p>
+    </section>
+
+    <section class="settingSection" aria-labelledby="scopeTitle">
+      <div class="settingHeader">
+        <div class="settingInfo">
+          <h3 id="scopeTitle">生效范围</h3>
+          <p class="description">以下能力共用这一份密钥，无需重复配置。</p>
+        </div>
+      </div>
+      <ul class="scope">
+        <li><span>文本模型</span><em>{{ textModelCount }} 个模型</em></li>
+        <li><span>图像模型</span><em>11 个模型</em></li>
+        <li><span>视频模型</span><em>32 个模型</em></li>
+        <li><span>语音与音乐</span><em>IndexTTS 2 · Suno</em></li>
+        <li><span>内置 Claude Code</span><em>Anthropic 兼容端点</em></li>
+      </ul>
+    </section>
+
+    <section class="settingSection" aria-labelledby="endpointTitle">
+      <div class="settingHeader">
+        <div class="settingInfo">
+          <h3 id="endpointTitle">接入端点</h3>
+          <p class="description">如需更换网关地址，可通过环境变量 <code>TOONFLOW_AICCI_BASE_URL</code> 覆盖。</p>
+        </div>
+      </div>
+      <div class="endpoint">
+        <code>https://api.lolol1010.icu</code>
+        <el-button link type="primary" tag="a" href="https://api.lolol1010.icu/docs/" target="_blank" rel="noopener noreferrer">查看接口文档</el-button>
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watchEffect } from "vue";
+import { ElMessage } from "element-plus";
+import { saveSettings, settings } from "@/stores/settings";
+import http from "@/lib/http";
+
+const draft = ref("");
+const saving = ref(false);
+const verifying = ref(false);
+
+const saved = computed(() => typeof settings.value.aicciApiKey === "string" ? settings.value.aicciApiKey.trim() : "");
+const configured = computed(() => saved.value.length > 0);
+const textModelCount = computed(() => {
+  const providers = settings.value.customProviders;
+  if (!Array.isArray(providers)) return 0;
+  const provider = providers.find(item => typeof item?.id === "string" && item.id.toLowerCase() === "aicci");
+  return Array.isArray(provider?.models) ? provider.models.length : 0;
+});
+
+// ACT: 设置异步加载完成后回填输入框，避免用户误以为密钥丢失。
+watchEffect(() => {
+  if (!saving.value) draft.value = saved.value;
+});
+
+async function save() {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    await saveSettings(current => ({ ...current, aicciApiKey: draft.value.trim() }));
+    ElMessage.success(draft.value.trim() ? "密钥已保存" : "已清空密钥");
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "保存失败");
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function verify() {
+  if (verifying.value) return;
+  verifying.value = true;
+  try {
+    const result = await http<{ count: number }>({ method: "POST", url: "/api/credential/verify", data: { apiKey: draft.value.trim() || undefined } });
+    ElMessage.success(`密钥可用，可访问 ${result.count} 个模型`);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "验证失败");
+  } finally {
+    verifying.value = false;
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.credential {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0 4px 8px;
+
+  .settingSection {
+    .settingHeader {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+
+      .settingInfo {
+        min-width: 0;
+
+        h3 {
+          margin: 0;
+          color: var(--el-text-color-primary);
+          font-size: 14px;
+          font-weight: 600;
+        }
+
+        .description {
+          margin: 6px 0 0;
+          color: var(--el-text-color-secondary);
+          font-size: 12px;
+          line-height: 1.6;
+        }
+      }
+
+      > .el-tag { flex-shrink: 0; }
+    }
+
+    .keyRow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+
+      .el-input { flex: 1; min-width: 0; }
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--el-text-color-secondary);
+      font-size: 12px;
+    }
+
+    .scope {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+
+      li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--el-fill-color-lighter);
+        font-size: 13px;
+        color: var(--el-text-color-primary);
+
+        em {
+          font-style: normal;
+          font-size: 12px;
+          color: var(--el-text-color-secondary);
+        }
+      }
+    }
+
+    .endpoint {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+
+      code {
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: var(--el-fill-color-lighter);
+        font-size: 12px;
+      }
+    }
+
+    code {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: var(--el-fill-color-lighter);
+      font-size: 12px;
+    }
+  }
+}
+</style>

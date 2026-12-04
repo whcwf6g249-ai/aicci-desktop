@@ -1,0 +1,20 @@
+{
+  "media": [
+    {
+      "id": "aicci",
+      "name": "AICCI",
+      "description": "OpenAI 兼容的多模态 API 网关，支持图像、视频与语音模型。",
+      "updateTime": 0,
+      "version": "2.0.0"
+    }
+  ],
+  "language": [
+    {
+      "id": "aicci",
+      "name": "AICCI",
+      "description": "OpenAI 兼容的文字与多模态对话模型。",
+      "updateTime": 0,
+      "version": "2.0.0"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Biểu trưng Toonflow" width="120" height="120" />
+  <img src="../images/logo.png" alt="Biểu trưng AICCI" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20Ideas%20into%20Stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20Ideas%20into%20Stories" alt="Toonflow · Xưởng phim ngắn AI · Biến cảm hứng thành câu chuyện có thể nhìn thấy" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20Ideas%20into%20Stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20Ideas%20into%20Stories" alt="AICCI · Xưởng phim ngắn AI · Biến cảm hứng thành câu chuyện có thể nhìn thấy" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Chứng nhận Toonflow AtomGit G-Star No.540" width="100%" />
+          <img src="../images/gStar.png" alt="Chứng nhận AICCI AtomGit G-Star No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Chứng nhận Toonflow Gitee GVP" width="100%" />
+          <img src="../images/gvp.jpg" alt="Chứng nhận AICCI Gitee GVP" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">Tải ứng dụng</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">Hướng dẫn sử dụng</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">Chợ plugin</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">Chợ plugin</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">Tài liệu nhà phát triển</a> ·
-  <a href="https://api.toonflow.net/">Nền tảng mô hình chính thức</a>
+  <a href="https://api.lolol1010.icu/">Nền tảng mô hình chính thức</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">Demo tiền kỳ TrumanMap</a>
 </p>
 
-<p align="center">🔥 Các phim ngắn xây dựng trên nền Toonflow đã đạt hàng triệu, hàng chục triệu đến hơn 100 triệu lượt xem trên Hongguo. <a href="#works">Xem tác phẩm</a></p>
+<p align="center">🔥 Các phim ngắn xây dựng trên nền AICCI đã đạt hàng triệu, hàng chục triệu đến hơn 100 triệu lượt xem trên Hongguo. <a href="#works">Xem tác phẩm</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 Tài trợ và hỗ trợ
 
-Xin cảm ơn các đối tác sau đã hỗ trợ dự án mã nguồn mở Toonflow.
+Xin cảm ơn các đối tác sau đã hỗ trợ dự án mã nguồn mở AICCI.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Xin cảm ơn các đối tác sau đã hỗ trợ dự án mã nguồn mở Too
 
 ### Câu hỏi thường gặp
 
-**Toonflow là gì?** Nền tảng mã nguồn mở để làm phim ngắn AI, truyện tranh động AI và video AI.
+**AICCI là gì?** Nền tảng mã nguồn mở để làm phim ngắn AI, truyện tranh động AI và video AI.
 
 **Có miễn phí không?** Giấy phép MIT, tự triển khai miễn phí; API mô hình bên thứ ba có thể tính phí.
 
@@ -257,13 +257,13 @@ Tự phân cảnh và xếp vị trí theo lời thoại, màn hình giám sát 
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · Dán kịch bản, tiền kỳ 3D tức thì" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · Dán kịch bản, tiền kỳ 3D tức thì" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · Dán kịch bản, tiền kỳ 3D tức thì" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · Dán kịch bản, tiền kỳ 3D tức thì" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · Dán kịch bản, tiền kỳ 3D tức thì" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · Dán kịch bản, tiền kỳ 3D tức thì" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 Tường thành, phố, kênh đào, chùa chiền, núi non: hơn 1.500 vật thể.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · Thị trấn sông nước Giang Nam bất tận" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · Thị trấn sông nước Giang Nam bất tận" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · Thị trấn sông nước Giang Nam bất tận" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · Thị trấn sông nước Giang Nam bất tận" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · Thị trấn sông nước Giang Nam bất tận" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · Thị trấn sông nước Giang Nam bất tận" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ Tường thành, phố, kênh đào, chùa chiền, núi non: hơn 1.500 vật t
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 bộ cảnh + hơn 80.000 tài nguyên" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 bộ cảnh + hơn 80.000 tài nguyên" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 bộ cảnh + hơn 80.000 tài nguyên" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 bộ cảnh + hơn 80.000 tài nguyên" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ Tường thành, phố, kênh đào, chùa chiền, núi non: hơn 1.500 vật t
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · Thời tiết, giờ, địa hình một cú nhấp" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ Phân cảnh, bản bốn mặt, video tiền kỳ, bản nháp và bảng cản
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · Canvas vô hạn + trợ lý AI" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · Canvas vô hạn + trợ lý AI" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · Canvas vô hạn + trợ lý AI" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · Canvas vô hạn + trợ lý AI" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Điểm nổi bật 7 | Tạo video đa tham chiếu
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · Tạo video đa tham chiếu" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · Tạo video đa tham chiếu" width="100%" /></a>
 </p>
 
 ### Điểm nổi bật 8 | Tài liệu kịch bản và thư mục làm việc
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · Tài liệu kịch bản và thư mục làm việc" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · Tài liệu kịch bản và thư mục làm việc" width="100%" /></a>
 </p>
 
 ### Điểm nổi bật 9 | Trang chủ và thư viện tài nguyên
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · Trang chủ và thư viện tài nguyên" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · Trang chủ và thư viện tài nguyên" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · Trang chủ và thư viện tài nguyên" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · Trang chủ và thư viện tài nguyên" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Điểm nổi bật 10 | Chợ plugin
 
-Xem thêm plugin tại [chợ plugin bản web](https://api.toonflow.net/console/plugIn).
+Xem thêm plugin tại [chợ plugin bản web](https://api.lolol1010.icu/console/plugIn).
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · Chợ plugin" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · Chợ plugin" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Xem thêm plugin tại [chợ plugin bản web](https://api.toonflow.net/console
 
 Trình cài đặt Windows tự động kiểm tra và cài đặt WebView2. Nếu ứng dụng đóng đột ngột ngay khi mở sau khi cài đặt, hãy truy cập [trang tải WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) để cài đặt môi trường chạy theo cách thủ công.
 
-Trên macOS (Apple Silicon), chỉ cần kéo Toonflow vào “Ứng dụng” rồi mở trực tiếp, không cần chạy lệnh trong Terminal trước. Nếu hệ thống hiển thị cảnh báo bảo mật, hãy thực hiện theo thứ tự sau.
+Trên macOS (Apple Silicon), chỉ cần kéo AICCI vào “Ứng dụng” rồi mở trực tiếp, không cần chạy lệnh trong Terminal trước. Nếu hệ thống hiển thị cảnh báo bảo mật, hãy thực hiện theo thứ tự sau.
 
 <details>
 <summary><strong>Cách xử lý khi không thể cài đặt hoặc mở trên macOS</strong></summary>
 
-**1. Cho phép Toonflow trong “Quyền riêng tư & Bảo mật”**
+**1. Cho phép AICCI trong “Quyền riêng tư & Bảo mật”**
 
-Nếu thấy thông báo “không thể xác minh nhà phát triển” hoặc “Apple không thể kiểm tra xem ứng dụng có chứa phần mềm độc hại hay không”, trước tiên hãy thử mở Toonflow, rồi vào “Cài đặt hệ thống → Quyền riêng tư & Bảo mật”. Tìm thông báo Toonflow bị chặn, nhấp “Vẫn mở” và xác nhận theo hướng dẫn. Xem [hướng dẫn chính thức của Apple](https://support.apple.com/zh-cn/102445) để biết chi tiết.
+Nếu thấy thông báo “không thể xác minh nhà phát triển” hoặc “Apple không thể kiểm tra xem ứng dụng có chứa phần mềm độc hại hay không”, trước tiên hãy thử mở AICCI, rồi vào “Cài đặt hệ thống → Quyền riêng tư & Bảo mật”. Tìm thông báo AICCI bị chặn, nhấp “Vẫn mở” và xác nhận theo hướng dẫn. Xem [hướng dẫn chính thức của Apple](https://support.apple.com/zh-cn/102445) để biết chi tiết.
 
 **2. Nếu vẫn không mở được do hạn chế cách ly của hệ thống, hãy thử xóa thuộc tính cách ly**
 
@@ -408,7 +408,7 @@ Sau khi sao chép mã nguồn, chạy tại thư mục gốc của kho mã:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ Sao chép mã nguồn và khởi động:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build các nút, công cụ, Web và Server tích hợp sẵn
@@ -488,7 +488,7 @@ Khi thấy thông báo “Khởi động dịch vụ thành công” (`服务启
 
 ### 4.5 Triển khai trên nền tảng đám mây
 
-Nền tảng đối tác [AI-Galaxy (智星云)](https://www.ai-galaxy.com/) cung cấp image Toonflow thương mại được ủy quyền chính thức, cho phép sử dụng trực tiếp môi trường đã cài sẵn. Xem các bước cụ thể trong [hướng dẫn triển khai image có hình minh họa](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1).
+Nền tảng đối tác [AI-Galaxy (智星云)](https://www.ai-galaxy.com/) cung cấp image AICCI thương mại được ủy quyền chính thức, cho phép sử dụng trực tiếp môi trường đã cài sẵn. Xem các bước cụ thể trong [hướng dẫn triển khai image có hình minh họa](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1).
 
 ---
 
@@ -498,14 +498,14 @@ Nền tảng đối tác [AI-Galaxy (智星云)](https://www.ai-galaxy.com/) cun
 
 ### Tác phẩm ăn khách trên Hongguo
 
-🔥 Các phim ngắn xây dựng trên nền Toonflow đã đạt hàng triệu, hàng chục triệu đến hơn 100 triệu lượt xem trên Hongguo.
+🔥 Các phim ngắn xây dựng trên nền AICCI đã đạt hàng triệu, hàng chục triệu đến hơn 100 triệu lượt xem trên Hongguo.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Phim ngắn 《悍妻进门，扶起一屋软骨头》 làm trên nền Toonflow: 3,5 tỷ lượt xem trên Hongguo, 5 tỷ trên toàn mạng" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Phim ngắn 《悍妻进门，扶起一屋软骨头》 làm trên nền AICCI: 3,5 tỷ lượt xem trên Hongguo, 5 tỷ trên toàn mạng" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Poster các phim ngắn làm trên nền Toonflow, đạt từ hàng triệu đến hơn 100 triệu lượt xem trên Hongguo" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Poster các phim ngắn làm trên nền AICCI, đạt từ hàng triệu đến hơn 100 triệu lượt xem trên Hongguo" width="100%" />
 </p>
 
 ### Video quảng cáo
@@ -533,7 +533,7 @@ Video demo là bản nén 480p.
 
 Trợ lý hỗ trợ tham gia nhóm:
 
-<img src="../images/qr.png" alt="Mã QR cộng đồng Toonflow" height="400"/>
+<img src="../images/qr.png" alt="Mã QR cộng đồng AICCI" height="400"/>
 
 Bạn cũng có thể nhấp vào biểu tượng để tham gia Discord:
 
@@ -545,15 +545,15 @@ Hoặc nhấp vào liên kết mời: [https://discord.gg/HEjKmpNpAZ](https://di
 
 ## 7. 💌 Liên hệ
 
-📧 Email: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 Email: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 Giấy phép mã nguồn mở
 
-Toonflow sử dụng [giấy phép MIT](../../LICENSE). Các gói phụ thuộc và tư liệu bên thứ ba tuân theo giấy phép và thông báo bản quyền tương ứng.
+AICCI sử dụng [giấy phép MIT](../../LICENSE). Các gói phụ thuộc và tư liệu bên thứ ba tuân theo giấy phép và thông báo bản quyền tương ứng.
 
-[![Lịch sử số sao của Toonflow](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![Lịch sử số sao của AICCI](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **Điều khoản không hồi tố**: Người dùng sử dụng theo AGPL-3.0 trước khi v1.0.8 được phát hành tiếp tục tuân theo AGPL-3.0; các phiên bản v1.0.8 ~ v1.1.8 tiếp tục tuân theo Apache-2.0 cùng thỏa thuận bổ sung, không chịu ảnh hưởng của thay đổi giấy phép này.
 
@@ -576,4 +576,4 @@ Bản quyền © 2026 北京爱阿科技有限公司
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Chân trang Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Chân trang AICCI" width="100%" />

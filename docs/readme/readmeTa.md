@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Toonflow லோகோ" width="120" height="120" />
+  <img src="../images/logo.png" alt="AICCI லோகோ" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · AI குறுநாடக ஸ்டுடியோ · யோசனைகளை கதைகளாக மாற்றவும்" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · AI குறுநாடக ஸ்டுடியோ · யோசனைகளை கதைகளாக மாற்றவும்" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Toonflow AtomGit ஜி-ஸ்டார் சான்றிதழ் எண்.540" width="100%" />
+          <img src="../images/gStar.png" alt="AICCI AtomGit ஜி-ஸ்டார் சான்றிதழ் எண்.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Toonflow Gitee GVP சான்றிதழ்" width="100%" />
+          <img src="../images/gvp.jpg" alt="AICCI Gitee GVP சான்றிதழ்" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
 <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">பதிவிறக்கம்</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">பயனர் வழிகாட்டி</a> ·
-<a href="https://api.toonflow.net/console/plugIn">செருகுநிரல் சந்தை</a> ·
+<a href="https://api.lolol1010.icu/console/plugIn">செருகுநிரல் சந்தை</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd"> டெவலப்பர் ஆவணம்</a> ·
-<a href="https://api.toonflow.net/">அதிகாரப்பூர்வ மாதிரி இயங்குதளம்</a>
+<a href="https://api.lolol1010.icu/">அதிகாரப்பூர்வ மாதிரி இயங்குதளம்</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">TrumanMap முன்காட்சி டெமோ</a>
 </p>
 
-<p align="center">🔥 Toonflow-ஐ அடிப்படையாகக் கொண்டு உருவான குறுந்தொடர்கள் Hongguo-வில் லட்சக்கணக்கான, கோடிக்கணக்கான, 10 கோடிக்கும் மேற்பட்ட பார்வைகளைப் பெற்றுள்ளன. <a href="#works">படைப்புகளைப் பாருங்கள்</a></p>
+<p align="center">🔥 AICCI-ஐ அடிப்படையாகக் கொண்டு உருவான குறுந்தொடர்கள் Hongguo-வில் லட்சக்கணக்கான, கோடிக்கணக்கான, 10 கோடிக்கும் மேற்பட்ட பார்வைகளைப் பெற்றுள்ளன. <a href="#works">படைப்புகளைப் பாருங்கள்</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 ஆதரவாளர்களும் பங்களிப்பும்
 
-Toonflow திறந்த மூல திட்டத்திற்கு ஆதரவளித்த பின்வரும் கூட்டாளர்களுக்கு நன்றி.
+AICCI திறந்த மூல திட்டத்திற்கு ஆதரவளித்த பின்வரும் கூட்டாளர்களுக்கு நன்றி.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Toonflow திறந்த மூல திட்டத்திற்கு �
 
 ### அடிக்கடி கேட்கப்படுபவை
 
-**Toonflow என்றால் என்ன?** AI குறுந்தொடர், AI காமிக், AI வீடியோ உருவாக்கும் திறந்த மூல தளம்.
+**AICCI என்றால் என்ன?** AI குறுந்தொடர், AI காமிக், AI வீடியோ உருவாக்கும் திறந்த மூல தளம்.
 
 **இது இலவசமா?** MIT உரிமம், சுயமாக நிறுவ இலவசம்; மூன்றாம் தரப்பு மாடல் API கட்டணம் இருக்கலாம்.
 
@@ -257,13 +257,13 @@ Toonflow திறந்த மூல திட்டத்திற்கு �
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · ஸ்கிரிப்டை ஒட்டுங்கள், 3D முன்காட்சி தயார்" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · ஸ்கிரிப்டை ஒட்டுங்கள், 3D முன்காட்சி தயார்" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · ஸ்கிரிப்டை ஒட்டுங்கள், 3D முன்காட்சி தயார்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · ஸ்கிரிப்டை ஒட்டுங்கள், 3D முன்காட்சி தயார்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · ஸ்கிரிப்டை ஒட்டுங்கள், 3D முன்காட்சி தயார்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · ஸ்கிரிப்டை ஒட்டுங்கள், 3D முன்காட்சி தயார்" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 நகரச் சுவர்கள், தெருக்கள், கால்வாய்கள், கோயில்கள், மலைகள்: 1,500-க்கும் மேற்பட்ட பொருட்கள்.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · முடிவில்லா ஜியாங்னான் நீர் நகரம்" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · முடிவில்லா ஜியாங்னான் நீர் நகரம்" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · முடிவில்லா ஜியாங்னான் நீர் நகரம்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · முடிவில்லா ஜியாங்னான் நீர் நகரம்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · முடிவில்லா ஜியாங்னான் நீர் நகரம்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · முடிவில்லா ஜியாங்னான் நீர் நகரம்" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 தயார் செட்டுகள் + 80,000+ சொத்துகள்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 தயார் செட்டுகள் + 80,000+ சொத்துகள்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 தயார் செட்டுகள் + 80,000+ சொத்துகள்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 தயார் செட்டுகள் + 80,000+ சொத்துகள்" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · வானிலை, நேரம், நிலப்பரப்பு ஒரே கிளிக்கில்" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · எல்லையற்ற கேன்வாஸ் + AI உதவியாளர்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · எல்லையற்ற கேன்வாஸ் + AI உதவியாளர்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · எல்லையற்ற கேன்வாஸ் + AI உதவியாளர்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · எல்லையற்ற கேன்வாஸ் + AI உதவியாளர்" width="100%" /></a></td>
   </tr>
 </table>
 
 ### சிறப்பு 7 | பல குறிப்பு வீடியோ உருவாக்கம்
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · பல குறிப்பு வீடியோ உருவாக்கம்" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · பல குறிப்பு வீடியோ உருவாக்கம்" width="100%" /></a>
 </p>
 
 ### சிறப்பு 8 | ஸ்கிரிப்ட் ஆவணங்கள் & பணியிடம்
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · ஸ்கிரிப்ட் ஆவணங்கள் & பணியிடம்" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · ஸ்கிரிப்ட் ஆவணங்கள் & பணியிடம்" width="100%" /></a>
 </p>
 
 ### சிறப்பு 9 | முகப்பு & சொத்து நூலகம்
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · முகப்பு & சொத்து நூலகம்" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · முகப்பு & சொத்து நூலகம்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · முகப்பு & சொத்து நூலகம்" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · முகப்பு & சொத்து நூலகம்" width="100%" /></a></td>
   </tr>
 </table>
 
 ### சிறப்பு 10 | பிளகின் சந்தை
 
-மேலும் பிளகின்கள் [இணைய பிளகின் சந்தை](https://api.toonflow.net/console/plugIn)-இல்.
+மேலும் பிளகின்கள் [இணைய பிளகின் சந்தை](https://api.lolol1010.icu/console/plugIn)-இல்.
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · பிளகின் சந்தை" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · பிளகின் சந்தை" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Android செயலி ARM64 சாதனங்களை மட்டுமே 
 
 Windows நிறுவி தானாகவே WebView2 கண்டறிந்து நிறுவுகிறது. நிறுவிய பின் ஆப்ஸ் உடனடியாக மூடப்பட்டால், [WebView2 டவுன்லோட் பக்கம்](https://developer.microsoft.com/microsoft-edge/webview2/) இலிருந்து இயக்க நேரத்தை கைமுறையாக பதிவிறக்கி நிறுவவும்.
 
-macOS (Apple Silicon)-இல் Toonflow-ஐ Applications கோப்புறைக்கு இழுத்துச் சென்று நேரடியாகத் திறக்கலாம். அதற்கு முன் Terminal கட்டளைகளை இயக்கத் தேவையில்லை. macOS பாதுகாப்பு எச்சரிக்கை காட்டினால், கீழுள்ள படிகளை வரிசையாகப் பின்பற்றவும்.
+macOS (Apple Silicon)-இல் AICCI-ஐ Applications கோப்புறைக்கு இழுத்துச் சென்று நேரடியாகத் திறக்கலாம். அதற்கு முன் Terminal கட்டளைகளை இயக்கத் தேவையில்லை. macOS பாதுகாப்பு எச்சரிக்கை காட்டினால், கீழுள்ள படிகளை வரிசையாகப் பின்பற்றவும்.
 
 <details>
-<summary><strong>macOS-இல் Toonflow-ஐ நிறுவவோ திறக்கவோ முடியாவிட்டால்</strong></summary>
+<summary><strong>macOS-இல் AICCI-ஐ நிறுவவோ திறக்கவோ முடியாவிட்டால்</strong></summary>
 
-**1. தனியுரிமை மற்றும் பாதுகாப்பில் Toonflow ஐ அனுமதிக்கவும்**
+**1. தனியுரிமை மற்றும் பாதுகாப்பில் AICCI ஐ அனுமதிக்கவும்**
 
-டெவலப்பரைச் சரிபார்க்க முடியவில்லை அல்லது Apple தீங்கிழைக்கும் மென்பொருளுக்கான பயன்பாட்டைச் சரிபார்க்க முடியாது என்ற எச்சரிக்கையை நீங்கள் கண்டால், முதலில் Toonflow ஐத் திறக்க முயற்சிக்கவும். பின்னர் கணினி அமைப்புகள் → தனியுரிமை & பாதுகாப்பு என்பதற்குச் சென்று, Toonflow தடுக்கப்பட்ட செய்தியைக் கண்டறிந்து, எப்படியும் திற என்பதைக் கிளிக் செய்து, கேட்கப்பட்டதை உறுதிப்படுத்தவும். [Apple இன் அதிகாரப்பூர்வ வழிமுறைகளைப் பார்க்கவும்](https://support.apple.com/zh-cn/102445).
+டெவலப்பரைச் சரிபார்க்க முடியவில்லை அல்லது Apple தீங்கிழைக்கும் மென்பொருளுக்கான பயன்பாட்டைச் சரிபார்க்க முடியாது என்ற எச்சரிக்கையை நீங்கள் கண்டால், முதலில் AICCI ஐத் திறக்க முயற்சிக்கவும். பின்னர் கணினி அமைப்புகள் → தனியுரிமை & பாதுகாப்பு என்பதற்குச் சென்று, AICCI தடுக்கப்பட்ட செய்தியைக் கண்டறிந்து, எப்படியும் திற என்பதைக் கிளிக் செய்து, கேட்கப்பட்டதை உறுதிப்படுத்தவும். [Apple இன் அதிகாரப்பூர்வ வழிமுறைகளைப் பார்க்கவும்](https://support.apple.com/zh-cn/102445).
 
 **2. தனிமைப்படுத்தப்பட்ட கட்டுப்பாடுகள் இன்னும் திறப்பதைத் தடுக்கிறது என்றால், தனிமைப்படுத்தப்பட்ட பண்புக்கூறை அகற்ற முயற்சிக்கவும்**
 
@@ -408,7 +408,7 @@ sudo spctl --master-disable
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ bun --version
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ bun run start:server
 
 ### 4.5 கிளவுட் வரிசைப்படுத்தல்
 
-எங்கள் கூட்டாளர் [AI Galaxy (智星云)](https://www.ai-galaxy.com/) அதிகாரப்பூர்வமாக அனுமதிக்கப்பட்ட வணிக Toonflow இமேஜை வழங்குகிறது; அதில் பயன்படுத்தத் தயாரான சூழல் உள்ளது. செயல்முறைக்கு [படங்களுடன் கூடிய இமேஜ் நிறுவல் வழிகாட்டியைப்](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) பார்க்கவும்.
+எங்கள் கூட்டாளர் [AI Galaxy (智星云)](https://www.ai-galaxy.com/) அதிகாரப்பூர்வமாக அனுமதிக்கப்பட்ட வணிக AICCI இமேஜை வழங்குகிறது; அதில் பயன்படுத்தத் தயாரான சூழல் உள்ளது. செயல்முறைக்கு [படங்களுடன் கூடிய இமேஜ் நிறுவல் வழிகாட்டியைப்](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) பார்க்கவும்.
 
 ---
 
@@ -498,14 +498,14 @@ bun run start:server
 
 ### Hongguo-வில் வெற்றி பெற்ற தொடர்கள்
 
-🔥 Toonflow-ஐ அடிப்படையாகக் கொண்டு உருவான குறுந்தொடர்கள் Hongguo-வில் லட்சக்கணக்கான, கோடிக்கணக்கான, 10 கோடிக்கும் மேற்பட்ட பார்வைகளைப் பெற்றுள்ளன.
+🔥 AICCI-ஐ அடிப்படையாகக் கொண்டு உருவான குறுந்தொடர்கள் Hongguo-வில் லட்சக்கணக்கான, கோடிக்கணக்கான, 10 கோடிக்கும் மேற்பட்ட பார்வைகளைப் பெற்றுள்ளன.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Toonflow அடிப்படையிலான குறுந்தொடர் 《悍妻进门，扶起一屋软骨头》: Hongguo-வில் 350 கோடி பார்வைகள், அனைத்து தளங்களிலும் 500 கோடி" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="AICCI அடிப்படையிலான குறுந்தொடர் 《悍妻进门，扶起一屋软骨头》: Hongguo-வில் 350 கோடி பார்வைகள், அனைத்து தளங்களிலும் 500 கோடி" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Toonflow அடிப்படையில் உருவாகி Hongguo-வில் லட்சக்கணக்கிலிருந்து 10 கோடிக்கும் மேற்பட்ட பார்வைகளைப் பெற்ற குறுந்தொடர்களின் சுவரொட்டிகள்" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="AICCI அடிப்படையில் உருவாகி Hongguo-வில் லட்சக்கணக்கிலிருந்து 10 கோடிக்கும் மேற்பட்ட பார்வைகளைப் பெற்ற குறுந்தொடர்களின் சுவரொட்டிகள்" width="100%" />
 </p>
 
 ### விளம்பர வீடியோக்கள்
@@ -533,7 +533,7 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 குழு அழைப்பிதழ் உதவியாளரைத் தொடர்புகொள்ள QR குறியீட்டை ஸ்கேன் செய்யவும்:
 
-<img src="../images/qr.png" alt="Toonflow சமூக QR குறியீடு" height="400"/>
+<img src="../images/qr.png" alt="AICCI சமூக QR குறியீடு" height="400"/>
 
 Discord இல் சேர ஐகானையும் கிளிக் செய்யலாம்:
 
@@ -545,15 +545,15 @@ Discord இல் சேர ஐகானையும் கிளிக் ச�
 
 ## 7. 💌 எங்களை தொடர்பு கொள்ளவும்
 
-📧 மின்னஞ்சல்: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 மின்னஞ்சல்: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 திறந்த மூல உரிமம்
 
-Toonflow ஆனது [MIT License](../../LICENSE) இன் கீழ் உரிமம் பெற்றது. மூன்றாம் தரப்பு சார்புகள் மற்றும் சொத்துக்கள் அந்தந்த உரிமங்கள் மற்றும் பதிப்புரிமை அறிவிப்புகளுக்கு உட்பட்டவை.
+AICCI ஆனது [MIT License](../../LICENSE) இன் கீழ் உரிமம் பெற்றது. மூன்றாம் தரப்பு சார்புகள் மற்றும் சொத்துக்கள் அந்தந்த உரிமங்கள் மற்றும் பதிப்புரிமை அறிவிப்புகளுக்கு உட்பட்டவை.
 
-[![Toonflow நட்சத்திர வரலாறு](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI நட்சத்திர வரலாறு](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **முந்தைய பதிப்புகளுக்குப் பொருந்தாத மாற்றம்**: v1.0.8-க்கு முந்தைய பதிப்புகளை AGPL-3.0-இன் கீழ் பயன்படுத்தியவர்களுக்கு AGPL-3.0 தொடர்ந்து பொருந்தும். v1.0.8 முதல் v1.1.8 வரையிலான பதிப்புகளுக்கு Apache-2.0 மற்றும் அதன் கூடுதல் ஒப்பந்தம் தொடர்ந்து பொருந்தும். இந்த உரிம மாற்றம் அவர்களைப் பாதிக்காது.
 
@@ -576,4 +576,4 @@ Xi'an Zhongxing Digital Intelligence Technology Co., Ltd. (西安中星数字智
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow அடிக்குறிப்பு" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI அடிக்குறிப்பு" width="100%" />

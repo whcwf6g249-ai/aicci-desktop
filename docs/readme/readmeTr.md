@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Toonflow Logosu" width="120" height="120" />
+  <img src="../images/logo.png" alt="AICCI Logosu" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · Yapay Zekâ Kısa Drama Stüdyosu · Fikirleri hikâyelere dönüştürün" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · Yapay Zekâ Kısa Drama Stüdyosu · Fikirleri hikâyelere dönüştürün" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Toonflow AtomGit G-Star Sertifikası No.540" width="100%" />
+          <img src="../images/gStar.png" alt="AICCI AtomGit G-Star Sertifikası No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Toonflow Gitee GVP Sertifikası" width="100%" />
+          <img src="../images/gvp.jpg" alt="AICCI Gitee GVP Sertifikası" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">İndir</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">Kullanıcı Kılavuzu</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">Eklenti Pazarı</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">Eklenti Pazarı</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">Geliştirici Belgeleri</a> ·
-  <a href="https://api.toonflow.net/">Resmî Model Platformu</a>
+  <a href="https://api.lolol1010.icu/">Resmî Model Platformu</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">TrumanMap ön görselleştirme demosu</a>
 </p>
 
-<p align="center">🔥 Toonflow tabanlı kısa diziler Hongguo'da milyonlarca, on milyonlarca ve 100 milyonu aşan izlenmeye ulaştı. <a href="#works">Eserleri gör</a></p>
+<p align="center">🔥 AICCI tabanlı kısa diziler Hongguo'da milyonlarca, on milyonlarca ve 100 milyonu aşan izlenmeye ulaştı. <a href="#works">Eserleri gör</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 Sponsorlar ve Destek
 
-Toonflow açık kaynak projesini destekleyen aşağıdaki iş ortaklarına teşekkür ederiz.
+AICCI açık kaynak projesini destekleyen aşağıdaki iş ortaklarına teşekkür ederiz.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Toonflow açık kaynak projesini destekleyen aşağıdaki iş ortaklarına teşe
 
 ### Sık sorulan sorular
 
-**Toonflow nedir?** Yapay zekâ ile kısa dizi, çizgi roman ve video üretmek için açık kaynaklı platform.
+**AICCI nedir?** Yapay zekâ ile kısa dizi, çizgi roman ve video üretmek için açık kaynaklı platform.
 
 **Ücretsiz mi?** MIT lisanslı, kendi sunucunuzda ücretsiz; üçüncü taraf model API'leri ücretli olabilir.
 
@@ -257,13 +257,13 @@ Desteklenen diller: 简体中文, 繁體中文, English, 日本語, Русски
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · Senaryoyu yapıştırın, 3D ön görselleştirme hazır" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · Senaryoyu yapıştırın, 3D ön görselleştirme hazır" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · Senaryoyu yapıştırın, 3D ön görselleştirme hazır" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · Senaryoyu yapıştırın, 3D ön görselleştirme hazır" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · Senaryoyu yapıştırın, 3D ön görselleştirme hazır" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · Senaryoyu yapıştırın, 3D ön görselleştirme hazır" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 Surlar, sokaklar, kanallar, tapınaklar ve dağlar: 1.500'den fazla nesne.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · Uçsuz bucaksız bir Jiangnan su kasabası" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · Uçsuz bucaksız bir Jiangnan su kasabası" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · Uçsuz bucaksız bir Jiangnan su kasabası" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · Uçsuz bucaksız bir Jiangnan su kasabası" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · Uçsuz bucaksız bir Jiangnan su kasabası" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · Uçsuz bucaksız bir Jiangnan su kasabası" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ Surlar, sokaklar, kanallar, tapınaklar ve dağlar: 1.500'den fazla nesne.
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 hazır set + 80.000+ varlık" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 hazır set + 80.000+ varlık" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 hazır set + 80.000+ varlık" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 hazır set + 80.000+ varlık" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ Surlar, sokaklar, kanallar, tapınaklar ve dağlar: 1.500'den fazla nesne.
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · Hava, zaman ve arazi tek tıkla" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ Storyboard, dört görünüş, ön görselleştirme videosu, animatik ve çekim 
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · Sonsuz tuval + yapay zekâ asistanı" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · Sonsuz tuval + yapay zekâ asistanı" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · Sonsuz tuval + yapay zekâ asistanı" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · Sonsuz tuval + yapay zekâ asistanı" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Özellik 7 | Çok referanslı video üretimi
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · Çok referanslı video üretimi" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · Çok referanslı video üretimi" width="100%" /></a>
 </p>
 
 ### Özellik 8 | Senaryo belgeleri ve çalışma alanı
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · Senaryo belgeleri ve çalışma alanı" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · Senaryo belgeleri ve çalışma alanı" width="100%" /></a>
 </p>
 
 ### Özellik 9 | Ana sayfa ve varlık kütüphanesi
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · Ana sayfa ve varlık kütüphanesi" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · Ana sayfa ve varlık kütüphanesi" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · Ana sayfa ve varlık kütüphanesi" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · Ana sayfa ve varlık kütüphanesi" width="100%" /></a></td>
   </tr>
 </table>
 
 ### Özellik 10 | Eklenti pazarı
 
-Daha fazla eklenti için [web eklenti pazarı](https://api.toonflow.net/console/plugIn).
+Daha fazla eklenti için [web eklenti pazarı](https://api.lolol1010.icu/console/plugIn).
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · Eklenti pazarı" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · Eklenti pazarı" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Android uygulaması yalnızca ARM64 cihazları destekler. Sürüm sayfasından `
 
 Windows yükleyicisi WebView2’yi otomatik olarak algılar ve kurar. Uygulama kurulumdan hemen sonra kapanırsa çalışma zamanını [WebView2 indirme sayfasından](https://developer.microsoft.com/microsoft-edge/webview2/) indirip elle kurun.
 
-macOS (Apple Silicon) üzerinde Toonflow’u Uygulamalar klasörüne sürükleyip doğrudan açın. Önceden terminal komutu çalıştırmanız gerekmez. macOS bir güvenlik uyarısı gösterirse aşağıdaki adımları sırayla uygulayın.
+macOS (Apple Silicon) üzerinde AICCI’u Uygulamalar klasörüne sürükleyip doğrudan açın. Önceden terminal komutu çalıştırmanız gerekmez. macOS bir güvenlik uyarısı gösterirse aşağıdaki adımları sırayla uygulayın.
 
 <details>
-<summary><strong>Toonflow macOS üzerinde kurulamıyor veya açılamıyorsa</strong></summary>
+<summary><strong>AICCI macOS üzerinde kurulamıyor veya açılamıyorsa</strong></summary>
 
-**1. Gizlilik ve Güvenlik bölümünde Toonflow’a izin verin**
+**1. Gizlilik ve Güvenlik bölümünde AICCI’a izin verin**
 
-Geliştiricinin doğrulanamadığını veya Apple’ın uygulamayı kötü amaçlı yazılımlara karşı denetleyemediğini belirten bir uyarı görürseniz önce Toonflow’u açmayı deneyin. Ardından Sistem Ayarları → Gizlilik ve Güvenlik bölümüne gidin, Toonflow’un engellendiğini belirten mesajı bulun, Yine de Aç’a tıklayın ve istenen onayı verin. [Apple’ın resmî yönergelerine](https://support.apple.com/zh-cn/102445) bakın.
+Geliştiricinin doğrulanamadığını veya Apple’ın uygulamayı kötü amaçlı yazılımlara karşı denetleyemediğini belirten bir uyarı görürseniz önce AICCI’u açmayı deneyin. Ardından Sistem Ayarları → Gizlilik ve Güvenlik bölümüne gidin, AICCI’un engellendiğini belirten mesajı bulun, Yine de Aç’a tıklayın ve istenen onayı verin. [Apple’ın resmî yönergelerine](https://support.apple.com/zh-cn/102445) bakın.
 
 **2. Karantina kısıtlaması hâlâ açılmasını engelliyorsa karantina niteliğini kaldırmayı deneyin**
 
@@ -408,7 +408,7 @@ Kaynak kodu klonlayın ve deponun kök dizininde şu komutları çalıştırın:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ Kaynak kodu klonlayın ve hizmeti başlatın:
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ bun run start:server
 
 ### 4.5 Buluta Dağıtım
 
-İş ortağımız [AI Galaxy (智星云)](https://www.ai-galaxy.com/), kullanıma hazır bir ortam içeren, resmî olarak yetkilendirilmiş ticari Toonflow imajı sunar. Yönergeler için [görselli imaj dağıtım kılavuzuna](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) bakın.
+İş ortağımız [AI Galaxy (智星云)](https://www.ai-galaxy.com/), kullanıma hazır bir ortam içeren, resmî olarak yetkilendirilmiş ticari AICCI imajı sunar. Yönergeler için [görselli imaj dağıtım kılavuzuna](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) bakın.
 
 ---
 
@@ -498,14 +498,14 @@ bun run start:server
 
 ### Hongguo'daki Hit Diziler
 
-🔥 Toonflow tabanlı kısa diziler Hongguo'da milyonlarca, on milyonlarca ve 100 milyonu aşan izlenmeye ulaştı.
+🔥 AICCI tabanlı kısa diziler Hongguo'da milyonlarca, on milyonlarca ve 100 milyonu aşan izlenmeye ulaştı.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Toonflow tabanlı kısa dizi 《悍妻进门，扶起一屋软骨头》: Hongguo'da 3,5 milyar, tüm platformlarda 5 milyar izlenme" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="AICCI tabanlı kısa dizi 《悍妻进门，扶起一屋软骨头》: Hongguo'da 3,5 milyar, tüm platformlarda 5 milyar izlenme" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Hongguo'da milyonlardan 100 milyonun üzerine izlenme alan Toonflow tabanlı kısa dizilerin afişleri" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Hongguo'da milyonlardan 100 milyonun üzerine izlenme alan AICCI tabanlı kısa dizilerin afişleri" width="100%" />
 </p>
 
 ### Reklam filmleri
@@ -533,7 +533,7 @@ Demo videosu 480p'ye sıkıştırılmış sürümdür.
 
 Gruba davet asistanıyla iletişime geçmek için QR kodunu tarayın:
 
-<img src="../images/qr.png" alt="Toonflow topluluğu QR kodu" height="400"/>
+<img src="../images/qr.png" alt="AICCI topluluğu QR kodu" height="400"/>
 
 Simgeye tıklayarak Discord’a da katılabilirsiniz:
 
@@ -545,15 +545,15 @@ Veya davet bağlantısını kullanın: [https://discord.gg/HEjKmpNpAZ](https://d
 
 ## 7. 💌 Bize Ulaşın
 
-📧 E-posta: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 E-posta: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 Açık Kaynak Lisansı
 
-Toonflow, [MIT License](../../LICENSE) kapsamında lisanslanmıştır. Üçüncü taraf bağımlılıklar ve varlıklar kendi lisanslarına ve telif hakkı bildirimlerine tabi olmaya devam eder.
+AICCI, [MIT License](../../LICENSE) kapsamında lisanslanmıştır. Üçüncü taraf bağımlılıklar ve varlıklar kendi lisanslarına ve telif hakkı bildirimlerine tabi olmaya devam eder.
 
-[![Toonflow Yıldız Geçmişi](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI Yıldız Geçmişi](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **Geriye yürümezlik maddesi**: v1.0.8 öncesi sürümleri AGPL-3.0 kapsamında kullanan kullanıcılar AGPL-3.0’a tabi olmaya devam eder. v1.0.8 ile v1.1.8 arasındaki sürümler Apache-2.0’a ve ek sözleşmesine tabi olmaya devam eder. Bu lisans değişikliği söz konusu kullanıcılar için geçerli değildir.
 
@@ -576,4 +576,4 @@ Telif Hakkı © 2026 北京爱阿科技有限公司
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow alt bilgisi" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI alt bilgisi" width="100%" />

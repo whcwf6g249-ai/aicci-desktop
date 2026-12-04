@@ -27,7 +27,7 @@ function sourcePath(reference: string) {
 
 function createProgramStore(context: ToolContext) {
   return {
-    retention: "immutable source revisions saved in this Toonflow workspace; never automatically deleted",
+    retention: "immutable source revisions saved in this AICCI workspace; never automatically deleted",
     async put(code: string) {
       const runtime = await getKilnRuntime();
       validateSourcePolicy(code, runtime.helperNames);
@@ -53,7 +53,7 @@ function createProgramStore(context: ToolContext) {
 
 const plugin: ToolPlugin = {
   validateConfig(config) {
-    if (Object.keys(config).length) throw new Error("TrumanMap Kiln 工具没有额外配置项，模型与密钥使用 Toonflow Agent 配置");
+    if (Object.keys(config).length) throw new Error("TrumanMap Kiln 工具没有额外配置项，模型与密钥使用 AICCI Agent 配置");
     return {};
   },
   createTools(context) {
@@ -169,7 +169,7 @@ const plugin: ToolPlugin = {
       },
     }, {
       name: "kilnExport",
-      label: "导出 Kiln 模型到 Toonflow 工作区",
+      label: "导出 Kiln 模型到 AICCI 工作区",
       description: "导出本会话刚经 kiln_render 或其他出图工具实际审阅的 programRef 的精确 GLB 字节，绝不重新执行源码来冒充同一资产。新增保存到当前工作区 assets/trumanMap/kiln/models/，不覆盖、不删除已有素材。返回 path、bytes、tris 和持久化 kiln:{programId,revisionId,sourcePath,glbSha256}。修改已有模型时传原 programId 保持谱系；之后用世界资产导入工具放入场景。缓存已淘汰或跨会话时须先重新出图，不能把声明路径当已生成文件。",
       parameters: z.toJSONSchema(exportInput),
       executionMode: "sequential",

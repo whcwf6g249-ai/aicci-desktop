@@ -1,0 +1,1650 @@
+const rules = [
+  {
+    type: "input",
+    field: "apiKey" as const,
+    title: "API Key（留空则使用统一密钥）",
+    value: "",
+    props: { type: "password", showPassword: true, autocomplete: "off" },
+  },
+] as const;
+
+const version = "2.0.0";
+const baseUrl = "https://api.lolol1010.icu";
+const catalogTtl = 60_000;
+
+type Context = {
+  config: { apiKey?: string };
+  signal?: AbortSignal;
+  saveTaskData?: (data: Record<string, unknown>) => Promise<void>;
+  tool: { fetch: typeof fetch };
+};
+
+type Field = {
+  name: string;
+  type?: string;
+  required?: boolean;
+  default?: unknown;
+  enum?: unknown[];
+  const?: unknown;
+  aliases?: string[];
+  max_items?: number;
+};
+
+type CatalogModel = {
+  id: string;
+  category?: string;
+  endpoints?: {
+    submit?: { method?: string; path?: string; content_type?: string };
+    poll?: { method?: string; path?: string };
+    content?: { method?: string; path?: string };
+  };
+  request?: { model_field?: string; content_type?: string; fields?: Field[]; sample?: Record<string, unknown> };
+  response?: {
+    mode?: string;
+    submit?: { id_path?: string };
+    result_path?: string;
+    b64_path?: string;
+    poll?: { status_path?: string; success?: string[]; failure?: string[]; progress_path?: string; result_path?: string; error_path?: string; tracks_path?: string };
+    content?: { method?: string; path?: string };
+    error_path?: string;
+  };
+  capabilities?: { durations?: number[]; resolutions?: string[]; aspect_ratios?: string[]; max_images?: number; max_videos?: number; max_audios?: number };
+};
+
+type VideoTaskData = {
+  kind: "aicciVideo";
+  taskId: string;
+  model: string;
+  pollPath: string;
+  contentPath: string;
+  statusPath: string;
+  success: string[];
+  failure: string[];
+  resultPath: string;
+  errorPath: string;
+  deadline: number;
+};
+
+const catalogCache = new Map<string, { at: number; value?: CatalogModel }>();
+
+function fail(message: string): never {
+  throw new Error(message);
+}
+
+function apiKey(context: Context) {
+  const key = (context.config.apiKey ?? "").trim().replace(/^Bearer(?:\s+|$)/i, "").trim();
+  if (!key) fail("请先在「设置 → API 密钥」填写统一密钥，或在此单独填写");
+  return key;
+}
+
+function authHeaders(context: Context, json = false) {
+  return {
+    Authorization: `Bearer ${apiKey(context)}`,
+    Accept: "application/json",
+    ...(json ? { "Content-Type": "application/json" } : {}),
+  };
+}
+
+function object(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+function getPath(value: unknown, path: string): unknown {
+  if (!path) return value;
+  return path.split(".").reduce<unknown>((current, part) => {
+    const match = /^([^\[\]]*)(?:\[(\d*)\])?$/.exec(part);
+    if (!match || current == null) return undefined;
+    const [, key, index] = match;
+    let next: unknown = current;
+    if (key) next = object(next)?.[key] ?? (Array.isArray(next) ? undefined : (next as Record<string, unknown>)?.[key]);
+    if (index !== undefined) {
+      if (!Array.isArray(next)) return undefined;
+      next = index === "" ? next[0] : next[Number(index)];
+    }
+    return next;
+  }, value);
+}
+
+async function errorMessage(response: Response) {
+  const text = await response.text().catch(() => "");
+  if (!text) return `HTTP ${response.status}`;
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    const error = object(parsed.error);
+    const message = error?.message ?? parsed.message ?? parsed.detail ?? parsed.msg;
+    if (typeof message === "string" && message.trim()) return message.trim().slice(0, 500);
+  } catch { /* 非 JSON 错误正文按纯文本展示 */ }
+  return text.trim().slice(0, 500) || `HTTP ${response.status}`;
+}
+
+async function requestJson(context: Context, method: string, path: string, body?: unknown, signal?: AbortSignal) {
+  const response = await context.tool.fetch(baseUrl + path, {
+    method,
+    headers: authHeaders(context, body !== undefined),
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: signal ?? context.signal,
+    redirect: "error",
+  });
+  if (!response.ok) fail(`AICCI 请求失败（HTTP ${response.status}）：${await errorMessage(response)}`);
+  const data = await response.json().catch(() => undefined);
+  const error = object(object(data)?.error);
+  if (error?.message) fail(`AICCI 请求失败：${String(error.message).slice(0, 500)}`);
+  return data;
+}
+
+async function loadCatalog(context: Context, model: string): Promise<CatalogModel | undefined> {
+  const hit = catalogCache.get(model);
+  if (hit && Date.now() - hit.at < catalogTtl) return hit.value;
+  try {
+    const data = await requestJson(context, "GET", `/v1/model-catalog/${encodeURIComponent(model)}?compact=0`, undefined, context.signal);
+    const value = object(object(data)?.model) as CatalogModel | undefined;
+    catalogCache.set(model, { at: Date.now(), value: value?.id === model ? value : undefined });
+    return value?.id === model ? value : undefined;
+  } catch {
+    catalogCache.set(model, { at: Date.now(), value: undefined });
+    return undefined;
+  }
+}
+
+function fieldName(fields: Field[], ...names: string[]) {
+  for (const field of fields) {
+    if (names.includes(field.name)) return field.name;
+    if (Array.isArray(field.aliases) && field.aliases.some(alias => names.includes(alias))) return field.name;
+  }
+  return undefined;
+}
+
+function pickNumber(values: number[] | undefined, requested: number | undefined) {
+  if (!Array.isArray(values) || !values.length) return requested;
+  const allowed = values.filter(value => typeof value === "number" && Number.isFinite(value)).sort((a, b) => a - b);
+  if (!allowed.length) return requested;
+  if (requested === undefined) return allowed[0];
+  return allowed.reduce((best, value) => Math.abs(value - requested) < Math.abs(best - requested) ? value : best, allowed[0]!);
+}
+
+function pickText(values: string[] | undefined, requested: string | undefined) {
+  if (!Array.isArray(values) || !values.length) return requested;
+  if (requested && values.includes(requested)) return requested;
+  if (requested) {
+    const normalized = requested.toLowerCase();
+    const matched = values.find(value => value.toLowerCase() === normalized || value.toLowerCase().includes(normalized) || normalized.includes(value.toLowerCase()));
+    if (matched) return matched;
+  }
+  return values[0];
+}
+
+function mediaUrl(input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }) {
+  if (input.type === "url" && input.url) return input.url;
+  const mimeType = input.mimeType || "application/octet-stream";
+  const data = input.type === "binary" ? Buffer.from(input.data as Uint8Array).toString("base64") : String(input.data ?? "");
+  return data.startsWith("data:") ? data : `data:${mimeType};base64,${data}`;
+}
+
+function mediaBytes(input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array }) {
+  if (input.type === "binary") return input.data as Uint8Array;
+  if (input.type === "base64") return Buffer.from(String(input.data ?? ""), "base64");
+  fail("需要上传的素材缺少内容");
+}
+
+function extension(mimeType: string | undefined) {
+  const type = (mimeType || "").toLowerCase();
+  if (type.includes("png")) return "png";
+  if (type.includes("jpeg") || type.includes("jpg")) return "jpg";
+  if (type.includes("webp")) return "webp";
+  if (type.includes("gif")) return "gif";
+  if (type.includes("mp4")) return "mp4";
+  if (type.includes("quicktime")) return "mov";
+  if (type.includes("webm")) return "webm";
+  if (type.includes("mpeg") || type.includes("mp3")) return "mp3";
+  if (type.includes("wav")) return "wav";
+  return "bin";
+}
+
+async function fetchBytes(context: Context, input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array }, signal?: AbortSignal) {
+  if (input.type !== "url") return mediaBytes(input);
+  const response = await context.tool.fetch(input.url!, { signal: signal ?? context.signal, redirect: "follow" });
+  if (!response.ok) fail(`参考素材下载失败（HTTP ${response.status}）`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+async function uploadReference(context: Context, input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }, model: string): Promise<string> {
+  const mimeType = input.mimeType || (input.type === "url" ? "application/octet-stream" : "image/png");
+  const bytes = await fetchBytes(context, input);
+  if (!bytes.byteLength) fail("参考素材内容为空，无法上传");
+  const boundary = `----aicci${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+  const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="reference.${extension(mimeType)}"\r\nContent-Type: ${mimeType}\r\n\r\n`;
+  const tail = `\r\n--${boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nvision\r\n--${boundary}--\r\n`;
+  const response = await context.tool.fetch(`${baseUrl}/v1/files`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey(context)}`, Accept: "application/json", "Content-Type": `multipart/form-data; boundary=${boundary}` },
+    body: new Blob([head, new Uint8Array(bytes), tail]),
+    signal: context.signal,
+  });
+  if (!response.ok) fail(`参考素材上传失败（HTTP ${response.status}）：${await errorMessage(response)}`);
+  const data = await response.json().catch(() => undefined);
+  const record = object(data);
+  const id = record?.id ?? object(record?.data)?.id ?? record?.file_id ?? record?.upload_id;
+  if (typeof id !== "string" || !id.trim()) fail("参考素材上传未返回文件标识");
+  return id.trim();
+}
+
+function delay(context: Context, ms: number, signal?: AbortSignal) {
+  const target = signal ?? context.signal;
+  target?.throwIfAborted();
+  return new Promise<void>((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(target?.reason ?? new Error("请求已取消"));
+    };
+    const timer = setTimeout(() => {
+      target?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    target?.addEventListener("abort", abort, { once: true });
+  });
+}
+
+function resultAssets(payload: unknown, b64Path: string | undefined, mediaType: "image" | "video" | "audio") {
+  const assets: { type: "url"; url: string; mediaType: typeof mediaType }[] | { type: "base64"; data: string; mimeType: string; mediaType: typeof mediaType }[] = [];
+  const list = Array.isArray(object(payload)?.data) ? object(payload)!.data as unknown[] : [payload];
+  for (const item of list) {
+    const record = object(item);
+    const url = record?.url ?? record?.video_url ?? record?.audio_url ?? record?.output;
+    if (typeof url === "string" && /^https?:\/\//i.test(url)) {
+      (assets as { type: "url"; url: string; mediaType: typeof mediaType }[]).push({ type: "url", url, mediaType });
+      continue;
+    }
+    const b64 = b64Path ? getPath(item, b64Path) : record?.b64_json;
+    if (typeof b64 === "string" && b64.trim()) {
+      (assets as { type: "base64"; data: string; mimeType: string; mediaType: typeof mediaType }[]).push({ type: "base64", data: b64, mimeType: `${mediaType}/png`, mediaType });
+    }
+  }
+  return assets;
+}
+
+async function pollVideo(context: Context, task: VideoTaskData) {
+  let delayMs = 4000;
+  while (true) {
+    if (Date.now() > task.deadline) fail("视频生成超时，请稍后在平台查看任务结果");
+    await delay(context, delayMs);
+    delayMs = Math.min(Math.round(delayMs * 1.5), 20000);
+    const info = object(await requestJson(context, "GET", task.pollPath, undefined, context.signal));
+    const status = String(getPath(info, task.statusPath) ?? "").toLowerCase();
+    if (task.success.includes(status)) {
+      const response = await context.tool.fetch(baseUrl + task.contentPath, { headers: authHeaders(context), signal: context.signal, redirect: "follow" });
+      if (!response.ok) fail(`视频下载失败（HTTP ${response.status}）：${await errorMessage(response)}`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!bytes.byteLength) fail("视频下载失败：服务器返回空文件");
+      return [{ type: "binary" as const, data: bytes, mimeType: response.headers.get("content-type") || "video/mp4", mediaType: "video" as const }];
+    }
+    if (task.failure.includes(status)) {
+      const reason = getPath(info, task.errorPath);
+      fail(`视频生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`);
+    }
+  }
+}
+
+function buildVideoBody(context: Context, request: Record<string, unknown>, catalog: CatalogModel | undefined) {
+  const fields = catalog?.request?.fields ?? [];
+  const sample = object(catalog?.request?.sample);
+  const body: Record<string, unknown> = sample ? JSON.parse(JSON.stringify(sample)) : {};
+  body.model = request.model;
+  body.prompt = request.prompt;
+  const capabilities = catalog?.capabilities;
+  const durationName = fieldName(fields, "seconds", "duration");
+  const duration = pickNumber(capabilities?.durations, typeof request.duration === "number" ? request.duration : undefined);
+  if (durationName && duration !== undefined) body[durationName] = duration;
+  const ratioName = fieldName(fields, "ratio", "aspect_ratio");
+  const ratio = pickText(capabilities?.aspect_ratios, typeof request.ratio === "string" ? request.ratio : undefined);
+  if (ratioName && ratio) body[ratioName] = ratio;
+  const resolutionName = fieldName(fields, "resolution", "size");
+  const resolution = pickText(capabilities?.resolutions, typeof request.resolution === "string" ? request.resolution : undefined);
+  if (resolutionName && resolution) body[resolutionName] = resolution;
+  if (fieldName(fields, "generate_audio") && typeof request.generateAudio === "boolean") body.generate_audio = request.generateAudio;
+  if (fieldName(fields, "watermark") && typeof request.watermark === "boolean") body.watermark = request.watermark;
+  return { body, fields };
+}
+
+async function attachVideoReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, model: string) {
+  const images = Array.isArray(request.images) ? request.images as { type: "url" | "base64" | "binary" }[] : [];
+  const videos = Array.isArray(request.videos) ? request.videos as { type: "url" | "base64" | "binary" }[] : [];
+  const audios = Array.isArray(request.audios) ? request.audios as { type: "url" | "base64" | "binary" }[] : [];
+  const first = request.firstFrame as { type: "url" | "base64" | "binary" } | undefined;
+  const last = request.lastFrame as { type: "url" | "base64" | "binary" } | undefined;
+  const ordered: { type: "image" | "video" | "audio"; input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string } }[] = [];
+  if (first) ordered.push({ type: "image", input: { ...first, mimeType: first.mimeType || "image/png" } });
+  if (last) ordered.push({ type: "image", input: { ...last, mimeType: last.mimeType || "image/png" } });
+  for (const image of images) ordered.push({ type: "image", input: image });
+  for (const video of videos) ordered.push({ type: "video", input: video });
+  for (const audio of audios) ordered.push({ type: "audio", input: audio });
+  if (!ordered.length) return;
+  const imagesField = fieldName(fields, "images", "image");
+  const referencesField = fieldName(fields, "references");
+  if (referencesField) {
+    const references: { upload_id: string; index: number }[] = [];
+    for (let index = 0; index < ordered.length; index++) {
+      references.push({ upload_id: await uploadReference(context, ordered[index]!.input, model), index });
+    }
+    body[referencesField] = references;
+    return;
+  }
+  if (imagesField) {
+    const imagesOnly = ordered.filter(item => item.type === "image").map(item => mediaUrl(item.input));
+    if (imagesOnly.length) body[imagesField] = imagesOnly;
+    const videosField = fieldName(fields, "videos", "video");
+    const audiosField = fieldName(fields, "audios", "audio");
+    const videoList = ordered.filter(item => item.type === "video").map(item => mediaUrl(item.input));
+    const audioList = ordered.filter(item => item.type === "audio").map(item => mediaUrl(item.input));
+    if (videosField && videoList.length) body[videosField] = videoList;
+    if (audiosField && audioList.length) body[audiosField] = audioList;
+    return;
+  }
+  // 模型未声明参考素材字段时只提交文本生成，避免字段白名单拒绝整个请求。
+}
+
+async function generateVideo(this: Context, request: Record<string, unknown>) {
+  const model = String(request.model ?? "");
+  const catalog = await loadCatalog(this, model);
+  const { body, fields } = buildVideoBody(this, request, catalog);
+  await attachVideoReferences(this, body, fields, request, model);
+  const submitPath = catalog?.endpoints?.submit?.path || "/v1/videos";
+  const submit = object(await requestJson(this, "POST", submitPath, body, this.signal));
+  const id = getPath(submit, catalog?.response?.submit?.id_path || "id") ?? submit?.task_id ?? submit?.id ?? object(submit?.data)?.id;
+  if (typeof id !== "string" || !id.trim()) fail("视频提交未返回任务 ID");
+  const task: VideoTaskData = {
+    kind: "aicciVideo",
+    taskId: id.trim(),
+    model,
+    pollPath: (catalog?.endpoints?.poll?.path || "/v1/videos/{id}").replace("{id}", encodeURIComponent(id.trim())),
+    contentPath: (catalog?.endpoints?.content?.path || catalog?.response?.content?.path || "/v1/videos/{id}/content").replace("{id}", encodeURIComponent(id.trim())),
+    statusPath: catalog?.response?.poll?.status_path || "status",
+    success: (catalog?.response?.poll?.success || ["completed", "succeeded", "success"]).map(value => value.toLowerCase()),
+    failure: (catalog?.response?.poll?.failure || ["failed", "failure", "error"]).map(value => value.toLowerCase()),
+    resultPath: catalog?.response?.poll?.result_path || "url",
+    errorPath: catalog?.response?.poll?.error_path || "error.message",
+    deadline: Date.now() + 20 * 60 * 1000,
+  };
+  await this.saveTaskData?.({ ...task });
+  return pollVideo(this, task);
+}
+
+async function generateImage(this: Context, request: Record<string, unknown>) {
+  const model = String(request.model ?? "");
+  const catalog = await loadCatalog(this, model);
+  const fields = catalog?.request?.fields ?? [];
+  const sample = object(catalog?.request?.sample);
+  const body: Record<string, unknown> = sample ? JSON.parse(JSON.stringify(sample)) : {};
+  body.model = model;
+  body.prompt = request.prompt;
+  const sizeName = fieldName(fields, "size");
+  const resolutionName = fieldName(fields, "resolution");
+  const ratioName = fieldName(fields, "aspect_ratio", "ratio");
+  const size = typeof request.size === "string" ? request.size : undefined;
+  const ratio = typeof request.ratio === "string" ? request.ratio : undefined;
+  if (sizeName && size) body[sizeName] = size;
+  if (resolutionName && size) body[resolutionName] = size;
+  if (ratioName && ratio) body[ratioName] = ratio;
+  if (fieldName(fields, "n") && typeof request.n === "number") body.n = request.n;
+  if (fieldName(fields, "response_format")) body.response_format = "url";
+  const images = Array.isArray(request.images) ? request.images as { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }[] : [];
+  const imagesField = fieldName(fields, "images", "image");
+  if (imagesField && images.length) body[imagesField] = imagesField === "image" ? mediaUrl(images[0]!) : images.map(mediaUrl);
+  const mask = request.mask as { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string } | undefined;
+  const maskField = fieldName(fields, "mask", "mask_image");
+  if (maskField && mask) body[maskField] = mediaUrl(mask);
+  const submitPath = catalog?.endpoints?.submit?.path || "/v1/images/generations";
+  const payload = await requestJson(this, "POST", submitPath, body, this.signal);
+  const assets = resultAssets(payload, catalog?.response?.b64_path, "image");
+  if (!assets.length) fail("图像生成未返回可用的图片地址");
+  return assets;
+}
+
+async function generateAudio(this: Context, request: Record<string, unknown>) {
+  const model = String(request.model ?? "");
+  const text = typeof request.text === "string" && request.text.trim() ? request.text : typeof request.prompt === "string" ? request.prompt : "";
+  if (model.toLowerCase().startsWith("suno")) {
+    const submit = object(await requestJson(this, "POST", "/suno/submit/MUSIC", {
+      model,
+      prompt: typeof request.prompt === "string" && request.prompt.trim() ? request.prompt : text,
+      metadata: { action: "music" },
+    }, this.signal));
+    const id = String(submit?.data ?? submit?.id ?? submit?.task_id ?? "");
+    if (!id) fail("音乐生成未返回任务 ID");
+    const deadline = Date.now() + 15 * 60 * 1000;
+    let delayMs = 5000;
+    while (true) {
+      if (Date.now() > deadline) fail("音乐生成超时，请稍后在平台查看任务结果");
+      await delay(this, delayMs);
+      delayMs = Math.min(Math.round(delayMs * 1.5), 20000);
+      const info = object(await requestJson(this, "GET", `/suno/fetch/${encodeURIComponent(id)}`, undefined, this.signal));
+      const data = object(info?.data);
+      const tracks = Array.isArray(data?.data) ? data!.data as unknown[] : [];
+      if (tracks.length) {
+        const assets = tracks.flatMap(track => resultAssets(track, undefined, "audio"));
+        if (assets.length) return assets;
+      }
+      const status = String(data?.status ?? info?.status ?? "").toLowerCase();
+      if (["failed", "failure", "error"].includes(status)) fail(`音乐生成失败：${status}`);
+    }
+  }
+  if (!text.trim()) fail("语音合成需要提供文本内容");
+  const body: Record<string, unknown> = { model, input: text };
+  if (typeof request.voice === "string" && request.voice.trim()) body.voice = request.voice;
+  if (typeof request.format === "string" && request.format.trim()) body.response_format = request.format;
+  if (typeof request.speed === "number") body.speed = request.speed;
+  const response = await this.tool.fetch(`${baseUrl}/v1/audio/speech`, {
+    method: "POST",
+    headers: authHeaders(this, true),
+    body: JSON.stringify(body),
+    signal: this.signal,
+    redirect: "error",
+  });
+  if (!response.ok) fail(`语音合成失败（HTTP ${response.status}）：${await errorMessage(response)}`);
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const payload = await response.json().catch(() => undefined);
+    const assets = resultAssets(payload, undefined, "audio");
+    if (assets.length) return assets;
+    fail("语音合成返回了 JSON 但没有音频地址");
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.byteLength) fail("语音合成返回了空音频");
+  return [{ type: "binary" as const, data: bytes, mimeType: contentType || "audio/mpeg", mediaType: "audio" as const }];
+}
+
+async function resumeTask(this: Context, data: Record<string, unknown>) {
+  const task = data as unknown as VideoTaskData;
+  if (task?.kind !== "aicciVideo" || typeof task.taskId !== "string") fail("无法恢复该媒体任务");
+  return pollVideo(this, { ...task, success: task.success || ["completed"], failure: task.failure || ["failed"], statusPath: task.statusPath || "status", errorPath: task.errorPath || "error.message" });
+}
+
+export default {
+  id: "aicci",
+  label: "AICCI",
+  icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNmQ1ZWZjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDBjOGZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTggNDQgMzIgMThsMTQgMjZoLTcuNGwtNi42LTEyLjZMMjUuNCA0NFoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=",
+  version,
+  apiUrl: "https://api.lolol1010.icu/v1",
+  readme: "## AICCI\nOpenAI 兼容的多模态 API 网关，支持文字、图像、视频与语音模型。\n\n- Base URL：`https://api.lolol1010.icu/v1`\n- 鉴权：`Authorization: Bearer sk-…`\n- 图像：`POST /v1/images/generations`（同步）\n- 视频：`POST /v1/videos` → 轮询 → `/content` 下载\n- 语音：`POST /v1/audio/speech`\n- 音乐：`POST /suno/submit/MUSIC` → `GET /suno/fetch/{id}`\n\n模型能力以账号可用的模型目录为准，适配器会自动读取 `/v1/model-catalog/{model}` 校正参数。",
+  rules,
+  models:     [
+      {
+        "id": "ac-seedream-5-0-lite",
+        "label": "ac-seedream-5-0-lite",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "midjourney-v8-2",
+        "label": "midjourney-v8-2",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "nw-image-2-5",
+        "label": "nw-image-2-5",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "nw-image-2-6",
+        "label": "nw-image-2-6",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "nw-nano-banana-2-1",
+        "label": "nw-nano-banana-2-1",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "s9-image-2-5",
+        "label": "s9-image-2-5",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "tinysnow-banana-3",
+        "label": "tinysnow-banana-3",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "tinysnow-image-2",
+        "label": "tinysnow-image-2",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "tinysnow-image-2-5-flare",
+        "label": "tinysnow-image-2-5-flare",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "tinysnow-image-2-5-sunburst",
+        "label": "tinysnow-image-2-5-sunburst",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "ty-seedream-5-5",
+        "label": "ty-seedream-5-5",
+        "type": "image",
+        "imageSizes": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "imageRatios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "id": "66-seedance-2.5-MAX",
+        "label": "66-seedance-2.5-MAX",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "am-minimax-h3-official",
+        "label": "am-minimax-h3-official",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "am-seedance-2-5-nn",
+        "label": "am-seedance-2-5-nn",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ap-muse-video-720-10s",
+        "label": "ap-muse-video-720-10s",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ap-seedance-2-5-yz",
+        "label": "ap-seedance-2-5-yz",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hj-magi-2",
+        "label": "hj-magi-2",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "jw-seedance-2-5-full",
+        "label": "jw-seedance-2-5-full",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "magi-2",
+        "label": "magi-2",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "MAX-seedance-2.5",
+        "label": "MAX-seedance-2.5",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mf-seedance-2-5-30ref",
+        "label": "mf-seedance-2-5-30ref",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mf-seedance-2-5-special",
+        "label": "mf-seedance-2-5-special",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mg-seedance-2-5",
+        "label": "mg-seedance-2-5",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "minimax-h3-768p",
+        "label": "minimax-h3-768p",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mj-seedance-2-5-bd-720p",
+        "label": "mj-seedance-2-5-bd-720p",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mm-seedance-2-5-full",
+        "label": "mm-seedance-2-5-full",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "MMX-seedance-2.5",
+        "label": "MMX-seedance-2.5",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mw-seedance-2-0-fast-stable",
+        "label": "mw-seedance-2-0-fast-stable",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mw-vidu-q4-nopeak",
+        "label": "mw-vidu-q4-nopeak",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "O-SeedanceMXAQC301010",
+        "label": "O-SeedanceMXAQC301010",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedance-2-5-fullparam",
+        "label": "seedance-2-5-fullparam",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedance-2-5-fullparam-pro",
+        "label": "seedance-2-5-fullparam-pro",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "shuikule-seedance-2-5-m",
+        "label": "shuikule-seedance-2-5-m",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vp-seedance-2-5-301010-49",
+        "label": "vp-seedance-2-5-301010-49",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vp-seedance-2-5-bd",
+        "label": "vp-seedance-2-5-bd",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "Y-SeedanceMXAQC301010",
+        "label": "Y-SeedanceMXAQC301010",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "zv-seedance-2-5",
+        "label": "zv-seedance-2-5",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mf-video-upscale",
+        "label": "mf-video-upscale",
+        "type": "video",
+        "mode": [
+          "text",
+          "singleImage",
+          "startEndRequired",
+          "endFrameOptional"
+        ],
+        "audio": "optional",
+        "durationResolutionMap": [
+          {
+            "duration": [
+              4,
+              5,
+              6,
+              8,
+              10,
+              12,
+              15
+            ],
+            "resolution": [
+              "720p"
+            ],
+            "ratio": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ad-indextts-2",
+        "label": "IndexTTS 2",
+        "type": "audio",
+        "voices": [
+          {
+            "title": "alloy",
+            "voice": "alloy"
+          }
+        ]
+      },
+      {
+        "id": "suno",
+        "label": "Suno 音乐",
+        "type": "audio"
+      }
+    ],
+  generateImage,
+  generateVideo,
+  generateAudio,
+  resumeTask,
+};

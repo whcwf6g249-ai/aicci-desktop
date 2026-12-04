@@ -54,7 +54,7 @@ export function createAgentToolContext(cwd: string, config: Record<string, unkno
     requireWorkspace();
     signal?.throwIfAborted();
     if (!modelGateway.enabled()) return generateMedia(cwd, mediaType, request, signal);
-    if (!actor) throw Object.assign(new Error("请先登录 Toonflow"), { status: 401 });
+    if (!actor) throw Object.assign(new Error("请先登录 AICCI"), { status: 401 });
     const taskId = crypto.randomUUID();
     await mediaTasks.start(cwd, taskId, mediaType, request, {}, actor);
     return mediaTasks.wait(cwd, taskId, actor, signal);
@@ -173,7 +173,7 @@ export function createAgentToolContext(cwd: string, config: Record<string, unkno
 export async function createAgentTools(cwd: string, canvas?: CanvasContext, question?: QuestionContext, includeMcp = true): Promise<ToolDefinition[]> {
   const tools = createPluginMarketTools(question);
   // 记录工具来源：重名时报出两个插件，例如旧版 word3dMap 节点与内置白模预演都提供 kilnPrepare。
-  const names = new Map(tools.map(tool => [tool.name, "Toonflow"]));
+  const names = new Map(tools.map(tool => [tool.name, "AICCI"]));
   const context = createAgentToolContext(cwd, {}, canvas, question);
   function appendTools(definitions: ToolDefinition[], prompt: string, label: string) {
     for (const tool of definitions) {

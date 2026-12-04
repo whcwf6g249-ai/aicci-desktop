@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Toonflow ロゴ" width="120" height="120" />
+  <img src="../images/logo.png" alt="AICCI ロゴ" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%88%E3%83%89%E3%83%A9%E3%83%9E%E5%B7%A5%E6%88%BF;%E3%81%B2%E3%82%89%E3%82%81%E3%81%8D%E3%82%92%E3%80%81%E7%9B%AE%E3%81%AB%E8%A6%8B%E3%81%88%E3%82%8B%E7%89%A9%E8%AA%9E%E3%81%B8" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%88%E3%83%89%E3%83%A9%E3%83%9E%E5%B7%A5%E6%88%BF;%E3%81%B2%E3%82%89%E3%82%81%E3%81%8D%E3%82%92%E3%80%81%E7%9B%AE%E3%81%AB%E8%A6%8B%E3%81%88%E3%82%8B%E7%89%A9%E8%AA%9E%E3%81%B8" alt="Toonflow · AI ショートドラマ工房 · ひらめきを、目に見える物語へ" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%88%E3%83%89%E3%83%A9%E3%83%9E%E5%B7%A5%E6%88%BF;%E3%81%B2%E3%82%89%E3%82%81%E3%81%8D%E3%82%92%E3%80%81%E7%9B%AE%E3%81%AB%E8%A6%8B%E3%81%88%E3%82%8B%E7%89%A9%E8%AA%9E%E3%81%B8" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%88%E3%83%89%E3%83%A9%E3%83%9E%E5%B7%A5%E6%88%BF;%E3%81%B2%E3%82%89%E3%82%81%E3%81%8D%E3%82%92%E3%80%81%E7%9B%AE%E3%81%AB%E8%A6%8B%E3%81%88%E3%82%8B%E7%89%A9%E8%AA%9E%E3%81%B8" alt="AICCI · AI ショートドラマ工房 · ひらめきを、目に見える物語へ" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Toonflow AtomGit G-Star 認定証 No.540" width="100%" />
+          <img src="../images/gStar.png" alt="AICCI AtomGit G-Star 認定証 No.540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Toonflow Gitee GVP 認定証" width="100%" />
+          <img src="../images/gvp.jpg" alt="AICCI Gitee GVP 認定証" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">デスクトップ版をダウンロード</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">ユーザーガイド</a> ·
-  <a href="https://api.toonflow.net/console/plugIn">プラグインマーケット</a> ·
+  <a href="https://api.lolol1010.icu/console/plugIn">プラグインマーケット</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">開発者向けドキュメント</a> ·
-  <a href="https://api.toonflow.net/">公式モデルプラットフォーム</a>
+  <a href="https://api.lolol1010.icu/">公式モデルプラットフォーム</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">ホワイトモデル・プレビズのデモ</a>
 </p>
 
-<p align="center">🔥 Toonflow をベースに制作されたショートドラマが、紅果で数百万から数千万、1 億回超えの再生を記録しています。<a href="#works">作品を見る</a></p>
+<p align="center">🔥 AICCI をベースに制作されたショートドラマが、紅果で数百万から数千万、1 億回超えの再生を記録しています。<a href="#works">作品を見る</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 スポンサーと支援
 
-Toonflow オープンソースプロジェクトをご支援くださるパートナーの皆様に感謝します。
+AICCI オープンソースプロジェクトをご支援くださるパートナーの皆様に感謝します。
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Toonflow オープンソースプロジェクトをご支援くださるパー�
 
 ### よくある質問
 
-**Toonflow とは？** AI ショートドラマ、AI 漫画動画、AI 動画を作るオープンソースのプラットフォームです。
+**AICCI とは？** AI ショートドラマ、AI 漫画動画、AI 動画を作るオープンソースのプラットフォームです。
 
 **無料ですか？** MIT ライセンスで無料でセルフホストできます。外部モデル API は有料の場合があります。
 
@@ -257,13 +257,13 @@ Toonflow オープンソースプロジェクトをご支援くださるパー�
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · 台本を貼るだけで 3D プレビズ" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · 台本を貼るだけで 3D プレビズ" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · 台本を貼るだけで 3D プレビズ" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · 台本を貼るだけで 3D プレビズ" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · 台本を貼るだけで 3D プレビズ" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · 台本を貼るだけで 3D プレビズ" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 城壁、街並み、水路、寺院、山々まで、1,500 点以上のオブジェクト。
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · 果てしなく広がる江南の水郷" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · 果てしなく広がる江南の水郷" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · 果てしなく広がる江南の水郷" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · 果てしなく広がる江南の水郷" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · 果てしなく広がる江南の水郷" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · 果てしなく広がる江南の水郷" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 種のセット + 8 万点超の素材" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 種のセット + 8 万点超の素材" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 種のセット + 8 万点超の素材" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 種のセット + 8 万点超の素材" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · 天気・時間・地形をワンクリックで" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · 無限キャンバス + AI アシスタント" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · 無限キャンバス + AI アシスタント" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · 無限キャンバス + AI アシスタント" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · 無限キャンバス + AI アシスタント" width="100%" /></a></td>
   </tr>
 </table>
 
 ### 見どころ 7｜複数参照の動画生成
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · 複数参照の動画生成" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · 複数参照の動画生成" width="100%" /></a>
 </p>
 
 ### 見どころ 8｜台本ドキュメントとワークスペース
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · 台本ドキュメントとワークスペース" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · 台本ドキュメントとワークスペース" width="100%" /></a>
 </p>
 
 ### 見どころ 9｜ホームと素材ライブラリ
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · ホームと素材ライブラリ" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · ホームと素材ライブラリ" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · ホームと素材ライブラリ" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · ホームと素材ライブラリ" width="100%" /></a></td>
   </tr>
 </table>
 
 ### 見どころ 10｜プラグインマーケット
 
-その他のプラグインは[Web 版プラグインマーケット](https://api.toonflow.net/console/plugIn)へ。
+その他のプラグインは[Web 版プラグインマーケット](https://api.lolol1010.icu/console/plugIn)へ。
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · プラグインマーケット" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · プラグインマーケット" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Android 版は ARM64 デバイスのみ対応しています。リリースペ�
 
 Windows のインストーラーは WebView2 を自動で検出し、必要に応じてインストールします。インストール後、起動直後に終了する場合は、[WebView2 ダウンロードページ](https://developer.microsoft.com/microsoft-edge/webview2/)からランタイムを手動でインストールしてください。
 
-macOS（Apple Silicon）では、Toonflow を「アプリケーション」にドラッグして、そのまま開いてください。事前にターミナルでコマンドを実行する必要はありません。システムのセキュリティ警告が表示された場合は、以下の順に対処してください。
+macOS（Apple Silicon）では、AICCI を「アプリケーション」にドラッグして、そのまま開いてください。事前にターミナルでコマンドを実行する必要はありません。システムのセキュリティ警告が表示された場合は、以下の順に対処してください。
 
 <details>
 <summary><strong>macOS でインストールできない・開けない場合</strong></summary>
 
-**1.「プライバシーとセキュリティ」で Toonflow の実行を許可する**
+**1.「プライバシーとセキュリティ」で AICCI の実行を許可する**
 
-「開発元を検証できません」や「Apple では、このアプリに悪質なソフトウェアが含まれていないことを確認できません」と表示された場合は、一度 Toonflow を開こうとしてから、「システム設定 → プライバシーとセキュリティ」を開きます。Toonflow の実行がブロックされた旨の表示を探し、「このまま開く」をクリックして確認してください。詳細は [Apple の公式案内](https://support.apple.com/zh-cn/102445)をご覧ください。
+「開発元を検証できません」や「Apple では、このアプリに悪質なソフトウェアが含まれていないことを確認できません」と表示された場合は、一度 AICCI を開こうとしてから、「システム設定 → プライバシーとセキュリティ」を開きます。AICCI の実行がブロックされた旨の表示を探し、「このまま開く」をクリックして確認してください。詳細は [Apple の公式案内](https://support.apple.com/zh-cn/102445)をご覧ください。
 
 **2. 隔離属性が原因で引き続き開けない場合は、属性の削除を試す**
 
@@ -408,7 +408,7 @@ sudo spctl --master-disable
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ bun --version
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # 組み込みノード、ツール、Web、Server をビルド
@@ -488,7 +488,7 @@ bun run start:server
 
 ### 4.5 クラウドプラットフォームへの導入
 
-提携プラットフォームの[智星云](https://www.ai-galaxy.com/)では、Toonflow が公式に許諾した商用イメージを提供しており、セットアップ済みの環境をそのまま利用できます。手順は[イメージ導入の図解ガイド](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1)をご覧ください。
+提携プラットフォームの[智星云](https://www.ai-galaxy.com/)では、AICCI が公式に許諾した商用イメージを提供しており、セットアップ済みの環境をそのまま利用できます。手順は[イメージ導入の図解ガイド](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1)をご覧ください。
 
 ---
 
@@ -498,14 +498,14 @@ bun run start:server
 
 ### 紅果のヒット作品
 
-🔥 Toonflow をベースに制作されたショートドラマが、紅果で数百万から数千万、1 億回超えの再生を記録しています。
+🔥 AICCI をベースに制作されたショートドラマが、紅果で数百万から数千万、1 億回超えの再生を記録しています。
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Toonflow をベースに制作したショートドラマ《悍妻进门，扶起一屋软骨头》：紅果で 35 億回、全プラットフォームで 50 億回再生" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="AICCI をベースに制作したショートドラマ《悍妻进门，扶起一屋软骨头》：紅果で 35 億回、全プラットフォームで 50 億回再生" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Toonflow をベースに制作し、紅果で数百万〜1 億回超え再生のショートドラマ作品ポスター" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="AICCI をベースに制作し、紅果で数百万〜1 億回超え再生のショートドラマ作品ポスター" width="100%" />
 </p>
 
 ### 広告映像
@@ -533,7 +533,7 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 グループ参加の案内アカウント：
 
-<img src="../images/qr.png" alt="Toonflow コミュニティ参加用 QR コード" height="400"/>
+<img src="../images/qr.png" alt="AICCI コミュニティ参加用 QR コード" height="400"/>
 
 アイコンをクリックして Discord に参加することもできます。
 
@@ -545,15 +545,15 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 ## 7. 💌 お問い合わせ
 
-📧 メール：[ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 メール：[ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 オープンソースライセンス
 
-Toonflow は [MIT ライセンス](../../LICENSE)を採用しています。サードパーティーの依存パッケージや素材には、それぞれのライセンスと著作権表示が適用されます。
+AICCI は [MIT ライセンス](../../LICENSE)を採用しています。サードパーティーの依存パッケージや素材には、それぞれのライセンスと著作権表示が適用されます。
 
-[![Toonflow のスター数の推移](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI のスター数の推移](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **遡及適用の除外**：v1.0.8 のリリース以前に AGPL-3.0 に基づいて利用していたユーザーには、引き続き AGPL-3.0 が適用されます。v1.0.8 ~ v1.1.8 には、引き続き Apache-2.0 と追加契約が適用され、今回のライセンス変更は適用されません。
 
@@ -576,4 +576,4 @@ Copyright © 2026 北京爱阿科技有限公司
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow フッター" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI フッター" width="100%" />

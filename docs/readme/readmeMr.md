@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Toonflow&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Toonflow" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=AICCI&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="AICCI" width="100%" />
 
 <p>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app">
@@ -45,13 +45,13 @@
 <div align="center">
 
 <p align="center">
-  <img src="../images/logo.png" alt="Toonflow लोगो" width="120" height="120" />
+  <img src="../images/logo.png" alt="AICCI लोगो" width="120" height="120" />
 </p>
 
 <a href="https://git.io/typing-svg">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=Toonflow;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="Toonflow · AI लघु नाटक स्टुडिओ · कल्पनांना कथांमध्ये रूपांतरित करा" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=FFFFFF&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=40&duration=3000&pause=1000&color=000000&center=true&vCenter=true&width=600&lines=AICCI;AI%20Short%20Drama%20Studio;Turn%20ideas%20into%20stories" alt="AICCI · AI लघु नाटक स्टुडिओ · कल्पनांना कथांमध्ये रूपांतरित करा" width="600" />
   </picture>
 </a>
 
@@ -134,12 +134,12 @@
     <tr>
       <td width="50%" align="center">
         <a href="../images/gStar.png">
-          <img src="../images/gStar.png" alt="Toonflow AtomGit G-स्टार प्रमाणपत्र क्रमांक 540" width="100%" />
+          <img src="../images/gStar.png" alt="AICCI AtomGit G-स्टार प्रमाणपत्र क्रमांक 540" width="100%" />
         </a>
       </td>
       <td width="50%" align="center">
         <a href="../images/gvp.jpg">
-          <img src="../images/gvp.jpg" alt="Toonflow Gitee GVP प्रमाणपत्र" width="100%" />
+          <img src="../images/gvp.jpg" alt="AICCI Gitee GVP प्रमाणपत्र" width="100%" />
         </a>
       </td>
     </tr>
@@ -149,9 +149,9 @@
 <p align="center">
 <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">डाउनलोड</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">वापरकर्ता मार्गदर्शक</a> ·
-<a href="https://api.toonflow.net/console/plugIn">प्लगइन बाजारपेठ</a> ·
+<a href="https://api.lolol1010.icu/console/plugIn">प्लगइन बाजारपेठ</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">डेव्हलपर दस्तऐवजीकरण</a> ·
-<a href="https://api.toonflow.net/">अधिकृत मॉडेल प्लॅटफॉर्म</a>
+<a href="https://api.lolol1010.icu/">अधिकृत मॉडेल प्लॅटफॉर्म</a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@
   <a href="https://www.bilibili.com/video/BV1z4sS6NEA3">TrumanMap प्रीव्हिज डेमो</a>
 </p>
 
-<p align="center">🔥 Toonflow वर आधारित शॉर्ट ड्रामांना Hongguo वर दहा लाखांपासून कोट्यवधी आणि 10 कोटींहून अधिक व्ह्यूज मिळाले आहेत. <a href="#works">कलाकृती पाहा</a></p>
+<p align="center">🔥 AICCI वर आधारित शॉर्ट ड्रामांना Hongguo वर दहा लाखांपासून कोट्यवधी आणि 10 कोटींहून अधिक व्ह्यूज मिळाले आहेत. <a href="#works">कलाकृती पाहा</a></p>
 
 https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
@@ -167,7 +167,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 ## 1. 💛 प्रायोजक आणि सहकार्य
 
-Toonflow ओपन-सोर्स प्रोजेक्टला समर्थन दिल्याबद्दल खालील भागीदारांचे आभार.
+AICCI ओपन-सोर्स प्रोजेक्टला समर्थन दिल्याबद्दल खालील भागीदारांचे आभार.
 
 <table>
   <tr>
@@ -230,7 +230,7 @@ Toonflow ओपन-सोर्स प्रोजेक्टला समर�
 
 ### वारंवार विचारले जाणारे प्रश्न
 
-**Toonflow म्हणजे काय?** AI लघु नाटके, AI कॉमिक्स आणि AI व्हिडिओसाठी ओपन-सोर्स व्यासपीठ.
+**AICCI म्हणजे काय?** AI लघु नाटके, AI कॉमिक्स आणि AI व्हिडिओसाठी ओपन-सोर्स व्यासपीठ.
 
 **हे मोफत आहे का?** MIT परवाना, स्वतः होस्ट करणे मोफत; थर्ड-पार्टी मॉडेल API ला शुल्क लागू शकते.
 
@@ -257,13 +257,13 @@ Toonflow ओपन-सोर्स प्रोजेक्टला समर�
 https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="Toonflow · स्क्रिप्ट पेस्ट करा, 3D प्रीव्हिज मिळवा" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTimeline.webp"><img src="../images/screenshots/trumanMapTimeline.webp" alt="AICCI · स्क्रिप्ट पेस्ट करा, 3D प्रीव्हिज मिळवा" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="Toonflow · स्क्रिप्ट पेस्ट करा, 3D प्रीव्हिज मिळवा" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="Toonflow · स्क्रिप्ट पेस्ट करा, 3D प्रीव्हिज मिळवा" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapShot.webp"><img src="../images/screenshots/trumanMapShot.webp" alt="AICCI · स्क्रिप्ट पेस्ट करा, 3D प्रीव्हिज मिळवा" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapStreet.webp"><img src="../images/screenshots/trumanMapStreet.webp" alt="AICCI · स्क्रिप्ट पेस्ट करा, 3D प्रीव्हिज मिळवा" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -272,13 +272,13 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 नगरभिंती, रस्ते, कालवे, मंदिरे आणि पर्वत: 1,500 हून अधिक वस्तू.
 
 <p align="center">
-  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="Toonflow · जियांगनानचे अंतहीन जलनगर" width="100%" /></a>
+  <a href="../images/screenshots/trumanMapTown.webp"><img src="../images/screenshots/trumanMapTown.webp" alt="AICCI · जियांगनानचे अंतहीन जलनगर" width="100%" /></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="Toonflow · जियांगनानचे अंतहीन जलनगर" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="Toonflow · जियांगनानचे अंतहीन जलनगर" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAerial.webp"><img src="../images/screenshots/trumanMapAerial.webp" alt="AICCI · जियांगनानचे अंतहीन जलनगर" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapTemple.webp"><img src="../images/screenshots/trumanMapTemple.webp" alt="AICCI · जियांगनानचे अंतहीन जलनगर" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -286,8 +286,8 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="Toonflow · 64 तयार सेट + 80,000+ अ‍ॅसेट" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="Toonflow · 64 तयार सेट + 80,000+ अ‍ॅसेट" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapSets.webp"><img src="../images/screenshots/trumanMapSets.webp" alt="AICCI · 64 तयार सेट + 80,000+ अ‍ॅसेट" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapAssets.webp"><img src="../images/screenshots/trumanMapAssets.webp" alt="AICCI · 64 तयार सेट + 80,000+ अ‍ॅसेट" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -295,12 +295,12 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="Toonflow · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="Toonflow · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapRain.webp"><img src="../images/screenshots/trumanMapRain.webp" alt="AICCI · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapBrush.webp"><img src="../images/screenshots/trumanMapBrush.webp" alt="AICCI · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="Toonflow · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="Toonflow · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapWorld.webp"><img src="../images/screenshots/trumanMapWorld.webp" alt="AICCI · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/trumanMapHome.webp"><img src="../images/screenshots/trumanMapHome.webp" alt="AICCI · हवामान, वेळ आणि भूभाग एका क्लिकमध्ये" width="100%" /></a></td>
   </tr>
 </table>
 
@@ -312,38 +312,38 @@ https://github.com/user-attachments/assets/bb2f7bfe-46de-44ff-b3b3-95379f9d4b20
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="Toonflow · अमर्याद कॅनव्हास + AI सहाय्यक" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="Toonflow · अमर्याद कॅनव्हास + AI सहाय्यक" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasNodeMenu.webp"><img src="../images/screenshots/canvasNodeMenu.webp" alt="AICCI · अमर्याद कॅनव्हास + AI सहाय्यक" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/canvasAgent.webp"><img src="../images/screenshots/canvasAgent.webp" alt="AICCI · अमर्याद कॅनव्हास + AI सहाय्यक" width="100%" /></a></td>
   </tr>
 </table>
 
 ### वैशिष्ट्य 7 | अनेक संदर्भांवरून व्हिडिओ
 
 <p align="center">
-  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="Toonflow · अनेक संदर्भांवरून व्हिडिओ" width="100%" /></a>
+  <a href="../images/screenshots/videoGenerationNode.webp"><img src="../images/screenshots/videoGenerationNode.webp" alt="AICCI · अनेक संदर्भांवरून व्हिडिओ" width="100%" /></a>
 </p>
 
 ### वैशिष्ट्य 8 | स्क्रिप्ट दस्तऐवज आणि वर्कस्पेस
 
 <p align="center">
-  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="Toonflow · स्क्रिप्ट दस्तऐवज आणि वर्कस्पेस" width="100%" /></a>
+  <a href="../images/screenshots/canvasDocument.webp"><img src="../images/screenshots/canvasDocument.webp" alt="AICCI · स्क्रिप्ट दस्तऐवज आणि वर्कस्पेस" width="100%" /></a>
 </p>
 
 ### वैशिष्ट्य 9 | मुख्यपृष्ठ आणि अ‍ॅसेट लायब्ररी
 
 <table>
   <tr>
-    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="Toonflow · मुख्यपृष्ठ आणि अ‍ॅसेट लायब्ररी" width="100%" /></a></td>
-    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="Toonflow · मुख्यपृष्ठ आणि अ‍ॅसेट लायब्ररी" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/home.webp"><img src="../images/screenshots/home.webp" alt="AICCI · मुख्यपृष्ठ आणि अ‍ॅसेट लायब्ररी" width="100%" /></a></td>
+    <td width="50%"><a href="../images/screenshots/assetLibrary.webp"><img src="../images/screenshots/assetLibrary.webp" alt="AICCI · मुख्यपृष्ठ आणि अ‍ॅसेट लायब्ररी" width="100%" /></a></td>
   </tr>
 </table>
 
 ### वैशिष्ट्य 10 | प्लगइन मार्केट
 
-अधिक प्लगइन [वेब प्लगइन मार्केट](https://api.toonflow.net/console/plugIn) मध्ये.
+अधिक प्लगइन [वेब प्लगइन मार्केट](https://api.lolol1010.icu/console/plugIn) मध्ये.
 
 <p align="center">
-  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="Toonflow · प्लगइन मार्केट" width="100%" /></a>
+  <a href="../images/screenshots/pluginMarket.webp"><img src="../images/screenshots/pluginMarket.webp" alt="AICCI · प्लगइन मार्केट" width="100%" /></a>
 </p>
 
 ---
@@ -362,14 +362,14 @@ Android अॅप फक्त ARM64 उपकरणांना समर्थ
 
 Windows इंस्टॉलर स्वयंचलितपणे WebView2 ओळखतो आणि स्थापित करतो. इंस्टॉलेशननंतर लगेच ॲप बंद झाल्यास, [WebView2 डाउनलोड पेज](https://developer.microsoft.com/microsoft-edge/webview2/) वरून रनटाइम मॅन्युअली डाउनलोड करा आणि इंस्टॉल करा.
 
-macOS (Apple Silicon) वर Toonflow ला Applications फोल्डरमध्ये ओढा आणि थेट उघडा. त्याआधी Terminal मध्ये कोणतीही कमांड चालवण्याची गरज नाही. macOS ने सुरक्षेचा इशारा दाखवल्यास खालील पायऱ्या क्रमाने करा.
+macOS (Apple Silicon) वर AICCI ला Applications फोल्डरमध्ये ओढा आणि थेट उघडा. त्याआधी Terminal मध्ये कोणतीही कमांड चालवण्याची गरज नाही. macOS ने सुरक्षेचा इशारा दाखवल्यास खालील पायऱ्या क्रमाने करा.
 
 <details>
-<summary><strong>macOS वर Toonflow स्थापित होत नसेल किंवा उघडत नसेल तर</strong></summary>
+<summary><strong>macOS वर AICCI स्थापित होत नसेल किंवा उघडत नसेल तर</strong></summary>
 
-**1. गोपनीयता आणि सुरक्षितता मध्ये Toonflow ला अनुमती द्या**
+**1. गोपनीयता आणि सुरक्षितता मध्ये AICCI ला अनुमती द्या**
 
-डेव्हलपरची पडताळणी केली जाऊ शकत नाही किंवा Apple दुर्भावनापूर्ण सॉफ्टवेअरसाठी ॲप तपासू शकत नाही अशी चेतावणी तुम्हाला दिसल्यास, प्रथम Toonflow उघडण्याचा प्रयत्न करा. त्यानंतर सिस्टम सेटिंग्ज → गोपनीयता आणि सुरक्षितता वर जा, Toonflow अवरोधित करण्यात आलेला संदेश शोधा, तरीही उघडा क्लिक करा आणि सूचित केल्यानुसार पुष्टी करा. पहा [Apple च्या अधिकृत सूचना](https://support.apple.com/zh-cn/102445).
+डेव्हलपरची पडताळणी केली जाऊ शकत नाही किंवा Apple दुर्भावनापूर्ण सॉफ्टवेअरसाठी ॲप तपासू शकत नाही अशी चेतावणी तुम्हाला दिसल्यास, प्रथम AICCI उघडण्याचा प्रयत्न करा. त्यानंतर सिस्टम सेटिंग्ज → गोपनीयता आणि सुरक्षितता वर जा, AICCI अवरोधित करण्यात आलेला संदेश शोधा, तरीही उघडा क्लिक करा आणि सूचित केल्यानुसार पुष्टी करा. पहा [Apple च्या अधिकृत सूचना](https://support.apple.com/zh-cn/102445).
 
 **2. अलग ठेवण्याचे निर्बंध अजूनही उघडण्यास प्रतिबंध करत असल्यास, अलग ठेवण्याचे गुणधर्म काढून टाकण्याचा प्रयत्न करा**
 
@@ -408,7 +408,7 @@ sudo spctl --master-disable
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 docker compose up -d --build
 ```
 
@@ -462,7 +462,7 @@ bun --version
 
 ```sh
 git clone https://github.com/HBAI-Ltd/Toonflow-app.git
-cd Toonflow-app
+cd AICCI-app
 bun install --frozen-lockfile
 
 # Build bundled nodes, tools, Web, and Server
@@ -488,7 +488,7 @@ bun run start:server
 
 ### 4.5 मेघ उपयोजन
 
-आमचा भागीदार [AI Galaxy (智星云)](https://www.ai-galaxy.com/) अधिकृत मान्यताप्राप्त व्यावसायिक Toonflow इमेज पुरवतो. त्यात वापरासाठी तयार वातावरण असते. पायऱ्यांसाठी [चित्रांसह इमेज स्थापनेचे मार्गदर्शन](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) पाहा.
+आमचा भागीदार [AI Galaxy (智星云)](https://www.ai-galaxy.com/) अधिकृत मान्यताप्राप्त व्यावसायिक AICCI इमेज पुरवतो. त्यात वापरासाठी तयार वातावरण असते. पायऱ्यांसाठी [चित्रांसह इमेज स्थापनेचे मार्गदर्शन](https://mp.weixin.qq.com/s/lq9X1ovQ1_TKeXMOLgicKg?scene=1) पाहा.
 
 ---
 
@@ -498,14 +498,14 @@ bun run start:server
 
 ### Hongguo वरील हिट ड्रामा
 
-🔥 Toonflow वर आधारित शॉर्ट ड्रामांना Hongguo वर दहा लाखांपासून कोट्यवधी आणि 10 कोटींहून अधिक व्ह्यूज मिळाले आहेत.
+🔥 AICCI वर आधारित शॉर्ट ड्रामांना Hongguo वर दहा लाखांपासून कोट्यवधी आणि 10 कोटींहून अधिक व्ह्यूज मिळाले आहेत.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="Toonflow वर आधारित शॉर्ट ड्रामा 《悍妻进门，扶起一屋软骨头》: Hongguo वर 3.5 अब्ज व्ह्यूज, सर्व प्लॅटफॉर्मवर 5 अब्ज" width="100%" />
+  <img src="https://github.com/user-attachments/assets/71164bdf-6abe-42d1-b38f-efd270056033" alt="AICCI वर आधारित शॉर्ट ड्रामा 《悍妻进门，扶起一屋软骨头》: Hongguo वर 3.5 अब्ज व्ह्यूज, सर्व प्लॅटफॉर्मवर 5 अब्ज" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="Toonflow वर आधारित, Hongguo वर दहा लाख ते 10 कोटींहून अधिक व्ह्यूज मिळालेल्या शॉर्ट ड्रामांची पोस्टर्स" width="100%" />
+  <img src="https://github.com/user-attachments/assets/2f94bc21-c261-4933-903f-7c7150defb6f" alt="AICCI वर आधारित, Hongguo वर दहा लाख ते 10 कोटींहून अधिक व्ह्यूज मिळालेल्या शॉर्ट ड्रामांची पोस्टर्स" width="100%" />
 </p>
 
 ### जाहिरात व्हिडिओ
@@ -533,7 +533,7 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 गट आमंत्रण सहाय्यकाशी संपर्क साधण्यासाठी QR कोड स्कॅन करा:
 
-<img src="../images/qr.png" alt="Toonflow समुदाय QR कोड" height="400"/>
+<img src="../images/qr.png" alt="AICCI समुदाय QR कोड" height="400"/>
 
 Discord मध्ये सामील होण्यासाठी तुम्ही चिन्हावर देखील क्लिक करू शकता:
 
@@ -545,15 +545,15 @@ Discord मध्ये सामील होण्यासाठी तुम
 
 ## 7. 💌 आमच्याशी संपर्क साधा
 
-📧 ईमेल: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=Toonflow咨询)
+📧 ईमेल: [ltlctools@outlook.com](mailto:ltlctools@outlook.com?subject=AICCI咨询)
 
 ---
 
 ## 8. 📜 मुक्त-स्रोत परवाना
 
-Toonflow [MIT License](../../LICENSE) अंतर्गत परवानाकृत आहे. तृतीय-पक्ष अवलंबित्व आणि मालमत्ता त्यांच्या संबंधित परवाने आणि कॉपीराइट सूचनांच्या अधीन राहतील.
+AICCI [MIT License](../../LICENSE) अंतर्गत परवानाकृत आहे. तृतीय-पक्ष अवलंबित्व आणि मालमत्ता त्यांच्या संबंधित परवाने आणि कॉपीराइट सूचनांच्या अधीन राहतील.
 
-[![Toonflow स्टार इतिहास](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
+[![AICCI स्टार इतिहास](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
 > **नॉन-रेट्रोएक्टिव्हिटी क्लॉज**: जे वापरकर्ते AGPL-3.0 अंतर्गत v1.0.8 आधीच्या आवृत्त्या वापरतात ते AGPL-3.0 च्या अधीन राहतील. v1.0.8 ते v1.1.8 आवृत्त्या Apache-2.0 आणि त्याच्या अतिरिक्त कराराच्या अधीन राहतील. हे वापरकर्ते या परवाना बदलास बांधील नाहीत.
 
@@ -576,4 +576,4 @@ Xi'an Zhongxing Digital Intelligence Technology Co., Ltd. (西安中星数字智
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="Toonflow फूटर" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=90&section=footer" alt="AICCI फूटर" width="100%" />

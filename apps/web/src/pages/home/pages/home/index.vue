@@ -2,7 +2,7 @@
   <div class="homePanel">
     <section class="creationPanel" aria-label="创建项目">
       <div class="brand">
-        <el-image class="brandLogo" :src="logoUrl" fit="contain" alt="Toonflow" />
+        <el-image class="brandLogo" :src="logoUrl" fit="contain" alt="AICCI" />
         <h1>今天要做点什么？</h1>
       </div>
       <div class="promptArea">

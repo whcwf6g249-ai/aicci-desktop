@@ -76,7 +76,7 @@ export async function readPackageManifest(info: versionInfo, platform: "linux" |
 }
 
 export function packageAssetName(baseUrl: string, alias: string, file: string) {
-  return baseUrl.replace(/\/$/, "") === "https://api.toonflow.net/web/version/desktopUpdates" ? alias : file;
+  return baseUrl.replace(/\/$/, "") === "https://api.lolol1010.icu/web/version/desktopUpdates" ? alias : file;
 }
 
 export async function downloadPackage(baseUrl: string, asset: packageAsset, name: string, path: string, setProgress: (progress: downloadProgress) => void) {
