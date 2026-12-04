@@ -37,6 +37,32 @@ journalctl -u aicci-update -n 50     # 日志
 ls -lh /root/aicci-update/public/    # 当前分发的包
 ```
 
+### 磁盘自动清理
+
+每次发版会新增约 160 MB（deb + 补丁包），发布脚本已内置清理，无需手工干预：
+
+| 位置 | 策略 |
+| --- | --- |
+| 服务器 `public/` | 安装包按版本号保留最近 3 个版本（`AICCI_KEEP_VERSIONS` 可调） |
+| 服务器 `public/` | `.patch` 增量包保留最近 5 个 |
+| 本地 `releases/` | 每个平台的版本快照保留最近 3 个 |
+| 清单 / 校验文件 / `.tar.zst` | 永不删除（体积固定，客户端必需） |
+
+规则说明：
+
+- **按版本号排序，不按时间**，所以 `1.10.0` 不会被 `1.9.0` 挤掉。
+- **当前清单引用的文件强制保留**——回滚发布旧版本时，旧包不会被后续清理误删。
+- 同版本多平台（deb + pkg）整体保留，不会出现切在版本边界上删掉一半的情况。
+- 只匹配 `aicci-<version>-<platform>-<arch>.{deb,pkg}`，目录里的其他文件不碰。
+
+调大保留版本数：
+
+```bash
+AICCI_KEEP_VERSIONS=5 ./scripts/aicci/publish-to-server.sh build/desktop/artifacts/linuxX64
+```
+
+当前占用：本地 158 MB + 服务器 158 MB，单版本运行时不再无限增长。
+
 换机器或重装时，服务器只需要 Node 18+，不需要 Bun：
 
 ```bash

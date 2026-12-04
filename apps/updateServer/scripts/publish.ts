@@ -26,6 +26,55 @@ if (typeof archiveName !== "string" || !archiveName.startsWith(prefix) || !/^[a-
   throw new Error("更新清单引用的同前缀 .tar.zst 归档不存在或文件名无效");
 }
 const publicDir = join(serverDir, "public");
+// ACT: 旧安装包随发版线性增长；只保留最近 3 个版本，清单、校验文件与归档始终保留。
+const RETENTION = 3;
+const installPackagePattern = /^aicci-(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?(?:\+[a-zA-Z0-9.-]+)?)-(?:win|macos|linux)-(?:x64|arm64)\.(?:deb|pkg)$/;
+
+function compareVersion(left: string, right: string) {
+  const parts = (value: string) => value.split(/[.+-]/).slice(0, 3).map((part) => Number.parseInt(part, 10) || 0);
+  const a = parts(left);
+  const b = parts(right);
+  for (let index = 0; index < 3; index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
+}
+
+function pruneInstallPackages(directory: string, keepNames: Set<string>) {
+  const entries = readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name);
+  const grouped = new Map<string, string[]>();
+  for (const name of entries) {
+    const matched = installPackagePattern.exec(name);
+    if (!matched) continue;
+    const list = grouped.get(matched[1]!) ?? [];
+    list.push(name);
+    grouped.set(matched[1]!, list);
+  }
+  const keep = new Set(keepNames);
+  for (const version of [...grouped.keys()].sort(compareVersion).reverse().slice(0, RETENTION)) {
+    for (const name of grouped.get(version)!) keep.add(name);
+  }
+  for (const name of entries) {
+    if (!installPackagePattern.test(name) || keep.has(name)) continue;
+    rmSync(join(directory, name), { force: true });
+    console.log(`清理旧安装包：${name}`);
+  }
+}
+
+function pruneReleaseSnapshots(directory: string, currentVersion: string) {
+  const versions = readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+/.test(entry.name))
+    .map((entry) => entry.name);
+  const keep = new Set(versions.sort(compareVersion).reverse().slice(0, RETENTION));
+  keep.add(currentVersion);
+  for (const name of versions) {
+    if (keep.has(name)) continue;
+    rmSync(join(directory, name), { recursive: true, force: true });
+    console.log(`清理旧版本快照：${name}`);
+  }
+}
+
 const files = [archiveName, ...names.filter((name) => name.startsWith(prefix) && name.endsWith(".patch"))];
 const checksumName = `${prefix}checksum.json`;
 const hasChecksum = names.includes(checksumName);
@@ -82,4 +131,6 @@ try {
   throw error;
 }
 console.log(`已发布 ${version}，hash=${manifest.hash}`);
+pruneInstallPackages(publicDir, new Set(files.filter((name) => installPackagePattern.test(name))));
+pruneReleaseSnapshots(releasesDir, version);
 console.log(`版本快照：${releaseDir}`);
