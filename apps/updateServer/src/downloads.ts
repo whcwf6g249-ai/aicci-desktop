@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { lstatSync } from "@toonflow/file";
 
-export type DownloadPlatform = "windows" | "macos" | "linux";
+export type DownloadPlatform = "windows" | "macos" | "linux" | "android";
 export type DownloadArch = "x64" | "arm64";
 
 export type DownloadAsset = {
@@ -14,7 +14,7 @@ export type DownloadAsset = {
   label: string;
 };
 
-const platformOrder: DownloadPlatform[] = ["windows", "macos", "linux"];
+const platformOrder: DownloadPlatform[] = ["windows", "macos", "linux", "android"];
 
 // ACT: 只认打包脚本产出的安装包命名，避免把清单、补丁和更新归档暴露成下载项。
 function parseAsset(name: string): Omit<DownloadAsset, "size"> | null {
@@ -24,6 +24,9 @@ function parseAsset(name: string): Omit<DownloadAsset, "size"> | null {
   if (match) return { platform: "macos", arch: match[2]!.toLowerCase() as DownloadArch, version: match[1]!, file: name, label: "PKG 安装包" };
   match = /^aicci-([0-9][0-9A-Za-z.+-]*)(?:-win-(x64|arm64))?-Setup\.exe$/i.exec(name);
   if (match) return { platform: "windows", arch: (match[2] ?? "x64").toLowerCase() as DownloadArch, version: match[1]!, file: name, label: "安装程序" };
+  // ACT: Android 只构建 arm64-v8a，用独立前缀命名，与桌面包区分。
+  match = /^aicci-([0-9][0-9A-Za-z.+-]*)-android-(arm64)\.apk$/i.exec(name);
+  if (match) return { platform: "android", arch: "arm64", version: match[1]!, file: name, label: "APK 安装包" };
   return null;
 }
 
@@ -101,6 +104,11 @@ const platformMeta: Record<DownloadPlatform, { name: string; icon: string; note:
     icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7.2 9.4l3.1 2.6-3.1 2.6M13.2 15h3.8"/></svg>',
     note: "Debian / Ubuntu",
   },
+  android: {
+    name: "Android",
+    icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="12" height="13" rx="2.5"/><path d="M9 7l-1.2-2M15 7l1.2-2M3.5 12v4M20.5 12v4"/></svg>',
+    note: "Android 8+ · ARM64 手机 / 平板",
+  },
 };
 
 const archName: Record<DownloadArch, string> = { x64: "x64", arm64: "ARM64" };
@@ -120,10 +128,13 @@ function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[]) {
           <span class="action">下载</span>
         </a>`).join("")
     : `<div class="empty">暂未提供，稍后开放</div>`;
-  // ACT: Linux 安装包内置完整程序，只有运行时在安装时补齐，提前说明避免误以为要编译。
-  const hint = platform === "linux" && own.length
-    ? `<p class="cardHint">下载后双击或用 <code>sudo apt install ./${escapeHtml(own[0]!.file)}</code> 安装，首次安装会自动补齐运行时（约 51 MB），无需编译。</p>`
-    : "";
+  // ACT: 各平台补充安装说明，避免用户误以为需要编译或不清楚如何安装。
+  let hint = "";
+  if (platform === "linux" && own.length) {
+    hint = `<p class="cardHint">下载后双击或用 <code>sudo apt install ./${escapeHtml(own[0]!.file)}</code> 安装，首次安装会自动补齐运行时（约 51 MB），无需编译。</p>`;
+  } else if (platform === "android" && own.length) {
+    hint = `<p class="cardHint">下载 APK 到手机直接安装，首次需允许「安装未知来源应用」。仅支持 ARM64 设备（绝大多数 Android 8+ 手机 / 平板），使用内置默认签名，覆盖安装不会清除数据。</p>`;
+  }
   return `
       <section class="card">
         <header>
