@@ -32,6 +32,7 @@ interface Args {
   key: string;
   dryRun: boolean;
   tos: boolean;
+  allowTosFailure: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -41,6 +42,7 @@ function parseArgs(argv: string[]): Args {
     key: (process.env.AICCI_SSH_KEY ?? join(homedir(), ".ssh", "aicci_deploy")).trim(),
     dryRun: argv.includes("--dry-run"),
     tos: !argv.includes("--no-tos"),
+    allowTosFailure: argv.includes("--allow-tos-failure"),
   };
   for (let index = 0; index < argv.length; index++) {
     if (argv[index] === "--dir") args.dir = argv[++index];
@@ -198,6 +200,11 @@ function run(command: string, commandArgs: string[], options: { input?: string; 
 
 const sshOptions = ["-i", sshKey, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=20"];
 const ssh = (script: string) => run("ssh", [...sshOptions, args.host, "bash -s"], { input: script });
+const rollbackManifest = () => ssh([
+  "set -euo pipefail",
+  `if [ -f ${sshQuote(`${backupDir}/${manifestName}`)} ]; then cp -p ${sshQuote(`${backupDir}/${manifestName}`)} ${sshQuote(`${args.remoteDir}/${manifestName}`)}; else rm -f ${sshQuote(`${args.remoteDir}/${manifestName}`)}; fi`,
+  "echo '已回滚更新清单'",
+].join("\n"));
 
 console.log(`==> 1/5 上传到 ${args.host}:${stagingDir}`);
 ssh(`set -euo pipefail\nmkdir -p '${stagingDir}'`);
@@ -263,11 +270,7 @@ try {
   ssh(checkLines.join("\n"));
 } catch (error) {
   console.error("！发布后自检失败，正在回滚更新清单");
-  ssh([
-    "set -euo pipefail",
-    `if [ -f ${sshQuote(`${backupDir}/${manifestName}`)} ]; then cp -p ${sshQuote(`${backupDir}/${manifestName}`)} ${sshQuote(`${args.remoteDir}/${manifestName}`)}; else rm -f ${sshQuote(`${args.remoteDir}/${manifestName}`)}; fi`,
-    "echo '回滚完成'",
-  ].join("\n"));
+  rollbackManifest();
   throw error;
 }
 ssh(`rm -rf ${sshQuote(stagingDir)}`);
@@ -305,8 +308,14 @@ if (args.tos) {
       console.log(`    ✓ ${manifestName}`);
       tosOk = true;
     } catch (error) {
-      // TOS 失败不回滚自建源：旧客户端仍走自建，新客户端会回退。
-      console.warn(`！TOS 同步失败（自建源已发布成功）：${error instanceof Error ? error.message : String(error)}`);
+      // TOS 与自建必须同版本：默认回滚自建清单，避免新客户端读到 TOS 旧清单而漏更新。
+      console.error(`！TOS 同步失败：${error instanceof Error ? error.message : String(error)}`);
+      if (!args.allowTosFailure) {
+        console.error("   已回滚自建清单；可加 --allow-tos-failure 保留自建发布。");
+        rollbackManifest();
+        throw error;
+      }
+      console.warn("   已保留自建发布（--allow-tos-failure）");
     }
   }
 }

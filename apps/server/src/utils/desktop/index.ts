@@ -207,7 +207,9 @@ export async function checkDesktopUpdate(req: Request): Promise<void> {
   state.checkedBaseUrl = undefined;
   try {
     // ACT: 依次尝试 TOS 与自建源；只有成功校验版本的源才记为已检查，下载时沿用同一个源。
-    for (const source of sources) {
+    // 当前源「没有更新」时继续查后备源，避免 TOS 清单滞后导致漏掉自建源上的新版本。
+    for (let index = 0; index < sources.length; index++) {
+      const source = sources[index]!;
       state.lastBaseUrl = source.baseUrl;
       try {
         const result = await withUpdateSource(updater, source.baseUrl, getSourceToken(source, updateToken), () => updater.checkForUpdate());
@@ -216,7 +218,7 @@ export async function checkDesktopUpdate(req: Request): Promise<void> {
         await assertUpdateVersion(updater, state);
         state.checkedBaseUrl = source.baseUrl;
         state.updateError = "";
-        break;
+        if (updater.updateInfo()?.updateAvailable === true || index === sources.length - 1) break;
       } catch (error) {
         state.updateError = error instanceof Error ? error : String(error);
       }
