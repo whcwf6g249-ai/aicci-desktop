@@ -3,7 +3,7 @@
 桌面端更新不经过任何第三方：包由你自己的服务器托管，凭 API 密钥鉴权下载。
 
 ```
-构建机                    你的服务器 47.83.157.89
+构建机                    你的服务器 <your-server>
 bun run package:desktop   ┌──────────────────────────────────────┐
   → publish:update        │ nginx  /desktopUpdates/ → 127.0.0.1:8091
   → rsync ───────────────▶│ aicci-update.service (node)          │
@@ -19,7 +19,7 @@ bun run package:desktop   ┌─────────────────
 | 项 | 值 |
 | --- | --- |
 | 更新源地址 | `https://api.lolol1010.icu/desktopUpdates` |
-| 服务器 | `root@47.83.157.89`（Ubuntu 22.04，nginx 1.30.7） |
+| 服务器 | `root@<your-server>`（Ubuntu 22.04，nginx 1.30.7） |
 | 服务单元 | `aicci-update.service`（systemd，开机自启，`Restart=always`） |
 | 监听 | `127.0.0.1:8091`，仅本机，由 nginx 反代 |
 | 程序目录 | `/root/aicci-update/app/index.js`（Node 单文件，无需依赖） |
@@ -30,7 +30,7 @@ bun run package:desktop   ┌─────────────────
 常用运维命令：
 
 ```bash
-ssh root@47.83.157.89
+ssh root@<your-server>
 systemctl status aicci-update        # 运行状态
 systemctl restart aicci-update       # 重启
 journalctl -u aicci-update -n 50     # 日志
@@ -148,7 +148,7 @@ scripts/aicci/publish-to-server.sh <产物目录>
 
 ```bash
 bun run publish:update <产物目录>
-rsync -avz apps/updateServer/public/ root@47.83.157.89:/root/aicci-update/public/
+rsync -avz apps/updateServer/public/ root@<your-server>:/root/aicci-update/public/
 ```
 
 不要加 `--delete`，历史 `.patch` 修补包要留着给老版本增量更新。

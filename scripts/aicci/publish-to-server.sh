@@ -6,7 +6,7 @@
 #
 # 产物目录来自 apps/desktop 的打包输出（含 *-update.json、*.tar.zst、*.patch、*.pkg/*.deb）。
 # 环境变量：
-#   AICCI_UPDATE_HOST   默认 root@47.83.157.89
+#   AICCI_UPDATE_HOST   必填，形如 root@your-server
 #   AICCI_UPDATE_DIR    服务器上的公开目录，默认 /root/aicci-update/public
 #   AICCI_SSH_KEY       免密私钥，默认 ~/.ssh/aicci_deploy
 #   AICCI_UPDATE_URL    验证地址，默认 https://api.lolol1010.icu/desktopUpdates
@@ -22,7 +22,7 @@ fi
 
 ARTIFACT_DIR="$1"
 DRY_RUN="${2:-}"
-HOST="${AICCI_UPDATE_HOST:-root@47.83.157.89}"
+HOST="${AICCI_UPDATE_HOST:?请设置 AICCI_UPDATE_HOST}"
 REMOTE_DIR="${AICCI_UPDATE_DIR:-/root/aicci-update/public}"
 SSH_KEY="${AICCI_SSH_KEY:-$HOME/.ssh/aicci_deploy}"
 UPDATE_URL="${AICCI_UPDATE_URL:-https://api.lolol1010.icu/desktopUpdates}"

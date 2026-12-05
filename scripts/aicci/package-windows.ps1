@@ -14,7 +14,7 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$Version,
   [switch]$Upload,
-  [string]$Server = "47.83.157.89",
+  [string]$Server = "",
   [string]$KeyPath = "$HOME\.ssh\aicci_deploy"
 )
 

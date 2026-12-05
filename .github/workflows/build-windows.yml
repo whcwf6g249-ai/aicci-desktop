@@ -145,7 +145,7 @@ jobs:
           [System.IO.File]::WriteAllText($keyPath, $env:DEPLOY_KEY.Trim() + "`n")
           icacls $keyPath /inheritance:r /grant:r "$($env:USERNAME):(R)" | Out-Null
 
-          $server = if ($env:DEPLOY_HOST) { $env:DEPLOY_HOST.Trim() } else { "47.83.157.89" }
+          $server = if ($env:DEPLOY_HOST) { $env:DEPLOY_HOST.Trim() } else { throw "缺少 DEPLOY_HOST 配置" }
           # 统一发布脚本：staging 上传 → 摘要校验 → 备份旧清单 → 原子切换 → 自检 → 失败回滚。
           bun scripts/aicci/publish-update.ts --dir "build/desktop/artifacts" --host "root@$server" --key $keyPath
           if ($LASTEXITCODE -ne 0) { throw "发布失败" }

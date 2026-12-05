@@ -11,7 +11,7 @@
  *   bun scripts/aicci/publish-update.ts --dir <产物目录> --no-tos
  *
  * 环境变量：
- *   AICCI_UPDATE_HOST     默认 root@47.83.157.89
+ *   AICCI_UPDATE_HOST     必填，形如 root@your-server
  *   AICCI_UPDATE_DIR      服务器公开目录，默认 /root/aicci-update/public
  *   AICCI_SSH_KEY         默认 ~/.ssh/aicci_deploy
  *   TOS_ACCESS_KEY_ID / TOS_SECRET_ACCESS_KEY / TOS_BUCKET / TOS_REGION / TOS_ENDPOINT
@@ -37,7 +37,7 @@ interface Args {
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
-    host: (process.env.AICCI_UPDATE_HOST ?? "root@47.83.157.89").trim(),
+    host: (process.env.AICCI_UPDATE_HOST ?? "").trim(),
     remoteDir: (process.env.AICCI_UPDATE_DIR ?? "/root/aicci-update/public").trim(),
     key: (process.env.AICCI_SSH_KEY ?? join(homedir(), ".ssh", "aicci_deploy")).trim(),
     dryRun: argv.includes("--dry-run"),
@@ -81,6 +81,10 @@ const artifactDir = findManifestDir(rootDir);
 const sshKey = resolve(args.key);
 if (!args.dryRun && !existsSync(sshKey)) {
   console.error(`缺少 SSH 私钥：${sshKey}`);
+  process.exit(66);
+}
+if (!args.dryRun && !args.host) {
+  console.error("缺少 AICCI_UPDATE_HOST（形如 root@your-server）");
   process.exit(66);
 }
 

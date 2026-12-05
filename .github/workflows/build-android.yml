@@ -121,7 +121,7 @@ jobs:
           $keyPath = Join-Path $sshDir "aicci_deploy"
           [System.IO.File]::WriteAllText($keyPath, $env:DEPLOY_KEY.Trim() + "`n")
           icacls $keyPath /inheritance:r /grant:r "$($env:USERNAME):(R)" | Out-Null
-          $server = if ($env:DEPLOY_HOST) { $env:DEPLOY_HOST.Trim() } else { "47.83.157.89" }
+          $server = if ($env:DEPLOY_HOST) { $env:DEPLOY_HOST.Trim() } else { throw "缺少 DEPLOY_HOST 配置" }
           $remote = "root@$server"
           $apk = "build/mobile/aicci-$env:version-android-arm64.apk"
           Write-Host "上传 $(Split-Path $apk -Leaf)（$([math]::Round((Get-Item $apk).Length/1MB,1)) MB）到本站"
