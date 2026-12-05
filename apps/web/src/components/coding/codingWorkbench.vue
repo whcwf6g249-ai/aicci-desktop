@@ -32,6 +32,15 @@
         <div ref="scrollEl" class="transcript" role="log" aria-label="编码对话">
           <div class="transcriptInner">
             <div v-if="!status" class="notice" role="status">正在检查 {{ title }} 运行环境…</div>
+            <section v-else-if="status.missingGitBash" class="notice">
+              <icon-alert-triangle :size="27" aria-hidden="true" />
+              <h2>需要 Git for Windows</h2>
+              <p>安装后点击「重新检查」，AICCI 会自动找到 Git Bash。</p>
+              <div class="noticeActions">
+                <a class="primaryButton" href="https://git-scm.com/downloads/win" target="_blank" rel="noopener noreferrer">下载 Git for Windows</a>
+                <button type="button" class="textButton" :disabled="checking" @click="refresh(true)"><icon-refresh :size="16" />重新检查</button>
+              </div>
+            </section>
             <section v-else-if="!status.available" class="notice">
               <icon-alert-triangle :size="27" aria-hidden="true" />
               <h2>{{ title }} 暂不可用</h2>
@@ -142,6 +151,7 @@ import { readEventStream, type CodingEvent } from "@/lib/codingStream";
 
 type Status = {
   available: boolean;
+  missingGitBash?: boolean;
   version: string;
   apiKeyConfigured: boolean;
   baseUrl: string;
@@ -212,6 +222,7 @@ const healthTone = computed(() => {
 });
 const healthTitle = computed(() => {
   if (!status.value) return "正在检查";
+  if (status.value.missingGitBash) return "缺少 Git Bash";
   if (!status.value.available) return "环境缺失";
   if (!status.value.apiKeyConfigured) return "等待密钥";
   return "环境就绪";
@@ -270,6 +281,7 @@ async function refresh(notify = false) {
     if (notify) {
       if (status.value?.available && status.value.apiKeyConfigured) ElMessage.success("环境正常");
       else if (status.value?.available) ElMessage.warning("环境正常，但还没有配置密钥");
+      else if (status.value?.missingGitBash) ElMessage.warning("未找到 Git Bash，请安装后重新检查");
       else ElMessage.error(`未找到内置 ${props.title}`);
     }
   } finally {
@@ -500,6 +512,9 @@ onUnmounted(stop);
   .notice > svg, .welcomeIcon { color: var(--accent); }
   .notice h2 { margin: 6px 0; font-size: 20px; }
   .notice p, .welcome p { color: var(--muted); overflow-wrap: anywhere; }
+  .noticeActions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .noticeActions a { box-sizing: border-box; text-decoration: none; }
+  .noticeActions a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .keyForm { display: flex; align-items: center; gap: 10px; max-width: 470px; }
   .welcomeIcon { display: grid; place-items: center; height: 63px; width: 63px; margin-bottom: 19px; background: var(--pane); border: 1px solid var(--stroke); border-radius: 15px; }
   .welcome h2 { font-size: clamp(25px, 3.4vw, 43px); line-height: 1.22; letter-spacing: -.04em; margin: 0; font-weight: 720; }
