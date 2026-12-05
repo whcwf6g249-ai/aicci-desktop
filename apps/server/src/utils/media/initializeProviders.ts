@@ -3,23 +3,56 @@ import { resolve } from "node:path";
 import conf from "@/utils/conf";
 import { validateTextProviderSource } from "@/utils/media/provider";
 
+// ACT: 数据目录里的内置供应商只在首次安装时铺设；适配器的修复因此永远到不了老用户手里。
+// 这里按 version 做一次静默升级：备份旧文件后覆盖源码，连接配置与统一密钥都在 settings 中，不受影响。
+function providerVersion(source: string) {
+  return /\bversion\s*=\s*["']([^"']+)["']/.exec(source)?.[1] ?? "";
+}
+
+function compareVersion(left: string, right: string) {
+  const parts = (value: string) => value.split(/[.+-]/).map(part => Number.parseInt(part, 10) || 0);
+  const [a, b] = [parts(left), parts(right)];
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const [x, y] = [a[index] ?? 0, b[index] ?? 0];
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+}
+
+async function upgradeBundledMedia(bundledRoot: string, providerDirectory: string, ids: string[]) {
+  for (const id of ids) {
+    const name = `${id}.ts`;
+    const bundled = await readFile(resolve(bundledRoot, "media", name), "utf8").catch(() => undefined);
+    if (!bundled) continue;
+    const path = resolve(providerDirectory, name);
+    const local = await readFile(path, "utf8").catch(() => undefined);
+    if (!local) continue;
+    const [latest, current] = [providerVersion(bundled), providerVersion(local)];
+    if (!latest || !current || compareVersion(latest, current) <= 0) continue;
+    await writeFile(`${path}.bak`, local).catch(() => {});
+    await writeFile(path, bundled).catch(error => {
+      console.error(`升级内置供应商 ${id} 失败：`, error);
+    });
+  }
+}
+
 // ACT: 首次启动把发行包内置的供应商铺到数据目录；已存在的文件保持用户修改，不覆盖。
 export default async function initializeProviders(dataDirectory: string, bundledRoot: string) {
   const providerDirectory = resolve(dataDirectory, "providers");
   await mkdir(providerDirectory, { recursive: true });
+  // ACT: 只铺 manifest 登记的供应商，避免资源目录里的历史文件混入发行版。
+  const manifest = await readFile(resolve(bundledRoot, "manifest.json"), "utf8")
+    .then(source => JSON.parse(source) as { media?: { id?: unknown }[] })
+    .catch(() => ({ media: [] }));
+  const ids = (manifest.media ?? [])
+    .map(item => item?.id)
+    .filter((id): id is string => typeof id === "string" && /^[a-z][a-zA-Z0-9]*$/.test(id));
   const marker = resolve(providerDirectory, ".bundled");
   const seeded = await lstat(marker).then(() => true).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return false;
     throw error;
   });
   if (!seeded) {
-    // ACT: 只铺 manifest 登记的供应商，避免资源目录里的历史文件混入发行版。
-    const manifest = await readFile(resolve(bundledRoot, "manifest.json"), "utf8")
-      .then(source => JSON.parse(source) as { media?: { id?: unknown }[] })
-      .catch(() => ({ media: [] }));
-    const ids = (manifest.media ?? [])
-      .map(item => item?.id)
-      .filter((id): id is string => typeof id === "string" && /^[a-z][a-zA-Z0-9]*$/.test(id));
     for (const id of ids) {
       const name = `${id}.ts`;
       const source = await readFile(resolve(bundledRoot, "media", name)).catch(() => undefined);
@@ -34,6 +67,8 @@ export default async function initializeProviders(dataDirectory: string, bundled
     await writeFile(marker, "", { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "EEXIST") throw error;
     });
+  } else {
+    await upgradeBundledMedia(bundledRoot, providerDirectory, ids);
   }
 
   // 文本供应商保存在设置中；只补缺失的条目，不覆盖用户已有配置。

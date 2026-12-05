@@ -70,6 +70,9 @@ internal static class startupLauncher
             CreateNoWindow = !compatibility,
             WindowStyle = ProcessWindowStyle.Normal
         };
+        // ACT: Windows 正常启动没有控制台，Bun 的原生崩溃只写 stderr；接管后落盘，避免闪退无迹可查。
+        // 兼容模式保留可见控制台，供用户或现场人员直接观察输出。
+        if (!compatibility) options.RedirectStandardError = true;
         if (compatibility)
             options.Arguments = "\"" + Path.GetFullPath(Path.Combine(bin, "../Resources/main.js")) + "\"";
         options.EnvironmentVariables.Remove("ELECTROBUN_LAUNCHER_PID");
@@ -78,7 +81,23 @@ internal static class startupLauncher
             options.EnvironmentVariables["TOONFLOW_STARTUP_PID"] = current.Id.ToString();
         using (Process child = Process.Start(options))
         {
-            if (child == null) throw new InvalidOperationException("无法取得 Toonflow 启动进程。");
+            if (child == null) throw new InvalidOperationException("无法取得 AICCI 启动进程。");
+            if (!compatibility)
+            {
+                string logPath = Path.Combine(bin, "app.log");
+                child.ErrorDataReceived += (sender, e) =>
+                {
+                    if (String.IsNullOrEmpty(e.Data)) return;
+                    try
+                    {
+                        File.AppendAllText(logPath, "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] [stderr] " + e.Data + "\r\n", new UTF8Encoding(false));
+                    }
+                    catch { }
+                };
+                child.BeginErrorReadLine();
+            }
+            child.WaitForExit();
+            // 异步读取可能晚于进程退出，再等一次确保崩溃输出完整落盘。
             child.WaitForExit();
             return child.ExitCode;
         }

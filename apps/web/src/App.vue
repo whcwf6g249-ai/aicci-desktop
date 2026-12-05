@@ -8,6 +8,21 @@
       </router-view>
       <generationCostDialog v-if="costPrompt" :key="costPrompt.key" :modelValue="true" v-bind="costPrompt.props"
         @update:modelValue="costPrompt.setVisible" @confirm="costPrompt.confirm" />
+      <transition name="repairToast">
+        <div v-if="repairSuggest" class="repairSuggest" role="status">
+          <span class="repairIcon"><IconTool :size="18" aria-hidden="true" /></span>
+          <div class="repairBody">
+            <b>这次生成没有完成</b>
+            <p>可能是模型接入配置不一致。运行一次只读体检，不会提交生成任务，也不消耗额度。</p>
+            <div class="repairActions">
+              <button type="button" class="repairPrimary" @click="openRepairFromSuggest">开始体检</button>
+              <button type="button" class="repairGhost" @click="repairSuggest = undefined">忽略</button>
+            </div>
+          </div>
+          <button type="button" class="repairClose" aria-label="关闭提示" @click="repairSuggest = undefined">×</button>
+        </div>
+      </transition>
+      <component :is="repairAssistant" v-model="repairVisible" :target="repairTarget" :error-message="repairError" :error-status="repairErrorStatus" />
       <loadingPage v-model:visible="workspaceStore.projectLoadingVisible" v-model:drawn="workspaceStore.projectLoadingDrawn" :active="workspaceStore.projectLoading" />
       <ffmpegRequired v-if="currentUser?.role !== 'user'" />
       <desktopQuit v-if="actualPlatform.isDesktop" />
@@ -43,8 +58,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch, watchEffect, type Component } from "vue";
 import { useZIndex } from "element-plus";
+import { IconTool } from "@tabler/icons-vue";
+import type { RepairTarget } from "@/lib/repair";
 import { elementLocales } from "@toonflow/i18n/elementPlus";
 import { ConfigProvider, type GlobalConfigProvider } from "tdesign-vue-next";
 import tdesignZhCn from "tdesign-vue-next/es/locale/zh_CN";
@@ -127,10 +144,40 @@ function preventPageZoomShortcut(event: KeyboardEvent) {
 window.addEventListener("wheel", preventPageZoom, { capture: true, passive: false });
 // 画布在捕获阶段先处理自己的快捷键，再在冒泡阶段取消浏览器缩放。
 window.addEventListener("keydown", preventPageZoomShortcut);
+
+// ACT: 生成失败时由 http 层广播，这里只显示一条可忽略的提示条，
+// 不强制弹窗打断操作；用户主动点击才打开修复助手并开始零成本诊断。
+type RepairSuggestDetail = { message: string; status?: number; target: RepairTarget };
+const repairSuggest = ref<RepairSuggestDetail>();
+const repairVisible = ref(false);
+const repairTarget = ref<RepairTarget>();
+const repairError = ref("");
+const repairErrorStatus = ref<number>();
+const repairAssistant = shallowRef<Component>();
+
+function onRepairSuggest(event: Event) {
+  const detail = (event as CustomEvent<RepairSuggestDetail>).detail;
+  if (!detail?.target) return;
+  repairSuggest.value = detail;
+}
+
+function openRepairFromSuggest() {
+  const suggest = repairSuggest.value;
+  if (!suggest) return;
+  repairTarget.value = suggest.target;
+  repairError.value = suggest.message;
+  repairErrorStatus.value = suggest.status;
+  repairAssistant.value ??= defineAsyncComponent(() => import("@/components/repair/RepairAssistant.vue"));
+  repairVisible.value = true;
+  repairSuggest.value = undefined;
+}
+
+window.addEventListener("toonflow:repair-suggest", onRepairSuggest);
 onBeforeUnmount(() => {
   stopDesktopUpdateObservation();
   window.removeEventListener("wheel", preventPageZoom, true);
   window.removeEventListener("keydown", preventPageZoomShortcut);
+  window.removeEventListener("toonflow:repair-suggest", onRepairSuggest);
 });
 
 const { currentZIndex } = useZIndex();
@@ -256,4 +303,101 @@ input[inputmode="decimal"],
     background-color: var(--el-bg-color);
   }
 }
+
+// ACT: 生成失败提示卡。固定右下角，可忽略，不遮挡画布操作。
+.repairSuggest {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 3000;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 22%, var(--el-border-color-lighter));
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 96%, transparent);
+  box-shadow: 0 18px 50px color-mix(in srgb, #000 16%, transparent);
+  backdrop-filter: blur(14px);
+
+  /* ACT: 顶部渐变色条用伪元素，避免额外 DOM。 */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+    background: linear-gradient(90deg, var(--el-color-primary), color-mix(in srgb, var(--el-color-primary) 40%, transparent));
+  }
+
+  .repairIcon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--el-color-primary), color-mix(in srgb, var(--el-color-primary) 55%, #0b1020));
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--el-color-primary) 28%, transparent);
+  }
+
+  .repairBody {
+    flex: 1;
+    min-width: 0;
+
+    b { display: block; font-size: 13px; }
+    p { margin: 4px 0 10px; font-size: 11px; line-height: 1.65; color: var(--el-text-color-secondary); }
+  }
+
+  .repairActions {
+    display: flex;
+    gap: 8px;
+
+    button {
+      border-radius: 8px;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 5px 12px;
+    }
+
+    .repairPrimary {
+      border: 0;
+      color: #fff;
+      background: var(--el-color-primary);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--el-color-primary) 26%, transparent);
+
+      &:hover { background: var(--el-color-primary-dark-2); }
+    }
+
+    .repairGhost {
+      border: 1px solid var(--el-border-color-lighter);
+      background: transparent;
+      color: var(--el-text-color-secondary);
+
+      &:hover { background: var(--el-fill-color-lighter); }
+    }
+  }
+
+  .repairClose {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--el-text-color-placeholder);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover { background: var(--el-fill-color-lighter); color: var(--el-text-color-regular); }
+  }
+}
+
+.repairToast-enter-active,
+.repairToast-leave-active { transition: opacity 0.22s ease, transform 0.22s ease; }
+.repairToast-enter-from,
+.repairToast-leave-to { opacity: 0; transform: translateY(10px) scale(0.98); }
 </style>

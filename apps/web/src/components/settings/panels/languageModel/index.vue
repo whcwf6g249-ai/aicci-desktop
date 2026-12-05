@@ -23,6 +23,7 @@
             <el-popconfirm v-if="upgradeVersion(item)" title="升级会用新版替换此供应商的地址、请求头和模型列表，API Key 保留。确定升级？" width="280" confirmButtonText="升级" cancelButtonText="取消" @confirm="upgradeProvider(item)">
               <template #reference><el-button text type="warning" :icon="IconArrowUp" :loading="upgradingId === item.id" :disabled="busy">升级</el-button></template>
             </el-popconfirm>
+            <el-button text type="primary" :icon="IconStethoscope" :disabled="busy" @click="openRepair(item)">体检</el-button>
             <el-button text :icon="IconEdit" :disabled="busy" @click="openProvider(item)">编辑</el-button>
             <el-popconfirm title="确定删除此供应商及其模型？" confirmButtonText="删除" cancelButtonText="取消" @confirm="deleteProvider(item.id)">
               <template #reference><el-button text type="danger" :icon="IconTrash" :loading="deletingId === item.id" :disabled="busy">删除</el-button></template>
@@ -35,6 +36,7 @@
       <el-button class="addButton" :icon="IconPlus" @click="openProvider()">添加供应商</el-button>
     </div>
     <component :is="addCustomProviderDialog" v-model="providerDialogVisible" :provider="editingProvider" />
+    <component :is="repairAssistant" v-model="repairVisible" :target="repairTarget" :error-message="''" />
   </div>
 </template>
 
@@ -42,12 +44,16 @@
 import { computed, defineAsyncComponent, ref, shallowRef, type Component } from "vue";
 import { ElMessage } from "element-plus";
 import { customProviders, saveSettings, type CustomProvider } from "@/stores/settings";
-import { IconPlus, IconEdit, IconTrash, IconArrowUp } from "@tabler/icons-vue";
+import { IconPlus, IconEdit, IconTrash, IconArrowUp, IconStethoscope } from "@tabler/icons-vue";
 import { getBuiltinSource, useBuiltinUpgrades, type BuiltinLanguageProvider } from "@/lib/builtinProviders";
+import type { RepairTarget } from "@/lib/repair";
 
 defineProps<{ visible?: boolean }>();
 const upgradeVersion = useBuiltinUpgrades("language");
 const addCustomProviderDialog = shallowRef<Component>();
+const repairAssistant = shallowRef<Component>();
+const repairVisible = ref(false);
+const repairTarget = ref<RepairTarget>();
 const providerDialogVisible = ref(false);
 const editingProvider = ref<CustomProvider>();
 const deletingId = ref("");
@@ -65,6 +71,20 @@ function openProvider(provider?: CustomProvider) {
   addCustomProviderDialog.value ??= defineAsyncComponent(() => import("./addCustomProviderDialog.vue"));
   editingProvider.value = provider;
   providerDialogVisible.value = true;
+}
+
+// ACT: 体检入口。不依赖具体报错，只检查供应商配置与模型声明是否自相一致。
+function openRepair(provider: CustomProvider) {
+  repairAssistant.value ??= defineAsyncComponent(() => import("@/components/repair/RepairAssistant.vue"));
+  repairTarget.value = {
+    scope: "text",
+    providerId: provider.id,
+    modelId: provider.models?.[0]?.id,
+    protocol: provider.protocol as RepairTarget["protocol"],
+    apiUrl: provider.apiUrl,
+    category: "chat",
+  };
+  repairVisible.value = true;
 }
 
 async function upgradeProvider(provider: CustomProvider) {

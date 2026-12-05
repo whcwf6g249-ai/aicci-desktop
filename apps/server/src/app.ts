@@ -51,6 +51,10 @@ export async function createApp({
     ].find(dir => existsSync(dir))
     ?? resolve(import.meta.dirname, "../resources/builtinProviders");
   await initializeProviders(dirname(conf.path), builtinProvidersDir);
+  // ACT: 内置 AICCI 的供应商级旧 Key 优先级高于统一密钥，会导致用户新填的密钥静默失效。
+  // 每次启动清理一次（统一密钥为空时不动，保留纯供应商模式）。
+  const { normalizeAicciCredentialOverride } = await import("@/utils/credential");
+  normalizeAicciCredentialOverride();
   // ACT: 统一密钥模式下，桌面/移动 App 走 createApp() 而非 index.ts，之前从未启动目录同步，
   // 导致用户填 Key 后模型目录缓存一直为空、下拉框误显示"请登录"。在此启动同步（内部幂等）。
   const { startAicciCatalogSync } = await import("@/utils/ai/aicciCatalog");

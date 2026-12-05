@@ -11,6 +11,30 @@ import { nodeToolPermissionsSchema } from "@toonflow/tool-canvas/runtime";
 const router = Router();
 let saveQueue = Promise.resolve();
 
+// ACT: AICCI 统一密钥是唯一真源。供应商级 apiKey 的优先级高于统一密钥，
+// 一旦历史配置里残留旧 Key（例如测试 Key），用户改「API 密钥」后实际仍在用旧 Key，
+// 表现为余额/权限还是旧账号的。保存统一密钥时清空内置 AICCI 的供应商级 Key。
+function clearAicciProviderKeys(settings: Record<string, unknown>, unifiedKey: string) {
+  if (!unifiedKey) return;
+  const isAicci = (id: unknown) => typeof id === "string" && id.toLowerCase() === "aicci";
+  if (Array.isArray(settings.customProviders)) {
+    settings.customProviders = settings.customProviders.map(provider => {
+      const item = provider as { id?: unknown; apiKey?: unknown } | null | undefined;
+      if (!item || !isAicci(item.id)) return provider;
+      return typeof item.apiKey === "string" && item.apiKey.trim() ? { ...item, apiKey: "" } : provider;
+    });
+  }
+  const configs = settings.mediaProviderConfigs;
+  if (configs && typeof configs === "object" && !Array.isArray(configs)) {
+    const map = configs as Record<string, unknown>;
+    const current = map.aicci;
+    if (current && typeof current === "object" && !Array.isArray(current)) {
+      const entry = current as Record<string, unknown>;
+      if (typeof entry.apiKey === "string" && entry.apiKey.trim()) map.aicci = { ...entry, apiKey: "" };
+    }
+  }
+}
+
 export default router.put("/", validateFields({ expectedRevision: z.number().int().min(0).max(2147483646).optional(), settings: z.record(z.string(), z.json()).and(z.object({
   agentSystemPrompt: z.string().max(maxSystemPromptLength, { error: () => t`系统提示词不能超过 ${maxSystemPromptLength} 个字符` }).optional(),
   agentNodeTools: nodeToolPermissionsSchema.optional(),
@@ -60,6 +84,7 @@ export default router.put("/", validateFields({ expectedRevision: z.number().int
     const previousApiKey = typeof previousSettings.aicciApiKey === "string" ? previousSettings.aicciApiKey.trim() : "";
     const nextApiKey = typeof settings.aicciApiKey === "string" ? settings.aicciApiKey.trim() : "";
     const apiKeyChanged = previousApiKey !== nextApiKey;
+    clearAicciProviderKeys(settings, nextApiKey);
     u.conf.set("settings", settings);
     if (apiKeyChanged && nextApiKey) {
       const { refreshAicciCatalog } = await import("@/utils/ai/aicciCatalog");

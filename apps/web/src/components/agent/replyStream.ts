@@ -30,7 +30,8 @@ export async function* readAgentEvents<T extends { type: string; message?: unkno
         yield event;
         signal.throwIfAborted();
       }
-      if (done) throw new Error("连接已中断，请重试");
+      // ACT: 标记 terminal 让上层清理「正在生成」状态，否则输入框会一直卡在运行中。
+      if (done) throw Object.assign(new Error("连接已中断，请重试"), { terminal: true });
     }
   } finally {
     signal.removeEventListener("abort", cancelReader);

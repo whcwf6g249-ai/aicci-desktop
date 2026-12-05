@@ -30,7 +30,7 @@
             </div>
           </template>
         </el-card>
-        <p v-if="!workspaceDirectory" class="workspaceHint" role="status">请先选择一个空文件夹作为工作目录，画布和素材会保存在这里。</p>
+        <p v-if="!workspaceDirectory" class="workspaceHint" role="status">选择项目文件夹：空文件夹会新建项目，已有项目会直接打开。</p>
       </div>
     </section>
     <section class="previewSection" aria-labelledby="homeProjectsTitle">

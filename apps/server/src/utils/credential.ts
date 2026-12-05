@@ -25,3 +25,34 @@ export function applyAicciMediaConfig<T extends Record<string, unknown>>(id: str
   const apiKey = getAicciApiKey();
   return (apiKey ? { ...config, apiKey } : config) as T;
 }
+
+// ACT: 内置 AICCI 的供应商级 Key 会覆盖统一密钥。历史配置（测试 Key、旧账号 Key）残留时，
+// 用户改了「API 密钥」仍会走旧 Key，表现为余额/权限不对。启动时清理一次，统一密钥非空才执行。
+export function normalizeAicciCredentialOverride() {
+  if (!getAicciApiKey()) return false;
+  const settings = { ...conf.get("settings", {}) } as Record<string, unknown>;
+  let changed = false;
+  const providers = settings.customProviders;
+  if (Array.isArray(providers)) {
+    settings.customProviders = providers.map(provider => {
+      const item = provider as { id?: unknown; apiKey?: unknown } | null | undefined;
+      if (!item || !isAicciProvider(item.id) || typeof item.apiKey !== "string" || !item.apiKey.trim()) return provider;
+      changed = true;
+      return { ...item, apiKey: "" };
+    });
+  }
+  const configs = settings.mediaProviderConfigs;
+  if (configs && typeof configs === "object" && !Array.isArray(configs)) {
+    const map = configs as Record<string, unknown>;
+    const current = map.aicci;
+    if (current && typeof current === "object" && !Array.isArray(current)) {
+      const entry = current as Record<string, unknown>;
+      if (typeof entry.apiKey === "string" && entry.apiKey.trim()) {
+        map.aicci = { ...entry, apiKey: "" };
+        changed = true;
+      }
+    }
+  }
+  if (changed) conf.set("settings", settings);
+  return changed;
+}
