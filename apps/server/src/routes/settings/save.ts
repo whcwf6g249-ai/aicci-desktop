@@ -7,6 +7,7 @@ import { maxSystemPromptLength } from "@/agent/runtime/prompt";
 import { t } from "@/lib/i18n";
 import { accountProviderSchema, providerSchema } from "@/utils/ai";
 import { nodeToolPermissionsSchema } from "@toonflow/tool-canvas/runtime";
+import { clearAicciProviderKeys, normalizeAicciApiKey } from "@/utils/credential";
 
 const router = Router();
 let saveQueue = Promise.resolve();
@@ -57,13 +58,14 @@ export default router.put("/", validateFields({ expectedRevision: z.number().int
     settings.multiTenantEnabled = u.multiTenant.isEnabled();
     // ACT: 统一密钥发生变更时，立即拉取网站模型目录，避免"填了 Key 但模型列表要等 6 小时才刷新"。
     // 刷新在 conf.set 之后执行，确保 getAicciApiKey() 读到新 Key；纯查询 GET，不消耗额度。
-    const previousApiKey = typeof previousSettings.aicciApiKey === "string" ? previousSettings.aicciApiKey.trim() : "";
-    const nextApiKey = typeof settings.aicciApiKey === "string" ? settings.aicciApiKey.trim() : "";
+    const previousApiKey = normalizeAicciApiKey(previousSettings.aicciApiKey);
+    const nextApiKey = normalizeAicciApiKey(settings.aicciApiKey);
     const apiKeyChanged = previousApiKey !== nextApiKey;
+    clearAicciProviderKeys(settings);
     u.conf.set("settings", settings);
     if (apiKeyChanged && nextApiKey) {
       const { refreshAicciCatalog } = await import("@/utils/ai/aicciCatalog");
-      await refreshAicciCatalog();
+      await refreshAicciCatalog().catch(() => undefined);
     }
     await u.mcpRuntime.reloadMcpRuntime();
     return { customProviders: settings.customProviders ?? [], mediaProviderConfigs: settings.mediaProviderConfigs ?? {}, toonflowProvider: settings.toonflowProvider ?? null,

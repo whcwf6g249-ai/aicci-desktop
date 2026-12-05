@@ -16,6 +16,8 @@ if (typeof identifier !== "string" || typeof name !== "string" || channel !== "s
 
 // ACT: 系统注册由 NSIS 负责；补齐 Electrobun 的记录，避免首次启动再次调用 PowerShell。
 // 保留真实更新助手和完整 manifest，不用占位文件跳过 SDK 检查。
+// ACT: 快捷方式名与 NSIS 安装脚本保持一致；大小写不同虽然指向同一文件，但会让排查时误判。
+const shortcutName = "AICCI";
 copyFileSync(join(resourcesDirectory, "uninstall"), join(installDirectory, "uninstall.exe"));
 writeAtomicSync(join(installDirectory, ".electrobun-uninstall.json"), JSON.stringify({
   schema_version: 1,
@@ -23,8 +25,8 @@ writeAtomicSync(join(installDirectory, ".electrobun-uninstall.json"), JSON.strin
   identifier,
   name,
   channel,
-  desktop_shortcut: join(desktopDirectory, `${name}.lnk`),
-  start_menu_shortcut: join(programsDirectory, `${name}.lnk`),
+  desktop_shortcut: join(desktopDirectory, `${shortcutName}.lnk`),
+  start_menu_shortcut: join(programsDirectory, `${shortcutName}.lnk`),
   install_root_name: basename(installDirectory),
   data_path_versions: [1],
 }, null, 2));

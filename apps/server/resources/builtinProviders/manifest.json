@@ -5,7 +5,7 @@
       "name": "AICCI",
       "description": "OpenAI 兼容的多模态 API 网关，支持图像、视频与语音模型。",
       "updateTime": 0,
-      "version": "2.0.0"
+      "version": "2.3.0"
     }
   ],
   "language": [

@@ -1,111 +1,142 @@
 <template>
-  <div class="musicPage">
-    <header class="topbar">
-      <el-button text :icon="IconArrowLeft" aria-label="返回首页" @click="router.push('/home')">返回</el-button>
-      <div class="title">
-        <span>音乐生成</span>
-        <el-tag size="small" type="info" disable-transitions>Suno v6</el-tag>
-      </div>
-      <div class="actions">
-        <el-select v-model="model" class="modelSelect" size="small" filterable aria-label="选择音乐模型">
-          <el-option v-for="item in musicModels" :key="item.modelId" :label="item.label" :value="item.modelId" />
-        </el-select>
-      </div>
+  <div class="musicStudio">
+    <header class="studioHeader">
+      <button class="iconButton" type="button" aria-label="返回首页" title="返回首页" @click="router.push('/home')"><icon-arrow-left :size="20" /></button>
+      <div class="studioMark"><icon-wave-sine :size="23" aria-hidden="true" /></div>
+      <h1>音乐工作室</h1>
+      <span class="headerStatus" :class="{ online: apiKeyConfigured }"><i aria-hidden="true" />{{ apiKeyConfigured ? '密钥已配置' : '待配置密钥' }}</span>
     </header>
 
-    <div v-if="!apiKeyConfigured" class="banner warn">
-      <span>尚未配置 API 密钥，音乐生成无法调用模型。</span>
-      <div class="inlineKey">
-        <el-input v-model="keyDraft" type="password" show-password size="small" placeholder="sk-..." aria-label="API 密钥" @keyup.enter="saveKey" />
-        <el-button size="small" type="primary" :loading="savingKey" @click="saveKey">保存</el-button>
+    <main class="studioBody">
+      <div class="studioGrid">
+        <section class="session" aria-labelledby="creationTitle">
+          <div class="sessionHead"><h2 id="creationTitle">创作设置</h2><icon-adjustments-horizontal :size="19" aria-hidden="true" /></div>
+          <div v-if="!apiKeyConfigured" class="keyPanel">
+            <strong>配置统一 API 密钥</strong>
+            <form @submit.prevent="saveKey">
+              <el-input v-model="keyDraft" type="password" showPassword placeholder="输入 AICCI 密钥" autocomplete="off" aria-label="统一 API 密钥" />
+              <el-button nativeType="submit" :loading="savingKey" :disabled="!keyDraft.trim()">保存</el-button>
+            </form>
+          </div>
+          <div class="options">
+            <label>
+              <span>音乐模型</span>
+              <el-select v-model="model" filterable :disabled="running" placeholder="选择模型" aria-label="音乐模型">
+                <el-option v-for="item in musicModels" :key="item.modelId" :label="item.label" :value="item.modelId" />
+              </el-select>
+            </label>
+            <label v-if="versions.length && !lyricsOnly">
+              <span>版本</span>
+              <el-select v-model="version" :disabled="running" clearable placeholder="使用上游默认" aria-label="音乐模型版本">
+                <el-option v-for="item in versions" :key="item" :label="versionLabel(item)" :value="item" />
+              </el-select>
+            </label>
+          </div>
+
+          <div v-if="!lyricsOnly" class="mode" role="group" aria-label="创作方式">
+            <button type="button" :aria-pressed="!custom" :disabled="running" @click="custom = false">描述生成</button>
+            <button type="button" :aria-pressed="custom" :disabled="running" @click="custom = true">自定义歌词</button>
+          </div>
+          <div v-if="!showCustom" class="writing">
+            <label>
+              <span>{{ lyricsOnly ? '歌词主题' : '音乐描述' }}</span>
+              <el-input v-model="describe" type="textarea" :rows="6" :maxlength="500" showWordLimit resize="none"
+                :disabled="running" :aria-label="lyricsOnly ? '歌词主题' : '音乐描述'"
+                :placeholder="lyricsOnly ? '写下歌词主题，例如夏夜的告别' : '写下场景、情绪或乐器，例如夜行公路上的低沉电子配乐'" />
+            </label>
+            <div v-if="!lyricsOnly" class="presets" aria-label="描述示例">
+              <button v-for="preset in presets" :key="preset.label" type="button" :disabled="running" @click="applyPreset(preset.prompt)">{{ preset.label }}</button>
+            </div>
+          </div>
+          <div v-else class="writing">
+            <label><span>歌曲标题</span><el-input v-model="title" :maxlength="100" :disabled="running" placeholder="可留空" aria-label="歌曲标题" /></label>
+            <label><span>曲风</span><el-input v-model="style" type="textarea" :rows="2" :maxlength="1000" resize="none" :disabled="running" placeholder="风格、速度与乐器" aria-label="曲风" /></label>
+            <label><span>歌词</span><el-input v-model="lyrics" type="textarea" :rows="6" :maxlength="5000" resize="none" :disabled="running || instrumental" placeholder="[Verse]" aria-label="歌词" /></label>
+            <div class="instrumental"><span>纯音乐</span><el-switch v-model="instrumental" :disabled="running" aria-label="纯音乐" /></div>
+          </div>
+          <div class="submitRow">
+            <small><icon-folder :size="15" aria-hidden="true" /> 自动保存到工作区</small>
+            <button class="generateButton" type="button" :disabled="!canSubmit" @click="generate()">
+              <icon-loader-2 v-if="running" class="spinner" :size="18" /><icon-sparkles v-else :size="18" />
+              {{ running ? '生成中…' : lyricsOnly ? '生成歌词' : '生成音乐' }}
+            </button>
+          </div>
+        </section>
+
+        <section class="collection" aria-labelledby="collectionTitle">
+          <header class="collectionHead">
+            <div><h2 id="collectionTitle">本次作品</h2><span>{{ tracks.length }} 项</span></div>
+            <button v-if="tracks.length" class="subtleButton" type="button" @click="clearResults">清空列表</button>
+          </header>
+          <div class="monitor" :class="{ active: !!activeTrack }">
+            <div class="monitorArt">
+              <img v-if="activeTrack?.coverUrl" :src="activeTrack.coverUrl" alt="" referrerpolicy="no-referrer" @error="activeTrack.coverUrl = undefined" />
+              <icon-wave-sine v-else :size="48" stroke="1.3" aria-hidden="true" />
+            </div>
+            <div class="monitorBody">
+              <span>{{ activeTrack ? (playing ? '正在试听' : '试听') : '试听台' }}</span>
+              <strong>{{ activeTrack ? trackName(activeTrack, tracks.indexOf(activeTrack)) : '选择作品播放' }}</strong>
+              <audio v-if="activeTrack?.audio" ref="player" :src="activeTrack.audio" preload="metadata" @timeupdate="updatePlayback" @loadedmetadata="updatePlayback"
+                @play="playing = true" @pause="playing = false" @ended="playing = false" @error="playbackError = '音频暂时无法读取。'" />
+              <div v-if="activeTrack?.audio" class="transport">
+                <label class="seek">
+                  <span>{{ formatDuration(position) }}</span>
+                  <input type="range" :min="0" :max="playbackDuration || 0" step="0.1" :value="position" :disabled="!playbackDuration" aria-label="播放进度" @input="seek" />
+                  <span>{{ formatDuration(playbackDuration || activeTrack.duration || 0) }}</span>
+                </label>
+                <div class="transportButtons">
+                  <button class="iconButton" type="button" :disabled="activeIndex < 1" aria-label="上一首" title="上一首" @click="moveTrack(-1)"><icon-player-skip-back :size="19" /></button>
+                  <button class="playButton" type="button" :aria-label="playing ? '暂停' : '播放'" @click="playTrack(activeTrack)"><component :is="playing ? IconPlayerPause : IconPlayerPlay" :size="21" fill="currentColor" /></button>
+                  <button class="iconButton" type="button" :disabled="activeIndex >= playable.length - 1" aria-label="下一首" title="下一首" @click="moveTrack(1)"><icon-player-skip-forward :size="19" /></button>
+                </div>
+              </div>
+              <p v-if="playbackError" class="playbackError" role="status">{{ playbackError }}</p>
+            </div>
+          </div>
+
+          <p v-if="running" class="pending" role="status"><icon-loader-2 class="spinner" :size="17" /> 任务已发起，结果将出现在这里。</p>
+          <p v-else-if="!tracks.length" class="emptyText">还没有作品。生成后可在这里试听、下载或续写。</p>
+          <ol v-if="tracks.length" class="trackList">
+            <li v-for="(track, index) in tracks" :key="track.path" :class="{ current: track.path === activePath }">
+              <div class="trackRow">
+                <button v-if="track.audio" class="iconButton trackPlay" type="button" :aria-label="`${track.path === activePath && playing ? '暂停' : '试听'} ${trackName(track, index)}`" @click="playTrack(track)">
+                  <component :is="track.path === activePath && playing ? IconPlayerPause : IconPlayerPlay" :size="17" fill="currentColor" />
+                </button>
+                <span v-else class="trackLyric"><icon-notes :size="19" aria-hidden="true" /></span>
+                <div class="trackText"><strong>{{ trackName(track, index) }}</strong><small>{{ track.audio ? (track.duration ? formatDuration(track.duration) : '音频') : '歌词' }}</small></div>
+                <div class="trackActions">
+                  <button v-if="track.lyric" class="subtleButton" type="button" :aria-expanded="!!track.showLyric" @click="track.showLyric = !track.showLyric">歌词</button>
+                  <button v-if="track.id && track.audio" class="subtleButton" type="button" :disabled="running || !apiKeyConfigured" @click="extend(track)">续写</button>
+                  <button v-if="track.audio" class="iconButton" type="button" :disabled="track.downloadPending" aria-label="下载音频" title="下载音频" @click="download(track)"><icon-download :size="17" /></button>
+                </div>
+              </div>
+              <pre v-if="track.lyric && track.showLyric" class="lyricText">{{ track.lyric }}</pre>
+            </li>
+          </ol>
+        </section>
       </div>
-    </div>
-
-    <div class="layout">
-      <section class="form">
-        <div class="modeRow">
-          <el-radio-group v-model="custom" size="small">
-            <el-radio-button :value="false">描述生成</el-radio-button>
-            <el-radio-button :value="true">自定义歌词</el-radio-button>
-          </el-radio-group>
-          <el-select v-model="version" size="small" class="versionSelect" aria-label="模型版本">
-            <el-option v-for="v in versions" :key="v" :label="versionLabel(v)" :value="v" />
-          </el-select>
-        </div>
-
-        <template v-if="custom">
-          <div class="field">
-            <label>歌曲标题</label>
-            <el-input v-model="title" maxlength="100" placeholder="给这首歌起个名字（可留空）" />
-          </div>
-          <div class="field">
-            <label>曲风 / 风格描述</label>
-            <el-input v-model="style" type="textarea" :rows="3" maxlength="1000" placeholder="例如：Modern Chinese trap rap, confident male vocal, deep 808 bass" />
-          </div>
-          <div class="field">
-            <label>歌词</label>
-            <el-input v-model="lyrics" type="textarea" :rows="8" maxlength="5000" placeholder="[Verse]\n在这里写下你的歌词…" />
-          </div>
-          <div class="field switchRow">
-            <span>纯音乐（无人声）</span>
-            <el-switch v-model="instrumental" />
-          </div>
-        </template>
-        <template v-else>
-          <div class="field">
-            <label>创作描述</label>
-            <el-input v-model="describe" type="textarea" :rows="5" maxlength="500" placeholder="描述你想要的音乐，例如：一首温柔的钢琴曲，适合雨天阅读" />
-          </div>
-        </template>
-
-        <div class="submitRow">
-          <el-button type="primary" :loading="running" :disabled="!canSubmit" @click="generate()">生成音乐</el-button>
-          <span class="tip">标准生成一次出两首 · 由 AICCI 统一密钥结算</span>
-        </div>
-      </section>
-
-      <section class="results">
-        <div class="resultsHead">
-          <h3>生成结果</h3>
-          <el-button v-if="tracks.length" text size="small" @click="clearResults">清空</el-button>
-        </div>
-        <div v-if="!tracks.length" class="emptyResult">还没有作品，左侧填写内容后点击「生成音乐」。</div>
-        <article v-for="(track, index) in tracks" :key="track.id ?? index" class="track">
-          <div class="trackHead">
-            <span class="trackTitle">{{ track.title || `作品 ${index + 1}` }}</span>
-            <el-tag v-if="track.duration" size="small" type="info" disable-transitions>{{ formatDuration(track.duration) }}</el-tag>
-          </div>
-          <audio v-if="track.audio" :src="track.audio" controls preload="none" class="player" />
-          <div v-if="track.image" class="cover"><img :src="track.image" alt="封面" /></div>
-          <div v-if="track.lyric" class="lyric">
-            <el-button text size="small" @click="track.showLyric = !track.showLyric">{{ track.showLyric ? '收起歌词' : '查看歌词' }}</el-button>
-            <pre v-if="track.showLyric">{{ track.lyric }}</pre>
-          </div>
-          <div class="trackActions">
-            <el-button v-if="track.audio" size="small" :icon="IconDownload" @click="download(track)">下载</el-button>
-            <el-button v-if="track.id" size="small" :icon="IconPencil" @click="extend(track)">续写</el-button>
-          </div>
-        </article>
-      </section>
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from "vue";
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { IconArrowLeft, IconDownload, IconPencil } from "@tabler/icons-vue";
+import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-vue";
+
 import http from "@/lib/http";
+import useWorkspaceFiles from "@/lib/workspaceFiles";
+import type { GeneratedMedia } from "@toonflow/tools-scaffold/runtime";
+import { readNodeModels, subscribeNodeModels, useNodeMediaModelSelection, type NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import { saveSettings, settings } from "@/stores/settings";
 
-type Track = { id?: string; title?: string; audio?: string; image?: string; lyric?: string; duration?: number; showLyric?: boolean };
+type Track = { path: string; id?: string; title?: string; audio?: string; lyric?: string; duration?: number; coverUrl?: string; showLyric?: boolean; downloadPending?: boolean };
 
 const router = useRouter();
-const model = ref("suno");
+const model = ref("");
 const custom = ref(false);
-const version = ref("suno-v6");
-const versions = ["suno-v6", "suno-v6-mini", "suno-v6-wild"];
+const version = ref("");
 const title = ref("");
 const style = ref("");
 const lyrics = ref("");
@@ -113,25 +144,80 @@ const instrumental = ref(false);
 const describe = ref("");
 const running = ref(false);
 const tracks = ref<Track[]>([]);
-const musicModels = shallowRef<{ modelId: string; label: string }[]>([{ modelId: "suno", label: "Suno v6 · 全能音乐" }]);
+const activePath = ref("");
+const player = ref<HTMLAudioElement>();
+const playing = ref(false);
+const position = ref(0);
+const playbackDuration = ref(0);
+const playbackError = ref("");
+const activeTrack = computed(() => tracks.value.find(track => track.path === activePath.value));
+const playable = computed(() => tracks.value.filter(track => track.audio));
+const activeIndex = computed(() => playable.value.findIndex(track => track.path === activePath.value));
+const lyricsOnly = computed(() => model.value.toLowerCase() === "suno_lyrics");
+const showCustom = computed(() => custom.value && !lyricsOnly.value);
+const trackName = (track: Track, index: number) => track.title || `作品 ${index + 1}`;
+watch(activePath, () => {
+  position.value = 0;
+  playbackDuration.value = 0;
+  playbackError.value = "";
+  playing.value = false;
+}, { flush: "sync" });
+
+const musicModels = shallowRef<NodeMediaModel[]>([]);
+const { selectedModel } = useNodeMediaModelSelection(musicModels, computed({
+  get: () => model.value ? JSON.stringify(["aicci", model.value]) : "",
+  set: value => { model.value = value ? (JSON.parse(value) as [string, string])[1] : ""; },
+}));
+const versions = computed(() => {
+  const options = selectedModel.value?.rules?.find(rule => rule.field === "mv" || rule.field === "version")?.options;
+  if (Array.isArray(options)) return options.flatMap(option => option && typeof option === "object" && "value" in option && typeof option.value === "string" ? [option.value] : []);
+  return selectedModel.value?.catalogManaged ? [] : ["suno-v6", "suno-v6-mini", "suno-v6-wild"];
+});
 // ACT: 创作型 Suno 模型白名单；音轨分离、裁剪、变速等工具模型不进生成页。
-const coreMusicModel = /^(suno|suno_custom|suno_music|suno_extend|suno_lyrics|suno_inspo|suno_prompts|suno_free2|suno_with_voice)$/;
-const apiKeyConfigured = ref(false);
+const coreMusicModel = /^(suno|suno_custom|suno_music|suno_lyrics|suno_inspo|suno_prompts|suno_free2|suno_with_voice)$/;
+const apiKeyConfigured = computed(() => typeof settings.value.aicciApiKey === "string" && Boolean(settings.value.aicciApiKey.trim().replace(/^Bearer(?:\s+|$)/i, "").trim()));
 const keyDraft = ref("");
 const savingKey = ref(false);
+// ACT: 独立页没有画布项目，交给服务端用账号默认工作区；这里只缓存它的绝对路径用于换取播放直链。
+const rootDirectory = ref("");
+const workspaceFiles = useWorkspaceFiles(rootDirectory);
+
+// ACT: 预设只写入描述框，用户仍可随意改；避免一上来面对空白输入框。
+const presets = [
+  { label: "温柔钢琴", prompt: "一首温柔的钢琴曲，旋律舒缓，适合雨天阅读或睡前放松" },
+  { label: "电影配乐", prompt: "一段有画面感的电影配乐，弦乐铺底，情绪由安静逐渐推向开阔" },
+  { label: "国风电子", prompt: "国风电子，古筝与合成器结合，节奏明快，适合开场或转场" },
+  { label: "Lo-fi", prompt: "Lo-fi hip hop，慵懒鼓点，轻微黑胶底噪，适合学习时循环播放" },
+  { label: "轻快流行", prompt: "轻快的流行歌曲，明亮吉他，节奏轻盈，适合旅行短片" },
+];
 
 const canSubmit = computed(() => {
-  if (!apiKeyConfigured.value || running.value) return false;
-  return custom.value ? Boolean(style.value.trim() || lyrics.value.trim()) : Boolean(describe.value.trim());
+  if (!apiKeyConfigured.value || running.value || !selectedModel.value) return false;
+  return showCustom.value ? Boolean(style.value.trim() || lyrics.value.trim()) : Boolean(describe.value.trim());
 });
 
 function versionLabel(v: string) {
-  return v === "suno-v6" ? "v6（标准）" : v === "suno-v6-mini" ? "v6 mini（快速）" : "v6 wild（实验）";
+  if (v === "suno-v6" || v === "chirp-hawk") return "v6（标准）";
+  if (v === "suno-v6-mini" || v === "chirp-goose") return "v6 mini（快速）";
+  if (v === "suno-v6-wild" || v === "chirp-hawk-wild") return "v6 wild（实验）";
+  return v;
 }
 
 function formatDuration(value: number) {
-  const total = value > 100 ? Math.round(value / 1000) : Math.round(value);
+  const total = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function applyPreset(prompt: string) {
+  describe.value = prompt;
+}
+
+async function ensureRootDirectory() {
+  if (rootDirectory.value) return rootDirectory.value;
+  const listing = await http<{ absolutePath: string }>({ method: "GET", url: "/api/workspaces/list" });
+  if (!listing.absolutePath) throw new Error("无法定位作品保存目录，请重启应用后重试");
+  rootDirectory.value = listing.absolutePath;
+  return rootDirectory.value;
 }
 
 async function saveKey() {
@@ -141,7 +227,7 @@ async function saveKey() {
   try {
     await saveSettings(current => ({ ...current, aicciApiKey: key }));
     keyDraft.value = "";
-    apiKeyConfigured.value = true;
+    await loadMusicModels();
     ElMessage.success("密钥已保存");
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "保存失败");
@@ -150,62 +236,117 @@ async function saveKey() {
   }
 }
 
-function clearResults() { tracks.value = []; }
+function clearResults() {
+  player.value?.pause();
+  activePath.value = "";
+  tracks.value = [];
+}
 
-function parseTracks(files: unknown): Track[] {
-  if (!Array.isArray(files)) return [];
-  return files.map((item: unknown) => {
-    const record = item && typeof item === "object" ? item as Record<string, unknown> : {};
-    if (record.type === "text" || typeof record.text === "string") {
-      return { lyric: typeof record.text === "string" ? record.text : "", showLyric: true };
-    }
+function updatePlayback() {
+  const audio = player.value;
+  if (!audio) return;
+  position.value = audio.currentTime;
+  playbackDuration.value = Number.isFinite(audio.duration) ? audio.duration : 0;
+}
+
+async function playTrack(track: Track) {
+  if (!track.audio) return;
+  if (activePath.value !== track.path) {
+    player.value?.pause();
+    activePath.value = track.path;
+    await nextTick();
+  } else if (player.value && !player.value.paused) {
+    player.value.pause();
+    return;
+  }
+  try {
+    playbackError.value = "";
+    await player.value?.play();
+  } catch {
+    if (activePath.value === track.path) playbackError.value = "无法开始试听，请重新播放。";
+  }
+}
+
+function seek(event: Event) {
+  if (!player.value || !playbackDuration.value) return;
+  const target = event.target as HTMLInputElement;
+  player.value.currentTime = Number(target.value);
+  updatePlayback();
+}
+
+function moveTrack(offset: number) {
+  const track = playable.value[activeIndex.value + offset];
+  if (track) void playTrack(track);
+}
+
+async function parseTracks(files: GeneratedMedia[]): Promise<Track[]> {
+  const parsed: Track[] = [];
+  const links = await Promise.allSettled(files.map(async file => {
+    const lyricsOnly = file.mimeType === "text/plain";
     return {
-      id: typeof record.id === "string" ? record.id : undefined,
-      title: typeof record.title === "string" ? record.title : undefined,
-      audio: typeof record.url === "string" ? record.url : undefined,
-      image: typeof record.image === "string" ? record.image : undefined,
-      lyric: typeof record.lyric === "string" ? record.lyric : undefined,
-      duration: typeof record.duration === "number" ? record.duration : undefined,
-      showLyric: false,
+      path: file.path,
+      id: file.music?.id,
+      title: file.music?.title,
+      audio: lyricsOnly ? undefined : await workspaceFiles.link(file.path),
+      lyric: file.music?.lyrics,
+      duration: file.music?.duration,
+      coverUrl: file.music?.coverUrl,
+      showLyric: lyricsOnly,
     };
-  });
+  }));
+  for (const result of links) if (result.status === "fulfilled") parsed.push(result.value);
+  if (files.length && !parsed.length) throw new Error("作品已生成，但暂时无法读取播放地址");
+  if (parsed.length < files.length) ElMessage.warning("部分作品暂时无法读取播放地址");
+  return parsed;
 }
 
 async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<string, unknown>) {
-  if (!canSubmit.value && action === "MUSIC") return;
+  if (running.value || !apiKeyConfigured.value || !selectedModel.value || (action === "MUSIC" && !canSubmit.value)) return;
   running.value = true;
   try {
-    const other: Record<string, unknown> = { action, version: version.value, ...(extra ?? {}) };
+    const modelId = action === "EXTEND" ? musicModels.value.find(item => item.modelId.toLowerCase() === "suno")?.modelId ?? model.value : model.value;
+    const operation = action === "MUSIC" && modelId.toLowerCase() === "suno_lyrics" ? "LYRICS" : action;
+    const other: Record<string, unknown> = {
+      action: operation,
+      ...(modelId === selectedModel.value.modelId && versions.value.includes(version.value) ? { version: version.value } : {}),
+      ...(extra ?? {}),
+    };
     if (action === "MUSIC") {
-      other.custom = custom.value;
-      if (custom.value) {
+      other.custom = showCustom.value;
+      if (showCustom.value) {
         other.title = title.value.trim();
         other.style = style.value.trim();
         other.lyrics = lyrics.value.trim();
         other.instrumental = instrumental.value;
       }
     }
-    const prompt = custom.value
+    const prompt = showCustom.value
       ? [style.value.trim(), lyrics.value.trim()].filter(Boolean).join("\n")
       : describe.value.trim();
-    const files = await http<unknown[]>({
+    // ACT: 目录由服务端解析；这里只在已拿到账号工作区时传绝对路径，不再要求用户理解任何路径概念。
+    const directory = await ensureRootDirectory();
+    const files = await http<GeneratedMedia[]>({
       method: "POST",
       url: "/api/ai/media/generate",
       data: {
-        directory: "assets/generated",
+        directory,
         mediaType: "audio",
         providerId: "aicci",
-        modelId: model.value,
+        modelId,
         prompt: action === "MUSIC" ? prompt : "续写",
         other,
       },
       timeout: 20 * 60 * 1000,
     });
-    const parsed = parseTracks(files);
+    const parsed = await parseTracks(files);
     if (!parsed.length) ElMessage.warning("任务完成，但没有可展示的结果");
-    else tracks.value = [...parsed, ...tracks.value];
+    else {
+      tracks.value = [...parsed, ...tracks.value];
+      if (!activePath.value) activePath.value = parsed.find(track => track.audio)?.path ?? "";
+    }
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : "生成失败");
+    const message = error instanceof Error ? error.message : "生成失败";
+    ElMessage.error(message === "工作目录必须是绝对路径" ? "作品保存位置未就绪，请重启应用后再试" : message);
   } finally {
     running.value = false;
   }
@@ -213,56 +354,168 @@ async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<str
 
 function extend(track: Track) {
   if (!track.id) return;
-  void generate("EXTEND", { audioId: track.id, continueAt: "" });
+  void generate("EXTEND", { audioId: track.id });
 }
 
-function download(track: Track) {
-  if (!track.audio) return;
-  const a = document.createElement("a");
-  a.href = track.audio;
-  a.download = `${(track.title || "aicci-music").replace(/[\\/:*?"<>|]/g, "_")}.mp3`;
-  a.target = "_blank";
-  a.rel = "noopener";
-  a.click();
-}
-
-onMounted(async () => {
-  apiKeyConfigured.value = Boolean(settings.value.aicciApiKey);
+async function download(track: Track) {
+  if (!track.audio || track.downloadPending) return;
+  track.downloadPending = true;
+  const extension = track.path.split(".").pop() || "mp3";
+  const name = `${(track.title || "aicci-music").replace(/[\\/:*?"<>|]/g, "_")}.${extension}`;
   try {
-    const models = await http<{ providerId: string; modelId: string; label: string; type: string }[]>({ method: "GET", url: "/api/ai/media/models" });
-    const music = models.filter(item => item.providerId.toLowerCase() === "aicci" && /suno|music|音乐/i.test(item.modelId + item.label));
-    // ACT: 上游 music 分类里既有创作模型（suno/suno_custom/extend/lyrics…），也有音轨分离、裁剪、变速等工具模型。
-    // 生成页只列创作模型，避免下拉框被 30 多个工具项淹没；找不到时退回全部，保证上游改名后仍可用。
+    // ACT: 签名直链先取二进制再落盘，避免桌面 WebView 把音频直接在新窗口打开。
+    const response = await fetch(track.audio);
+    if (!response.ok) throw new Error(`下载失败（HTTP ${response.status}）`);
+    const url = URL.createObjectURL(await response.blob());
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = name;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "下载失败");
+  } finally {
+    track.downloadPending = false;
+  }
+}
+
+async function loadMusicModels() {
+  try {
+    const models = await readNodeModels<NodeMediaModel>("media");
+    const music = models.filter(item => item.providerId === "aicci" && item.type === "audio" && /^suno/i.test(item.modelId));
     const core = music.filter(item => coreMusicModel.test(item.modelId.toLowerCase()));
-    const picked = core.length ? core : music;
-    if (picked.length) musicModels.value = picked.map(item => ({ modelId: item.modelId, label: item.label }));
-  } catch { /* 保留默认模型 */ }
+    musicModels.value = core.length ? core : music;
+    if (!musicModels.value.some(item => item.modelId === model.value)) model.value = musicModels.value[0]?.modelId ?? "";
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "无法读取音乐模型");
+  }
+}
+
+const unsubscribeModels = subscribeNodeModels(type => { if (type === "media") void loadMusicModels(); });
+onScopeDispose(() => { unsubscribeModels(); player.value?.pause(); });
+onMounted(() => {
+  void ensureRootDirectory().catch(() => {});
+  void loadMusicModels();
 });
 </script>
 
 <style scoped lang="scss">
-.musicPage { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0 20px 20px; box-sizing: border-box; }
-.topbar { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--el-border-color-lighter); }
-.title { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; }
-.actions { margin-left: auto; }
-.modelSelect { width: 200px; }
-.banner { margin-top: 12px; padding: 12px 16px; border-radius: 8px; font-size: 13px; &.warn { background: var(--el-color-warning-light-9); color: var(--el-color-warning-dark-2); } }
-.inlineKey { display: flex; gap: 8px; margin-top: 8px; max-width: 420px; }
-.layout { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 20px; margin-top: 16px; flex: 1; min-height: 0; overflow: hidden; }
-.form { overflow-y: auto; padding-right: 8px; }
-.modeRow { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
-.versionSelect { width: 150px; }
-.field { margin-bottom: 14px; label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; } }
-.switchRow { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
-.submitRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; .tip { font-size: 12px; color: var(--el-text-color-secondary); } }
-.results { overflow-y: auto; padding-left: 8px; }
-.resultsHead { display: flex; align-items: center; justify-content: space-between; h3 { margin: 0 0 12px; font-size: 15px; } }
-.emptyResult { color: var(--el-text-color-secondary); font-size: 13px; padding: 24px 0; }
-.track { border: 1px solid var(--el-border-color-lighter); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-.trackHead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; .trackTitle { font-weight: 600; flex: 1; } }
-.player { width: 100%; }
-.cover { margin-top: 8px; img { max-width: 160px; border-radius: 8px; } }
-.lyric { margin-top: 8px; pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--el-fill-color-light); padding: 8px; border-radius: 6px; } }
-.trackActions { display: flex; gap: 8px; margin-top: 8px; }
-@media (max-width: 860px) { .layout { grid-template-columns: 1fr; overflow: visible; } }
+.musicStudio {
+  --stage: #15171b;
+  --panel: #1d2025;
+  --lift: #272b31;
+  --line: #414751;
+  --text: #f5efdf;
+  --muted: #c0bbae;
+  --gold: #f3bd78;
+  --ink: #302016;
+  --danger: #ffad99;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100svh;
+  background: var(--stage);
+  color: var(--text);
+  font: 14px/1.6 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+
+  :deep(.el-select), :deep(.el-input), :deep(.el-textarea), :deep(.el-switch) {
+    --el-fill-color-blank: var(--lift);
+    --el-text-color-regular: var(--text);
+    --el-text-color-placeholder: var(--muted);
+    --el-border-color: var(--line);
+    --el-border-color-hover: var(--muted);
+    --el-color-primary: var(--gold);
+    --el-disabled-bg-color: var(--panel);
+    --el-disabled-text-color: var(--muted);
+  }
+  :deep(.el-textarea__inner) { line-height: 1.7; }
+  :deep(.el-button) { --el-button-text-color: var(--text); --el-button-bg-color: var(--lift); --el-button-border-color: var(--line); }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .48; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  .studioHeader {
+    min-height: 67px; padding: 0 max(18px, calc((100vw - 1280px) / 2)); display: flex; align-items: center; gap: 11px;
+    border-bottom: 1px solid var(--line); background: var(--panel);
+    h1 { margin: 0; font-size: clamp(17px, 2.5vw, 22px); letter-spacing: -.03em; }
+    .studioMark { display: grid; place-items: center; height: 35px; width: 35px; border-radius: 10px; color: var(--gold); background: #3a2c24; }
+    .headerStatus { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .headerStatus i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .headerStatus.online { color: #b4d4a3; }
+  }
+
+  .studioBody { overflow: auto; scrollbar-gutter: stable; }
+  .studioGrid {
+    width: min(1280px, 100%); margin: 0 auto; padding: clamp(14px, 3vw, 33px);
+    box-sizing: border-box; display: grid; grid-template-columns: minmax(310px, .86fr) minmax(340px, 1.14fr); align-items: start; gap: clamp(16px, 3vw, 38px);
+  }
+  .session, .collection { min-width: 0; }
+  .session { padding: clamp(15px, 3vw, 25px); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .sessionHead, .collectionHead, .collectionHead > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sessionHead, .collectionHead { margin-bottom: 15px; }
+  h2 { margin: 0; font-size: clamp(17px, 2vw, 20px); letter-spacing: -.02em; }
+  .sessionHead > svg { color: var(--gold); }
+  .collectionHead span { color: var(--muted); font-size: 12px; }
+  .keyPanel { margin-bottom: 15px; padding: 11px; border: 1px solid var(--line); background: #332a24; border-radius: 9px; }
+  .keyPanel strong { display: block; margin-bottom: 7px; color: var(--gold); font-size: 13px; }
+  .keyPanel form { display: flex; align-items: center; gap: 7px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .options label:only-child { grid-column: 1 / -1; }
+  label > span { display: block; color: var(--muted); margin-bottom: 5px; font-size: 12px; }
+  label :deep(.el-select) { width: 100%; }
+  .mode { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 15px; background: var(--stage); border: 1px solid var(--line); padding: 4px; border-radius: 9px; }
+  .mode button { border: 0; background: transparent; padding: 7px 4px; border-radius: 6px; color: var(--muted); }
+  .mode button[aria-pressed="true"] { background: var(--lift); color: var(--gold); font-weight: 700; }
+  .writing { display: grid; gap: 12px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button, .subtleButton { color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+  .presets button:hover, .subtleButton:hover { color: var(--text); background: var(--lift); }
+  .instrumental { display: flex; align-items: center; justify-content: space-between; }
+  .submitRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); }
+  .submitRow small { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .generateButton, .playButton, .iconButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; white-space: nowrap; }
+  .iconButton { background: transparent; width: 34px; height: 34px; padding: 0; color: var(--muted); flex: none; }
+  .iconButton:hover:not(:disabled) { color: var(--text); background: var(--lift); }
+  .generateButton, .playButton { border-color: transparent; color: var(--ink); background: var(--gold); font-weight: 750; }
+  .generateButton { padding: 8px 13px; }
+  .playButton { width: 42px; height: 42px; border-radius: 50%; }
+
+  .monitor {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(15px, 3vw, 28px); align-items: center;
+    padding: clamp(15px, 3vw, 26px); min-height: 148px; border: 1px solid var(--line); border-radius: 16px;
+    background: linear-gradient(110deg, #3c3028 0%, #252427 54%, var(--panel) 100%);
+  }
+  .monitorArt { width: clamp(77px, 13vw, 126px); aspect-ratio: 1; color: var(--gold); background: #27201e; border: 1px solid #785740; border-radius: 13px; overflow: hidden; display: grid; place-items: center; }
+  .monitorArt img { width: 100%; height: 100%; object-fit: cover; }
+  .monitorBody { min-width: 0; }
+  .monitorBody > span { display: block; color: var(--gold); font-size: 12px; }
+  .monitorBody > strong { display: block; margin: 2px 0 8px; font-size: clamp(17px, 2.7vw, 26px); overflow-wrap: anywhere; line-height: 1.3; }
+  .seek { display: grid; align-items: center; grid-template-columns: auto 1fr auto; gap: 7px; }
+  .seek span { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; margin: 0; }
+  .seek input { width: 100%; min-width: 0; margin: 0; accent-color: var(--gold); }
+  .transportButtons { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+  .transportButtons .iconButton { border: 0; }
+  .playbackError { color: var(--danger); margin: 5px 0 0; font-size: 12px; }
+  .pending, .emptyText { color: var(--muted); padding: 13px 2px; }
+  .pending { display: flex; align-items: center; gap: 8px; }
+  .pending svg { color: var(--gold); }
+  .trackList { display: grid; list-style: none; margin: 17px 0 0; padding: 0; gap: 7px; }
+  .trackList li { padding: 8px 9px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; }
+  .trackList li.current { border-color: #977155; }
+  .trackRow, .trackActions { display: flex; align-items: center; gap: 8px; }
+  .trackText { min-width: 0; flex: 1; }
+  .trackText strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .trackText small { display: block; color: var(--muted); font-size: 11px; }
+  .trackPlay, .trackLyric { color: var(--gold); }
+  .trackLyric { width: 34px; display: grid; place-items: center; flex: none; }
+  .lyricText { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; margin: 7px 0 0; padding: 10px; background: var(--stage); border-radius: 7px; color: var(--muted); font: inherit; }
+  .spinner { animation: rotate .8s linear infinite; }
+}
+@keyframes rotate { to { transform: rotate(360deg); } }
+@media (max-width: 760px) { .musicStudio .studioGrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) {
+  .musicStudio .studioHeader { padding: 0 10px; gap: 7px; }
+  .musicStudio .trackActions { gap: 4px; }
+  .musicStudio .trackActions .iconButton { width: 29px; }
+}
+@media (prefers-reduced-motion: reduce) { .musicStudio .spinner { animation: none; } }
 </style>

@@ -239,6 +239,20 @@ export async function loadSettings() {
   void refreshAICCIProvider();
 }
 
+export function reloadCustomProviders() {
+  const reloading = saveQueue.then(async () => {
+    const providers = await http<{ customProviders?: CustomProvider[] }>({
+      method: "GET", url: "/api/settings/get", headers: { "Cache-Control": "no-cache" },
+    });
+    applyingSettings = true;
+    try { settings.value = { ...settings.value, customProviders: providers.customProviders ?? [] }; }
+    finally { applyingSettings = false; }
+    invalidateNodeModels("language");
+  });
+  saveQueue = reloading.then(() => {}, () => {});
+  return reloading;
+}
+
 export function saveSettings(update?: (current: Record<string, unknown>) => Record<string, unknown> | undefined, signal?: AbortSignal) {
   // ACT: 队列内读取最新配置再计算变更，确认成功后发布；仅协调当前页面的保存。
   const saving = saveQueue.then(async () => {

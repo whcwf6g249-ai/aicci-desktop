@@ -3,7 +3,7 @@
     <template #reference>
       <el-button class="settingsButton" text size="small" :disabled="disabled" :aria-expanded="settingsVisible" aria-label="音频生成设置">
         <icon-adjustments-horizontal :size="15" aria-hidden="true" />
-        <span>{{ languageLabel }} · {{ sampleRate / 1000 }}k · {{ format }}</span>
+        <span>{{ summary || "音频设置" }}</span>
         <component :is="settingsVisible ? IconChevronDown : IconChevronUp" :size="14" aria-hidden="true" />
       </el-button>
     </template>
@@ -12,21 +12,22 @@
         <icon-adjustments-horizontal :size="17" aria-hidden="true" />
         <span>音频参数</span>
       </div>
-      <div class="settingsFields">
-        <div class="settingField">
+      <div v-if="summary" class="settingsFields">
+        <div v-if="options.languages.length" class="settingField">
           <span class="fieldLabel">语种</span>
-          <el-segmented v-model="language" :options="languageOptions" :disabled="disabled" block aria-label="音频语种" />
+          <el-segmented v-model="language" :options="options.languages" :disabled="disabled" block aria-label="音频语种" />
         </div>
-        <div class="settingField">
+        <div v-if="sampleRates.length" class="settingField">
           <span class="fieldLabel">采样率</span>
           <el-segmented v-model="sampleRate" :options="sampleRates" :disabled="disabled" block aria-label="音频采样率" />
         </div>
-        <div class="settingField">
+        <div v-if="formats.length" class="settingField">
           <span class="fieldLabel">输出格式</span>
           <el-segmented v-model="format" :options="formats" :disabled="disabled" block aria-label="音频输出格式" />
         </div>
       </div>
-      <div class="settingsSummary">{{ languageLabel }} · {{ sampleRate / 1000 }} kHz · {{ formatLabels[format] ?? format }}</div>
+      <p v-if="model?.catalogManaged && !model.catalogDetails" class="referenceLimits">上游详细能力暂不可用</p>
+      <p v-if="formatMediaReferenceLimits(model?.referenceLimits)" class="referenceLimits">{{ formatMediaReferenceLimits(model?.referenceLimits) }}</p>
       <modelForm v-model="other" :rules="model?.rules" :disabled="disabled" />
     </div>
   </el-popover>
@@ -38,18 +39,24 @@ import { ElButton, ElPopover, ElSegmented } from "element-plus";
 import { IconAdjustmentsHorizontal, IconChevronDown, IconChevronUp } from "@tabler/icons-vue";
 import type { NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import modelForm from "@toonflow/node-shared/modelForm";
-import { languageOptions, sampleRateOptions, formatOptions } from "../audioSettings";
+import { formatMediaReferenceLimits } from "@toonflow/node-shared/mediaTypes";
+import { getAudioModelOptions } from "../audioSettings";
 
-defineProps<{ model?: NodeMediaModel; disabled?: boolean }>();
+const props = defineProps<{ model?: NodeMediaModel; disabled?: boolean }>();
 const settingsVisible = ref(false);
 const language = defineModel<string>("language", { required: true });
-const sampleRate = defineModel<number>("sampleRate", { required: true });
+const sampleRate = defineModel<number | undefined>("sampleRate", { required: true });
 const format = defineModel<string>("format", { required: true });
 const other = defineModel<Record<string, unknown>>("other", { required: true });
 const formatLabels: Record<string, string> = { wav: "WAV", mp3: "MP3", pcm: "PCM", ogg_opus: "Ogg Opus" };
-const sampleRates = sampleRateOptions.map(value => ({ label: `${value / 1000}k`, value }));
-const formats = formatOptions.map(value => ({ label: value === "ogg_opus" ? "Opus" : formatLabels[value], value }));
-const languageLabel = computed(() => languageOptions.find(item => item.value === language.value)?.label ?? language.value);
+const options = computed(() => getAudioModelOptions(props.model));
+const sampleRates = computed(() => options.value.sampleRates.map(value => ({ label: `${value / 1000} kHz`, value })));
+const formats = computed(() => options.value.formats.map(value => ({ label: value === "ogg_opus" ? "Opus" : formatLabels[value] ?? value, value })));
+const summary = computed(() => [
+  options.value.languages.find(item => item.value === language.value)?.label,
+  sampleRates.value.find(item => item.value === sampleRate.value)?.label,
+  formats.value.find(item => item.value === format.value)?.label,
+].filter(Boolean).join(" · "));
 </script>
 
 <style scoped lang="scss">
@@ -59,6 +66,7 @@ const languageLabel = computed(() => languageOptions.find(item => item.value ===
 }
 
 .generationSettings {
+  .referenceLimits { margin: 8px 0 12px; font-size: 12px; color: var(--el-text-color-secondary); }
   text-align: left;
 
   .settingsHeader {

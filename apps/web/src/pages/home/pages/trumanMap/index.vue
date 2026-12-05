@@ -23,7 +23,7 @@
     <sceneComposer ref="composer" v-model="prompt" v-model:directory="sceneDirectory" v-model:selectedModel="selectedModel" v-model:reasoningEffort="reasoningEffort"
       v-model:aspectRatio="aspectRatio" v-model:duration="duration" :busy="busy" :canGenerate="canGenerate" :generating="generating" :attachments="imagePreviews"
       @paste="pasteImages" @remove="images.splice($event, 1)" @generate="generate" />
-    <p v-if="!sceneDirectory" class="folderHint" role="status">请先选择一个空文件夹，白模场景和导出的素材会保存在这里。</p>
+    <p v-if="!sceneDirectory" class="folderHint" role="status">请选择一个空文件夹（可当场新建），白模场景和导出的素材会保存在这里。</p>
 
     <div class="suggestions" role="group" aria-label="示例描述">
       <button v-for="option in suggestionOptions" :key="option.label" class="suggestion" type="button" @click="prompt = translate(option.label)">

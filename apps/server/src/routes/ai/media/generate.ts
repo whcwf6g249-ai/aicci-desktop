@@ -7,7 +7,9 @@ import u from "@/utils";
 import { translateMessage, validationOptions } from "@/lib/i18n";
 
 export default Router().post("/", validateFields({
-  directory: z.string().min(1).max(4096), mediaType: z.enum(["image", "video", "audio"]), taskId: z.uuid().optional(),
+  // ACT: 画布节点始终传项目绝对路径；独立页面（如音乐生成）不传目录，落到当前账号的默认工作区，
+  // 避免把「输出子目录」误填成 directory 后触发「工作目录必须是绝对路径」。
+  directory: z.string().min(1).max(4096).optional(), mediaType: z.enum(["image", "video", "audio"]), taskId: z.uuid().optional(),
   nodeId: z.string().min(1).max(256).optional(), canvasPath: z.string().min(1).max(4096).optional(),
 }), async (req, res) => {
   const { directory, mediaType, taskId, nodeId, canvasPath, ...request } = req.body;
@@ -16,7 +18,10 @@ export default Router().post("/", validateFields({
     res.status(400).json(error("参数错误", parsed.error.issues.map(issue => ({ ...issue, message: translateMessage(issue.message) })), 400));
     return;
   }
-  const cwd = await u.workspace.resolveWorkspace(req, directory);
+  // ACT: 缺省目录时使用账号级默认工作区；媒体默认写到其 assets/generated 下。
+  const cwd = typeof directory === "string" && directory.trim()
+    ? await u.workspace.resolveWorkspace(req, directory)
+    : await u.workspace.getWorkspaceRoot(req);
   const owner = u.multiTenant.requestIdentity(req);
   if (taskId) {
     if (req.aborted || res.destroyed) return;

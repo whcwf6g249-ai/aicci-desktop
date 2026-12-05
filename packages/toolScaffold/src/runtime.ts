@@ -92,6 +92,12 @@ export interface MediaModel {
   label: string;
   type: "image" | "video" | "audio";
   mode?: unknown;
+  operation?: "upscale";
+  upscaleOptions?: { acceptsResolution: boolean; minInputDuration?: number; maxInputDuration?: number };
+  catalogManaged?: boolean;
+  catalogDetails?: boolean;
+  referenceLimits?: MediaReferenceLimits;
+  audioOptions?: MediaAudioOptions;
   imageSizes?: string[];
   imageRatios?: string[];
   durationResolutionMap?: { duration: number[]; resolution: string[]; ratio?: string[] }[];
@@ -141,6 +147,7 @@ export interface GeneratedMedia {
   path: string;
   mimeType: string;
   mediaType: "image" | "video" | "audio";
+  music?: MusicTrackInfo;
 }
 
 export interface MediaContext {

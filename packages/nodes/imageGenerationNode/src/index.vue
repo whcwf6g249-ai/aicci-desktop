@@ -124,19 +124,20 @@ import mediaNodePreview from "@toonflow/node-shared/mediaNodePreview";
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { ElButton, ElCard, ElOption, ElOptionGroup, ElImageViewer } from "element-plus";
 import { IconCheck, IconPhotoAi, IconSparkles, IconArrowUp, IconPlayerStop, IconTransfer, IconLayoutGrid, IconBrush, IconPencil, IconSun, IconCameraRotate, IconPanoramaHorizontal, IconChevronDown } from "@tabler/icons-vue";
-import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelMemory, useNodeModelSelection, z, type NodeMediaModel, type NodeImageRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
+import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelMemory, useNodeMediaModelSelection, z, type NodeMediaModel, type NodeImageRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
 import { groupNodeModels } from "@toonflow/node-shared/groupNodeModels";
 import { getMediaMimeType } from "@toonflow/node-shared/mediaTypes";
 import mediaToolMenu from "@toonflow/node-shared/mediaToolMenu";
 import mediaToolDialog from "@toonflow/node-shared/mediaToolDialog";
 import type { MediaToolSelection } from "@toonflow/node-shared/mediaTools";
 import { imageTools, runImageTool } from "@toonflow/node-image/imageTools";
+import { getMediaReferenceError } from "@toonflow/node-shared/mediaTypes";
 import modelLabel from "@toonflow/node-shared/modelLabel";
 import modelSelect from "@toonflow/node-shared/modelSelect";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
 import { useNodeGeneration } from "@toonflow/node-shared/useNodeGeneration";
 import { useNodeReferences } from "@toonflow/node-shared/useNodeReferences";
-import { getModelFormValues, useImageModelForm } from "@toonflow/node-shared/useModelForm";
+import { getImageModelOptions, getModelFormValues, useImageModelForm } from "@toonflow/node-shared/useModelForm";
 import promptInput from "@toonflow/node-shared/promptInput";
 import referenceItem from "@toonflow/node-shared/referenceItem";
 import mediaHistory from "@toonflow/node-shared/mediaHistory";
@@ -199,7 +200,7 @@ const resolution = ref("");
 let generationController: AbortController | undefined;
 let generation: Promise<void> | undefined;
 let modelsRequest: Promise<void> | undefined;
-const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
+const { selectedModel, hydrateModel } = useNodeMediaModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
 const modelMemory = useNodeModelMemory("image");
 const { sizeOptions, ratioOptions } = useImageModelForm(data, selectedModel);
 const modelGroups = computed(() => groupNodeModels(models.value));
@@ -219,8 +220,8 @@ const generationInput = computed<Omit<NodeImageRequest, "directory"> | undefined
   const input = {
     ...getNodeModelIdentity(choice),
     prompt: generationPrompt.value,
-    size: data.value.size,
-    ratio: data.value.ratio,
+    size: sizeOptions.value.includes(data.value.size) ? data.value.size : undefined,
+    ratio: ratioOptions.value.includes(data.value.ratio) ? data.value.ratio : undefined,
     other: Object.keys(data.value.other).length ? { ...data.value.other } : undefined,
     outputDirectory: `assets/${id}`,
     images: references.flatMap(item => item.dataType === "IMAGE" && item.value ? [{ path: item.value.url, mimeType: item.value.mimeType }] : []),
@@ -367,6 +368,9 @@ async function startGeneration() {
   const references = refList.value.filter(item => !data.value.inpaint || item.dataType !== "IMAGE" || item.value?.url !== data.value.inpaint.source);
   if (references.some(item => item.value === undefined)) throw new Error("引用节点暂无内容，请先补充引用内容");
   if (!input) throw new Error("请先选择图片模型");
+  const inpaintCount = data.value.inpaint ? 2 + (data.value.inpaint.images?.length ?? 0) : 0;
+  const referenceIssue = getMediaReferenceError(selectedModel.value?.referenceLimits, { image: (input.images?.length ?? 0) + inpaintCount, video: 0, audio: 0 });
+  if (referenceIssue) throw new Error(referenceIssue);
   const controller = new AbortController();
   const inpaintData: ImageInpaint | undefined = data.value.inpaint && JSON.parse(JSON.stringify(data.value.inpaint));
   generationController = controller;
@@ -464,6 +468,7 @@ nodeTools.register({
   async execute(_args, { signal }) {
     signal?.throwIfAborted();
     await loadModels();
+    if (selectedModel.value) await hydrateModel(selectedModel.value);
     signal?.throwIfAborted();
     return getConfig();
   },
@@ -485,14 +490,15 @@ nodeTools.register({
     await loadModels();
     signal?.throwIfAborted();
     if (generating.value || deleting.value) throw new Error("节点正在生成或删除，请稍后修改配置");
-    const choice = args.modelId === undefined ? selectedModel.value
+    const candidate = args.modelId === undefined ? selectedModel.value
       : findNodeModel(models.value, { providerId: args.providerId ?? "", modelId: args.modelId });
+    const choice = candidate && await hydrateModel(candidate);
+    signal?.throwIfAborted();
     if (!choice) throw new Error("请选择 getConfig 返回的有效图片模型");
-    const sizes = choice.imageSizes?.length ? choice.imageSizes : ["2K"];
-    const ratios = choice.imageRatios?.length ? choice.imageRatios : ["16:9"];
+    const { sizes, ratios } = getImageModelOptions(choice);
     if (args.size !== undefined && !sizes.includes(args.size)) throw new Error(`当前模型不支持分辨率 ${args.size}，可选：${sizes.join("、")}`);
     if (args.ratio !== undefined && !ratios.includes(args.ratio)) throw new Error(`当前模型不支持比例 ${args.ratio}，可选：${ratios.join("、")}`);
-    const other = getModelFormValues(choice, choice === selectedModel.value ? data.value.other : {}, args.other);
+    const other = getModelFormValues(choice, selectedModel.value && getNodeModelKey(choice) === getNodeModelKey(selectedModel.value) ? data.value.other : {}, args.other);
     data.value.model = getNodeModelKey(choice);
     if (args.size !== undefined) data.value.size = args.size;
     if (args.ratio !== undefined) data.value.ratio = args.ratio;

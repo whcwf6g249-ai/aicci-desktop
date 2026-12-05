@@ -3,17 +3,17 @@
     <template #reference>
       <el-button class="settingsButton" text size="small" :disabled="disabled" :aria-expanded="settingsVisible" aria-label="图片生成设置">
         <span class="ratioShape" :style="ratioStyle(ratio)" aria-hidden="true" />
-        <span>{{ ratio }} · {{ size }} · 1张</span>
+        <span>{{ [ratio, size].filter(Boolean).join(" · ") || "图片设置" }}</span>
         <component :is="settingsVisible ? IconChevronDown : IconChevronUp" :size="14" aria-hidden="true" />
       </el-button>
     </template>
     <div class="generationSettings nodrag nopan nowheel" @pointerdown.stop @mousedown.stop @dblclick.stop @keydown.stop @wheel.stop>
-      <div class="sectionLabel">分辨率</div>
-      <el-radio-group v-model="size" class="sizeOptions" :disabled="disabled" aria-label="图片分辨率">
+      <div v-if="sizes.length" class="sectionLabel">尺寸 / 分辨率</div>
+      <el-radio-group v-if="sizes.length" v-model="size" class="sizeOptions" :disabled="disabled" aria-label="图片分辨率">
         <el-radio-button v-for="item in sizes" :key="item" :value="item">{{ item }}</el-radio-button>
       </el-radio-group>
-      <div class="sectionLabel">比例</div>
-      <div class="ratioOptions" role="group" aria-label="图片比例">
+      <div v-if="ratios.length" class="sectionLabel">比例</div>
+      <div v-if="ratios.length" class="ratioOptions" role="group" aria-label="图片比例">
         <el-button
           v-for="item in ratios"
           :key="item"
@@ -28,6 +28,8 @@
           </span>
         </el-button>
       </div>
+      <p v-if="model?.catalogManaged && !model.catalogDetails" class="referenceLimits">上游详细能力暂不可用</p>
+      <p v-if="formatMediaReferenceLimits(model?.referenceLimits)" class="referenceLimits">{{ formatMediaReferenceLimits(model?.referenceLimits) }}</p>
       <modelForm v-model="other" :rules="model?.rules" :disabled="disabled" />
     </div>
   </el-popover>
@@ -39,6 +41,7 @@ import { ElButton, ElPopover, ElRadioGroup, ElRadioButton } from "element-plus";
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-vue";
 import type { NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import modelForm from "./modelForm.vue";
+import { formatMediaReferenceLimits } from "@toonflow/providers";
 
 defineProps<{ sizes: string[]; ratios: string[]; model?: NodeMediaModel; disabled?: boolean }>();
 const settingsVisible = ref(false);
@@ -48,6 +51,7 @@ const other = defineModel<Record<string, unknown>>("other", { required: true });
 
 function ratioStyle(value: string) {
   const [width = 1, height = 1] = value.split(":").map(Number);
+  if (!Number.isFinite(width / height) || width <= 0 || height <= 0) return { display: "none" };
   return { width: `${16 * Math.min(width / height, 1)}px`, height: `${16 * Math.min(height / width, 1)}px` };
 }
 </script>
@@ -67,6 +71,7 @@ function ratioStyle(value: string) {
 }
 
 .generationSettings {
+  .referenceLimits { margin: 8px 0 12px; font-size: 12px; color: var(--el-text-color-secondary); }
   text-align: left;
   .sectionLabel {
     margin-bottom: 8px;

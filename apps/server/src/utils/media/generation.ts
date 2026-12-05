@@ -2,17 +2,19 @@ import { t, translateMessage } from "@/lib/i18n";
 import { mkdir, readFile, realpath, stat, unlink } from "@toonflow/file";
 import { join, relative } from "node:path";
 import { createHash } from "node:crypto";
-import { aspectRatioPattern, getQuoteTotal, type Provider, type ProviderTaskData } from "@toonflow/providers";
+import { aicciVideoUpscaleModel, getMediaReferenceError, getQuoteTotal, getVideoRatios, getVideoResolutions, mediaAspectRatioPattern, type Provider, type ProviderTaskData } from "@toonflow/providers";
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
-import { applyAicciMediaConfig, isAicciProvider } from "@/utils/credential";
-import { getAicciMediaModels } from "@/utils/ai/aicciCatalog";
+import { applyAicciMediaConfig, getAicciBaseUrl, isAicciProvider } from "@/utils/credential";
+import { ensureAicciCatalog, findAicciMediaModel, getAicciMediaContract, getAicciMediaModels } from "@/utils/ai/aicciCatalog";
+import { projectAicciModel } from "@/utils/media/aicciModel";
 import { getAccountProvider } from "@/utils/ai/provider";
 import { getMediaProvider, listMediaProviders, loadMediaProviderSource } from "@/utils/media/provider";
 import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/utils/workspace/files";
 import { beginGeneration, getProviderPrice } from "@/utils/media/billing";
 import { detectMimeType, readPriceReference } from "@/utils/media/priceReference";
 import { modelGateway } from "@/utils/multiTenant/gateway";
+import { musicTrackSchema } from "@/utils/media/schemas";
 
 const maxMediaSize = 100 * 1024 * 1024;
 
@@ -43,6 +45,7 @@ const mediaExtensions: Record<string, string> = {
   "image/avif": "avif", "image/bmp": "bmp", "image/tiff": "tiff",
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "video/ogg": "ogv",
   "audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg", "audio/webm": "webm",
+  "text/plain": "txt",
   "audio/flac": "flac", "audio/aac": "aac", "audio/mp4": "m4a", "audio/opus": "opus", "audio/pcm": "pcm",
 };
 
@@ -50,22 +53,42 @@ function invalid(message: string): never {
   throw Object.assign(new Error(message), { status: 400 });
 }
 
-// ACT: AICCI 统一密钥模式下，把网站目录里的新媒体模型增量并入内置供应商。
-// 只增补本地尚不存在的模型，已有模型及其能力配置保持本地优先；能力字段取自目录 capabilities，
-// 生成时再由媒体适配器的 loadCatalog 按模型精确校正。
-function effectiveAicciModels<T>(provider: { id: string; models: T[] }): T[] {
-  const own = Array.isArray(provider.models) ? provider.models : [];
-  if (!isAicciProvider(provider.id)) return own;
+type ProviderModelEntry = Awaited<ReturnType<typeof getMediaProvider>>["models"][number];
+type CatalogModelEntry = NonNullable<ReturnType<typeof projectAicciModel>>;
+type EffectiveModel = ProviderModelEntry | CatalogModelEntry;
+
+function effectiveModels(provider: { id: string; models: ProviderModelEntry[] }): EffectiveModel[] {
+  if (!isAicciProvider(provider.id)) return provider.models;
   const catalog = getAicciMediaModels();
-  if (!catalog.length) return own;
-  const existing = new Set<string>();
-  for (const model of own) {
-    if (model && typeof model === "object" && typeof (model as unknown as { id?: unknown }).id === "string") {
-      existing.add((model as unknown as { id: string }).id);
+  if (!catalog) return provider.models;
+  // ACT: 有上游快照后按当前密钥的可用模型列出；列表和请求使用同一原始模型 ID。
+  return catalog.flatMap(model => projectAicciModel(model) ?? []);
+}
+
+function validateCatalogSelection(model: CatalogModelEntry, request: MediaGenerationRequest) {
+  const references = getMediaReferenceError(model.referenceLimits, {
+    image: (request.images?.length ?? 0) + Number(!!request.firstFrame) + Number(!!request.lastFrame),
+    video: request.videos?.length ?? 0, audio: request.audios?.length ?? 0,
+  });
+  if (references) invalid(references);
+  const check = <T extends string | number>(value: T | undefined, options: T[] | undefined, label: string) => {
+    if (value !== undefined && options?.length && !options.includes(value)) {
+      invalid(`当前模型此组合不支持${label} ${value}，可选：${options.join("、")}`);
     }
+  };
+  if (model.type === "image") {
+    check(request.size, model.imageSizes, "尺寸");
+    check(request.ratio, model.imageRatios, "比例");
+  } else if (model.type === "video") {
+    const map = model.durationResolutionMap;
+    if (model.operation !== "upscale") check(request.duration, map?.flatMap(row => row.duration), "时长");
+    check(request.resolution, getVideoResolutions(map, model.operation === "upscale" ? undefined : request.duration), "分辨率");
+    check(request.ratio, getVideoRatios(map, request.duration, request.resolution, false), "比例");
+  } else {
+    check(request.language, model.audioOptions?.languages, "语种");
+    check(request.sampleRate, model.audioOptions?.sampleRates, "采样率");
+    check(request.format, model.audioOptions?.formats, "输出格式");
   }
-  const additions = catalog.filter(model => !existing.has(model.id));
-  return additions.length ? [...own, ...additions as unknown as T[]] : own;
 }
 
 function requireGenerationMode(task?: MediaGenerationTask) {
@@ -84,25 +107,36 @@ function imageOptions(value: unknown, pattern: RegExp) {
   return Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === "string" && item.length <= 64 && item === item.trim() && pattern.test(item)))] : undefined;
 }
 
-export async function listMediaModels(): Promise<MediaModel[]> {
+export async function listMediaModels(selection?: { providerId: string; modelId: string }): Promise<MediaModel[]> {
   if (modelGateway.enabled()) return modelGateway.catalog(["image", "video", "audio"]);
-  const installedProviders = await listMediaProviders();
-  installedProviders.sort((left, right) => Number(right.id === "toonflow") - Number(left.id === "toonflow"));
-  // ACT: 模型能力以已安装源码为准，读取目录不请求在线预设；旧源码需更新后才能获得新增能力。
-  return installedProviders.filter(provider => provider.id !== "toonflow" || !!getAccountProvider()).flatMap(provider => effectiveAicciModels(provider).flatMap(model => {
-    if (model.type !== "image" && model.type !== "video" && model.type !== "audio") return [];
-    return [{
-      providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: brandModelLabel(model.label), type: model.type,
-      supportsPrice: "supportsPrice" in provider && provider.supportsPrice === true,
-      rules: model.rules,
-      mode: model.mode, durationResolutionMap: model.durationResolutionMap, audio: model.audio,
-      ...(model.type === "audio" ? { voices: model.voices } : {}),
-      ...(model.type === "image" ? {
-        imageSizes: imageOptions(model.imageSizes, /^[^\u0000-\u001f\u007f]+$/),
-        imageRatios: imageOptions(model.imageRatios, aspectRatioPattern),
-      } : {}),
-    } as MediaModel];
-  }));
+  await ensureAicciCatalog();
+  const providers = await listMediaProviders();
+  providers.sort((left, right) => Number(right.id === "toonflow") - Number(left.id === "toonflow"));
+  const result: MediaModel[] = [];
+  for (const provider of providers) {
+    if (selection && provider.id !== selection.providerId || provider.id === "toonflow" && !getAccountProvider()) continue;
+    for (const item of effectiveModels(provider)) {
+      if (selection && item.id !== selection.modelId) continue;
+      const contract = selection && isAicciProvider(provider.id) ? await getAicciMediaContract(item.id) : undefined;
+      const model = (contract && projectAicciModel({ ...contract, category: contract.category ?? item.type }) || item) as ProviderModelEntry & Partial<CatalogModelEntry>;
+      if (model.type !== "image" && model.type !== "video" && model.type !== "audio") continue;
+      result.push({
+        providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: brandModelLabel(model.label), type: model.type,
+        supportsPrice: isAicciProvider(provider.id) ? model.id === aicciVideoUpscaleModel
+          : "supportsPrice" in provider && provider.supportsPrice === true,
+        rules: model.rules, operation: model.operation ?? (isAicciProvider(provider.id) && model.id === aicciVideoUpscaleModel ? "upscale" : undefined),
+        catalogManaged: model.catalogManaged ?? (isAicciProvider(provider.id) && model.id === aicciVideoUpscaleModel), catalogDetails: model.catalogDetails, upscaleOptions: model.upscaleOptions,
+        mode: model.mode, durationResolutionMap: model.durationResolutionMap, audio: model.audio,
+        referenceLimits: model.referenceLimits, audioOptions: model.audioOptions,
+        ...(model.type === "audio" ? { voices: model.voices } : {}),
+        ...(model.type === "image" ? {
+          imageSizes: imageOptions(model.imageSizes, /^[^\u0000-\u001f\u007f]+$/),
+          imageRatios: imageOptions(model.imageRatios, mediaAspectRatioPattern),
+        } : {}),
+      } as MediaModel);
+    }
+  }
+  return result;
 }
 
 export async function readReference(cwd: string, reference: MediaReference, mediaType: string, signal?: AbortSignal): Promise<Extract<MediaInput, { type: "base64" }>> {
@@ -147,7 +181,7 @@ async function downloadAsset(url: string, signal?: AbortSignal) {
   return { bytes: Buffer.concat(chunks, size), mimeType: response.headers.get("content-type") ?? "" };
 }
 
-async function assetBytes(asset: MediaAsset, mediaType: "image" | "video" | "audio", signal?: AbortSignal) {
+async function assetBytes(asset: MediaAsset, mediaType: "image" | "video" | "audio", lyricsOnly: boolean, signal?: AbortSignal) {
   if (!asset || asset.mediaType !== mediaType) invalid("供应商返回的媒体类型不正确");
   let bytes: Uint8Array;
   let mimeType = asset.mimeType ?? "";
@@ -166,6 +200,9 @@ async function assetBytes(asset: MediaAsset, mediaType: "image" | "video" | "aud
     bytes = asset.data;
   } else { return invalid("供应商返回了无效的媒体结果"); }
   if (!bytes.byteLength || bytes.byteLength > maxMediaSize) invalid("生成文件为空或超过 100 MB");
+  if (lyricsOnly && asset.type === "binary" && mimeType === "text/plain" && musicTrackSchema.safeParse(asset.music).data?.lyrics) {
+    return { bytes, mimeType };
+  }
   mimeType = detectMimeType(bytes, mimeType);
   if (!mimeType.startsWith(`${mediaType}/`) || !mediaExtensions[mimeType]) invalid("生成结果不是支持的图片、视频或音频格式");
   return { bytes, mimeType };
@@ -178,14 +215,15 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
   }
   return assets.every(asset => asset.type === "url") ? assets.map(asset => {
     const value = asset as Extract<MediaAsset, { type: "url" }>;
-    return { type: "url" as const, mediaType, url: value.url, ...(typeof value.mimeType === "string" ? { mimeType: value.mimeType } : {}) };
+    const music = mediaType === "audio" ? musicTrackSchema.safeParse(value.music).data : undefined;
+    return { type: "url" as const, mediaType, url: value.url, ...(typeof value.mimeType === "string" ? { mimeType: value.mimeType } : {}), ...(music ? { music } : {}) };
   }) : undefined;
 }
 
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
   read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
   // ACT: 仅向已适配引用映射的内置供应商传递，其他第三方适配器仍接收原有公共参数。
-  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId) ? request.referenceOrder : undefined;
+  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare", "aicci"].includes(request.providerId) ? request.referenceOrder : undefined;
   if (referenceOrder) {
     const media = { image: request.images, video: request.videos, audio: request.audios };
     for (const [index, reference] of referenceOrder.entries()) {
@@ -229,14 +267,47 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     const provider = await loadMediaProviderSource(upstream.source, upstream.config, signal, undefined, directory, saveTaskData, upstream.cloud);
     return { provider, request: { ...request, providerId: provider.id, modelId: upstream.upstreamModelId } };
   }
+  const aicci = isAicciProvider(request.providerId);
+  if (aicci && !resume) await ensureAicciCatalog();
   const info = await getMediaProvider(request.providerId);
-  // ACT: 校验必须基于「内置模型 + 网站目录增补模型」的合并结果。目录新增的模型只在列表侧合并时，
-  // 会出现「能选中、一提交就报不存在」的死角，上游扩充模型后必然复现。
-  const allowedModels = effectiveAicciModels(info) as unknown as { id: string; type: string }[];
-  if (!resume && !allowedModels.some(model => model.id === request.modelId && model.type === mediaType)) invalid("所选媒体模型不存在或类型不匹配，请重新选择");
+  const entry = aicci ? findAicciMediaModel(request.modelId) : undefined;
+  const allowed = entry === undefined ? info.models.find(model => model.id === request.modelId && model.type === mediaType)
+    : entry ? projectAicciModel(entry) : undefined;
+  if (!resume && (!allowed || allowed.type !== mediaType)) invalid("所选媒体模型不存在或当前密钥没有使用权限，请同步目录后重选");
+  const contract = aicci ? await getAicciMediaContract(request.modelId) : undefined;
+  const upscaling = aicci && request.modelId === aicciVideoUpscaleModel;
+  if (!resume && upscaling) {
+    if (mediaType !== "video" || request.videos?.length !== 1 || request.images?.length || request.audios?.length || request.firstFrame || request.lastFrame) {
+      invalid("超分节点需要一个源视频");
+    }
+    if (!Array.isArray(contract?.request?.fields)) invalid("尚未读取到超分模型的接入参数，请先同步上游模型目录");
+    const caps = contract.capabilities;
+    const durationField = contract.request.fields.find(field => field && ["duration", "seconds", "duration_seconds"].includes(field.name));
+    const useSourceDuration = durationField && durationField.const === undefined && durationField.default === undefined;
+    if (directory && (useSourceDuration || caps?.min_input_duration || caps?.max_input_duration)) {
+      const source = await readPriceReference(directory, request.videos[0]!, "video", signal);
+      if (source.duration === undefined && useSourceDuration && durationField.required) invalid("未能读取源视频的时长，无法提交超分");
+      if (source.duration !== undefined && ((caps?.min_input_duration && source.duration < caps.min_input_duration)
+        || (caps?.max_input_duration && source.duration > caps.max_input_duration))) invalid("源视频时长超出当前超分模型允许的范围");
+      if (useSourceDuration && source.duration !== undefined) request = { ...request, duration: source.duration };
+    }
+  }
+  const projected = contract ? projectAicciModel({ ...contract, category: contract.category ?? mediaType }) : undefined;
+  const capabilities = projected ?? (allowed && "catalogManaged" in allowed ? allowed as CatalogModelEntry : undefined);
+  if (!resume && capabilities) validateCatalogSelection(capabilities, request);
+  if (!resume && !capabilities && allowed && "referenceLimits" in allowed) {
+    const message = getMediaReferenceError(allowed.referenceLimits as MediaModel["referenceLimits"], {
+      image: (request.images?.length ?? 0) + Number(!!request.firstFrame) + Number(!!request.lastFrame),
+      video: request.videos?.length ?? 0, audio: request.audios?.length ?? 0,
+    });
+    if (message) invalid(message);
+  }
   const configurations = record(conf.get("settings", {}).mediaProviderConfigs);
-  const provider = await loadMediaProviderSource(info.source, applyAicciMediaConfig(info.id, record(configurations[info.id])), signal, undefined, directory, saveTaskData);
-  return { provider, request };
+  const config = applyAicciMediaConfig(info.id, record(configurations[info.id]));
+  const provider = await loadMediaProviderSource(info.source, aicci ? { ...config, gatewayUrl: getAicciBaseUrl(), catalogContract: contract ?? entry ?? null } : config,
+    signal, undefined, directory, saveTaskData);
+
+  return { provider, request, contract };
 }
 
 async function preparePriceRequest(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest, signal?: AbortSignal) {
@@ -260,8 +331,8 @@ export async function getMediaPrice(directory: string | undefined, mediaType: "i
     const quote = await modelGateway.quoteRequest(mediaType, request.providerId, request.modelId, request);
     return { ...quote, price: `${quote.amount} ${quote.currency}`, tips: translateMessage("平台售价，按实际用量结算"), totalAmount: getQuoteTotal(quote.amount) };
   }
-  const { provider } = await configuredProvider(request, mediaType, signal, directory);
-  if (!provider.getPrice) return null;
+  const { provider, contract } = await configuredProvider(request, mediaType, signal, directory);
+  if (!provider.getPrice || isAicciProvider(request.providerId) && (!contract?.pricing && !contract?.endpoints?.price && !contract?.endpoints?.quote)) return null;
   const prepared = await preparePriceRequest(directory, mediaType, request, signal);
   signal?.throwIfAborted();
   // 参考视频提交前会被截取时，按截取后的时长估价，不超过文件实际时长。
@@ -307,6 +378,7 @@ async function executeMedia(
   await resolveWorkspacePath(directory, outputDirectory, true);
   const checkpoint = task?.checkpoint;
   const saved = new Map<number, GeneratedMedia>();
+  const lyricsOnly = mediaType === "audio" && isAicciProvider(request.providerId) && request.modelId.toLowerCase().startsWith("suno") && request.other?.action === "LYRICS";
   for (const file of checkpoint?.files ?? []) {
     const expected = join(outputDirectory, `${mediaType}${task!.taskId.replaceAll("-", "")}${file.index}.${mediaExtensions[file.mimeType]}`).replace(/\\/g, "/");
     if (file.path !== expected || file.mediaType !== mediaType) invalid("任务结果文件记录与原生成请求不匹配");
@@ -316,7 +388,7 @@ async function executeMedia(
       if (!info.isFile() || info.size > maxMediaSize) invalid("任务结果文件已被修改，不能覆盖");
       const bytes = await readFile(path, { signal });
       if (createHash("sha256").update(bytes).digest("hex") !== file.hash) invalid("任务结果文件已被修改，不能覆盖");
-      saved.set(file.index, { path: file.path, mimeType: file.mimeType, mediaType });
+      saved.set(file.index, { path: file.path, mimeType: file.mimeType, mediaType, ...(file.music ? { music: file.music } : {}) });
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   }
   if (checkpoint?.assetCount && saved.size === checkpoint.assetCount && [...saved.keys()].every(index => index >= 0 && index < checkpoint.assetCount!)) {
@@ -365,7 +437,7 @@ async function executeMedia(
       const existing = saved.get(index);
       if (existing) { result.push(existing); continue; }
       let content: Awaited<ReturnType<typeof assetBytes>>;
-      try { content = await assetBytes(assets[index]!, mediaType, signal); }
+      try { content = await assetBytes(assets[index]!, mediaType, lyricsOnly, signal); }
       catch (cause) {
         if (refreshed || !checkpoint?.providerData || (cause as { code?: string } | null)?.code !== "MEDIA_ASSET_URL_EXPIRED") throw cause;
         // 下载地址过期时只重新查询原任务一次，不重提生成，也不无限重试同一失效地址。
@@ -373,7 +445,7 @@ async function executeMedia(
         refreshed = true;
         if (!Array.isArray(assets) || assets.length !== checkpoint.assetCount) invalid("恢复任务的结果数量发生变化");
         await task!.save({ assets: resumableAssets(assets, mediaType) });
-        content = await assetBytes(assets[index]!, mediaType, signal);
+        content = await assetBytes(assets[index]!, mediaType, lyricsOnly, signal);
       }
       const { bytes, mimeType } = content;
       signal?.throwIfAborted();
@@ -384,7 +456,8 @@ async function executeMedia(
       const release = lockWorkspaceFiles([path]);
       try {
         await mkdir(output.path, { recursive: true });
-        const outputFile = { path: relative(directory, path).replace(/\\/g, "/"), mimeType, mediaType };
+        const music = mediaType === "audio" ? musicTrackSchema.safeParse(assets[index]?.music).data : undefined;
+        const outputFile = { path: relative(directory, path).replace(/\\/g, "/"), mimeType, mediaType, ...(music ? { music } : {}) };
         if (task) {
           const fileRecord = { ...outputFile, index, hash: createHash("sha256").update(bytes).digest("hex") };
           await task.save({ files: [...(checkpoint?.files ?? []).filter(item => item.index !== index), fileRecord] });

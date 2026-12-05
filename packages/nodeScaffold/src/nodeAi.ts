@@ -56,6 +56,41 @@ export function useNodeModelSelection<T extends ModelIdentity>(models: MaybeRefO
   return selected;
 }
 
+const pendingMediaDetails = new Map<string, Promise<NodeMediaModel | undefined>>();
+
+export async function readNodeMediaDetails(model: NodeMediaModel): Promise<NodeMediaModel> {
+  if (!model.catalogManaged || model.catalogDetails) return model;
+  const key = getNodeModelKey(model);
+  let pending = pendingMediaDetails.get(key);
+  if (!pending) {
+    const query = new URLSearchParams({ providerId: model.providerId, modelId: model.modelId });
+    pending = fetch(`/api/ai/media/models?${query}`, {
+      cache: "no-store", headers: { "x-toonflow-workspace": "1" }, signal: AbortSignal.timeout(11000),
+    }).then(async response => {
+      if (!response.ok) return;
+      const result = await response.json() as { data?: NodeMediaModel[] };
+      return Array.isArray(result.data) ? findNodeModel(result.data, model) : undefined;
+    }).catch(() => undefined).finally(() => pendingMediaDetails.delete(key));
+    pendingMediaDetails.set(key, pending);
+  }
+  return await pending ?? model;
+}
+
+export function useNodeMediaModelSelection(models: Ref<NodeMediaModel[]>, selection: Ref<string>) {
+  const selected = useNodeModelSelection(models, selection);
+  async function hydrate(model: NodeMediaModel) {
+    const detail = await readNodeMediaDetails(model);
+    if (detail.catalogDetails && !model.catalogDetails && models.value.includes(model)) {
+      models.value = models.value.map(item => item === model ? detail : item);
+    }
+    return detail;
+  }
+  watch(selected, model => {
+    if (model?.catalogManaged && !model.catalogDetails) void hydrate(model);
+  }, { immediate: true });
+  return { selectedModel: selected, hydrateModel: hydrate };
+}
+
 export type NodeModelMemory = { get(type: string): string; set(type: string, key: string): void };
 
 // 宿主未提供记忆能力时读取为空、写入忽略，节点回退到首个可用模型。

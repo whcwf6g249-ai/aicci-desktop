@@ -37,6 +37,7 @@ export default {
         "build/desktop/protocol/startupLauncher.exe": "startupLauncher.exe",
         "build/desktop/protocol/protocolLauncher.exe": "protocolLauncher.exe",
         "build/desktop/protocol/saveFileDialog.exe": "saveFileDialog.exe",
+        "build/desktop/protocol/folderPicker.exe": "folderPicker.exe",
         "build/desktop/protocol/updateHelper.exe": "updateHelper.exe",
         "build/desktop/protocol/runtimeDownloader.exe": "runtimeDownloader.exe",
       } : {}),

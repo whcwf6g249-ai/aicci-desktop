@@ -1,141 +1,173 @@
-import { getAicciApiKey } from "@/utils/credential";
+import { createHash } from "node:crypto";
+import { getAicciApiKey, getAicciBaseUrl, getAicciMediaKey } from "@/utils/credential";
+import type { ModelContract } from "@/utils/repair/catalog";
 
-// ACT: AICCI 统一密钥模式下，运行时从网站模型目录增补文本与媒体模型。
-// 网站目录 (/v1/model-catalog) 随数据库自动更新，客户端不再依赖发行包里写死的模型列表。
-// 纯查询 GET，不提交任何生成任务、不消耗额度。
+const refreshInterval = 5 * 60_000;
+const retryInterval = 30_000;
+const requestTimeout = 8000;
 
-const CATALOG_URL = "https://api.lolol1010.icu/v1/model-catalog?compact=1";
-const REFRESH_INTERVAL = 6 * 60 * 60 * 1000; // 6 小时
-const REQUEST_TIMEOUT = 30_000;
+type CatalogEntry = ModelContract & { display_name?: string };
+type Snapshot = { key: string; models: Map<string, CatalogEntry>; fetchedAt: number; revision: number };
+type ContractLookup = { pending: Promise<CatalogEntry | undefined>; expires: number };
 
-export type CatalogTextModel = { id: string; label: string };
-export type CatalogMediaModel = {
-  id: string;
-  label: string;
-  type: "image" | "video" | "audio";
-  imageSizes?: string[];
-  imageRatios?: string[];
-  durationResolutionMap?: { duration: number[]; resolution: string[]; ratio?: string[] }[];
-};
+let snapshot: Snapshot | undefined;
+let revision = 0;
+let refresh: { key: string; pending: Promise<Snapshot> } | undefined;
+let lastAttempt: { key: string; at: number } | undefined;
+let timer: ReturnType<typeof setInterval> | undefined;
+const details = new Map<string, ContractLookup>();
 
-type CacheState = {
-  text: CatalogTextModel[];
-  media: CatalogMediaModel[];
-  catalogVersion: string;
-  fetchedAt: number;
-  timer?: ReturnType<typeof setInterval>;
-};
-
-const state: CacheState = { text: [], media: [], catalogVersion: "", fetchedAt: 0 };
-
-function strings(value: unknown): string[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const out = value.filter((item): item is string => typeof item === "string" && !!item.trim());
-  return out.length ? out : undefined;
+function cacheKey(apiKey: string) {
+  return createHash("sha256").update(getAicciBaseUrl()).update("\0").update(apiKey).digest("hex");
 }
 
-function numbers(value: unknown): number[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const out = value.filter((item): item is number => typeof item === "number" && Number.isFinite(item));
-  return out.length ? out : undefined;
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
-function parseCatalog(raw: unknown): { text: CatalogTextModel[]; media: CatalogMediaModel[] } {
-  if (!raw || typeof raw !== "object") return { text: [], media: [] };
-  const models = (raw as { models?: unknown }).models;
-  if (!Array.isArray(models)) return { text: [], media: [] };
-  const text: CatalogTextModel[] = [];
-  const media: CatalogMediaModel[] = [];
-  const seenText = new Set<string>();
-  const seenMedia = new Set<string>();
-  for (const item of models) {
-    if (!item || typeof item !== "object") continue;
-    const model = item as { id?: unknown; category?: unknown; display_name?: unknown; capabilities?: unknown };
-    if (typeof model.id !== "string" || !model.id.trim()) continue;
-    const label = typeof model.display_name === "string" && model.display_name.trim() ? model.display_name.trim() : model.id;
-    const capabilities = model.capabilities && typeof model.capabilities === "object"
-      ? model.capabilities as Record<string, unknown> : {};
+function catalogEntry(value: unknown): CatalogEntry | undefined {
+  const item = record(value);
+  if (typeof item?.id !== "string" || !item.id.trim() || item.id.length > 256 || /^\.{1,2}$/.test(item.id.trim())) return;
+  return { ...item, id: item.id.trim() } as CatalogEntry;
+}
 
-    if (model.category === "chat") {
-      if (seenText.has(model.id)) continue;
-      seenText.add(model.id);
-      text.push({ id: model.id, label });
-      continue;
-    }
-
-    let type: CatalogMediaModel["type"] | undefined;
-    if (model.category === "image") type = "image";
-    else if (model.category === "video") type = "video";
-    else if (model.category === "music") type = "audio";
-    if (!type || seenMedia.has(model.id)) continue;
-    seenMedia.add(model.id);
-
-    const entry: CatalogMediaModel = { id: model.id, label, type };
-    const resolutions = strings(capabilities.resolutions);
-    const aspectRatios = strings(capabilities.aspect_ratios);
-    const durations = numbers(capabilities.durations);
-    if (type === "image") {
-      if (resolutions) entry.imageSizes = resolutions;
-      if (aspectRatios) entry.imageRatios = aspectRatios;
-    } else if (type === "video") {
-      if (durations && resolutions) {
-        entry.durationResolutionMap = [{ duration: durations, resolution: resolutions, ...(aspectRatios ? { ratio: aspectRatios } : {}) }];
-      } else if (resolutions) {
-        entry.durationResolutionMap = [{ duration: [], resolution: resolutions, ...(aspectRatios ? { ratio: aspectRatios } : {}) }];
-      }
-    }
-    media.push(entry);
+async function fetchCatalog(apiKey: string, modelId?: string, signal?: AbortSignal, compact = "0") {
+  const url = new URL(`${getAicciBaseUrl()}/v1/model-catalog${modelId === undefined ? "" : `/${encodeURIComponent(modelId)}`}`);
+  url.searchParams.set("compact", compact);
+  const deadline = AbortSignal.timeout(requestTimeout);
+  const response = await fetch(url, {
+    headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+    redirect: "error",
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw Object.assign(new Error(`上游模型目录返回 HTTP ${response.status}`), { status: response.status });
   }
-  return { text, media };
+  return await response.json() as unknown;
 }
 
-// ACT: 允许调用方（密钥验证、设置保存）把已经拿到的目录直接落入缓存，
-// 避免同一次操作重复请求上游，也让“填完密钥立刻可见模型”成为确定行为。
-export function applyAicciCatalog(data: unknown): number {
-  const parsed = parseCatalog(data);
-  // ACT: 只在拿到非空目录时才替换缓存，避免网络异常/权限问题把模型列表清空。
-  if (parsed.text.length || parsed.media.length) {
-    state.text = parsed.text;
-    state.media = parsed.media;
-    state.catalogVersion = typeof (data as { catalog_version?: unknown })?.catalog_version === "string"
-      ? (data as { catalog_version: string }).catalog_version : "";
-    state.fetchedAt = Date.now();
+export async function readAicciCatalog(apiKey: string, signal?: AbortSignal) {
+  const requestRevision = ++revision;
+  const body = record(await fetchCatalog(apiKey, undefined, signal).catch(cause => {
+    if ([400, 404, 422].includes((cause as { status?: number }).status ?? 0)) {
+      return fetchCatalog(apiKey, undefined, signal, "1");
+    }
+    throw cause;
+  }));
+  const models = body?.models ?? record(body?.data)?.models;
+  if (!Array.isArray(models)) throw new Error("上游模型目录缺少 models 列表");
+  const entries = new Map<string, CatalogEntry>();
+  for (const value of models) {
+    const model = catalogEntry(value);
+    if (model) entries.set(model.id, model);
   }
-  return parsed.text.length + parsed.media.length;
+  if (models.length && !entries.size) throw new Error("上游模型目录中的模型记录格式无效");
+  return { key: cacheKey(apiKey), models: entries, fetchedAt: Date.now(), revision: requestRevision };
 }
 
-export async function refreshAicciCatalog(signal?: AbortSignal): Promise<void> {
-  const apiKey = getAicciApiKey();
+export function applyAicciCatalog(result: Snapshot, apiKey: string) {
+  if (apiKey !== getAicciMediaKey() && apiKey !== getAicciApiKey()) return;
+  if (snapshot?.key === result.key && snapshot.revision > result.revision) return;
+  snapshot = result;
+  details.clear();
+}
+
+export async function refreshAicciCatalog() {
+  const apiKey = getAicciMediaKey();
+  if (!apiKey) throw new Error("还没有配置 AICCI API 密钥");
+  const key = cacheKey(apiKey);
+  if (refresh?.key === key) return refresh.pending;
+  lastAttempt = { key, at: Date.now() };
+  const pending = readAicciCatalog(apiKey).then(result => {
+    applyAicciCatalog(result, apiKey);
+    return result;
+  });
+  refresh = { key, pending };
+  try { return await pending; }
+  finally { if (refresh?.pending === pending) refresh = undefined; }
+}
+
+// ACT: 首次进入时等待目录，过期时先使用同一密钥的最近快照并在后台更新。
+export async function ensureAicciCatalog() {
+  const apiKey = getAicciMediaKey();
   if (!apiKey) return;
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT);
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  try {
-    const response = await fetch(CATALOG_URL, {
-      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
-      signal: combined,
-      redirect: "error",
-    });
-    if (!response.ok) return;
-    applyAicciCatalog(await response.json());
-  } catch { /* 拉取失败保留上一次成功的缓存 */ }
+  const key = cacheKey(apiKey);
+  const cached = snapshot?.key === key ? snapshot : undefined;
+  if (cached && Date.now() - cached.fetchedAt < refreshInterval) return;
+  if (lastAttempt?.key === key && Date.now() - lastAttempt.at < retryInterval && refresh?.key !== key) return;
+  const updating = refreshAicciCatalog().catch(() => undefined);
+  if (!cached) await updating;
 }
 
-// ACT: 同步读取当前缓存，供 getConfiguredProviders / listMediaModels 合并模型使用。
-export function getAicciCatalogModels(): CatalogTextModel[] {
-  return state.text;
+export function getAicciCatalogModels() {
+  const apiKey = getAicciApiKey();
+  if (!apiKey || snapshot?.key !== cacheKey(apiKey)) return;
+  return [...snapshot.models.values()].filter(model => model.category === "chat")
+    .map(model => ({ id: model.id, label: catalogLabel(model) }));
 }
 
-export function getAicciMediaModels(): CatalogMediaModel[] {
-  return state.media;
+export function aicciMediaType(category: unknown) {
+  if (category === "image" || category === "video") return category;
+  if (category === "music" || category === "audio" || category === "speech" || category === "tts") return "audio";
+}
+
+export function catalogLabel(model: CatalogEntry) {
+  return typeof model.display_name === "string" && model.display_name.trim() ? model.display_name.trim() : model.id;
+}
+
+function currentMediaCatalog() {
+  const apiKey = getAicciMediaKey();
+  return apiKey && snapshot?.key === cacheKey(apiKey) ? snapshot.models : undefined;
+}
+
+export function getAicciMediaModels() {
+  const models = currentMediaCatalog();
+  return models && [...models.values()].filter(model => aicciMediaType(model.category));
+}
+
+// undefined 表示本次还没有可读取的目录，null 表示目录确认该模型不可用。
+export function findAicciMediaModel(modelId: string) {
+  const catalog = currentMediaCatalog();
+  if (!catalog) return;
+  const model = catalog.get(modelId);
+  return model && aicciMediaType(model.category) ? model : null;
+}
+
+export function hasAicciContract(model: ModelContract | undefined) {
+  return Array.isArray(model?.request?.fields);
+}
+
+export async function getAicciMediaContract(modelId: string) {
+  const apiKey = getAicciMediaKey();
+  if (!apiKey) return;
+  const key = cacheKey(apiKey);
+  const listed = snapshot?.key === key ? snapshot.models.get(modelId) : undefined;
+  if (hasAicciContract(listed)) return listed;
+  const lookupKey = `${key}:${modelId}`;
+  const previous = details.get(lookupKey);
+  if (previous && previous.expires > Date.now()) return previous.pending;
+  if (details.size >= 512) details.delete(details.keys().next().value!);
+  const pending = fetchCatalog(apiKey, modelId).then(raw => {
+    const body = record(raw);
+    const payload = record(body?.data) ?? body;
+    const model = catalogEntry(payload?.model ?? payload);
+    if (getAicciMediaKey() !== apiKey || model?.id !== modelId) return;
+    return { ...listed, ...model, capabilities: { ...listed?.capabilities, ...model.capabilities } };
+  }).catch(() => undefined);
+  const lookup = { pending, expires: Date.now() + refreshInterval };
+  details.set(lookupKey, lookup);
+  void pending.then(result => { if (!result) lookup.expires = Date.now() + retryInterval; });
+  return pending;
 }
 
 export function startAicciCatalogSync() {
-  if (state.timer) return;
-  void refreshAicciCatalog();
-  state.timer = setInterval(() => { void refreshAicciCatalog(); }, REFRESH_INTERVAL);
-  state.timer.unref?.();
+  if (timer) return;
+  void ensureAicciCatalog();
+  timer = setInterval(() => void ensureAicciCatalog(), refreshInterval);
+  timer.unref?.();
 }
 
 export function stopAicciCatalogSync() {
-  if (state.timer) { clearInterval(state.timer); state.timer = undefined; }
+  if (timer) { clearInterval(timer); timer = undefined; }
 }

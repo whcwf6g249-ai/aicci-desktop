@@ -10,15 +10,46 @@ export type ProviderTaskData = Parameters<NonNullable<ProviderContext["saveTaskD
 export type AudioConvertOptions = Parameters<ProviderTools["audio"]["convert"]>[1];
 export type { FfmpegFactory, FfmpegCommand } from "@toonflow/ffmpeg/types";
 
+export const aicciVideoUpscaleModel = "mf-video-upscale";
+
 export const aspectRatioPattern = /^[1-9]\d{0,3}:[1-9]\d{0,3}$/;
 const defaultVideoRatios = ["16:9", "9:16", "1:1", "4:3", "3:4"];
 
 /** 只按已选的时长和分辨率筛选，合并所有匹配行的比例。 */
-export function getVideoRatios(mappings: ProviderModel["durationResolutionMap"], duration?: number, resolution?: string) {
-  if (!mappings?.length) return [...defaultVideoRatios];
-  const rows = mappings.filter(row => (duration === undefined || row.duration.includes(duration))
-    && (!resolution || row.resolution.includes(resolution)));
-  return [...new Set(rows.flatMap(row => row.ratio?.length ? row.ratio : defaultVideoRatios))];
+export function getVideoResolutions(mappings: ProviderModel["durationResolutionMap"], duration?: number) {
+  return [...new Set((mappings ?? []).filter(row => duration === undefined || !row.duration.length || row.duration.includes(duration))
+    .flatMap(row => row.resolution))];
+}
+
+export const mediaAspectRatioPattern = /^(?:[1-9]\d{0,3}(?:\.\d{1,3})?[:x][1-9]\d{0,3}(?:\.\d{1,3})?|[a-z][a-z0-9_-]{0,31})$/i;
+
+export function getVideoRatios(mappings: ProviderModel["durationResolutionMap"], duration?: number, resolution?: string, useDefaults = true) {
+  const fallback = useDefaults ? defaultVideoRatios : [];
+  if (!mappings?.length) return [...fallback];
+  const rows = mappings.filter(row => (duration === undefined || !row.duration.length || row.duration.includes(duration))
+    && (!resolution || !row.resolution.length || row.resolution.includes(resolution)));
+  return [...new Set(rows.flatMap(row => row.ratio?.length ? row.ratio : fallback))];
+}
+
+export function getMediaReferenceError(limits: MediaReferenceLimits | undefined, counts: { image: number; video: number; audio: number }) {
+  if (!limits) return;
+  for (const [type, label] of [["image", "参考图"], ["video", "参考视频"], ["audio", "参考音频"]] as const) {
+    const limit = limits[type];
+    if (limit === undefined || counts[type] <= limit) continue;
+    return limit === 0 ? `当前模型不支持${label}` : `当前模型最多支持 ${limit} 个${label}`;
+  }
+  if (limits.total !== undefined && counts.image + counts.video + counts.audio > limits.total) {
+    return `当前模型最多支持 ${limits.total} 个参考素材`;
+  }
+}
+
+export function formatMediaReferenceLimits(limits?: MediaReferenceLimits) {
+  if (!limits) return "";
+  const parts = ([["image", "参考图"], ["video", "参考视频"], ["audio", "参考音频"]] as const)
+    .flatMap(([type, label]) => typeof limits[type] === "number" && limits[type]! > 0 ? [`${label}最多 ${limits[type]} 个`] : []);
+  if (limits.total !== undefined) parts.push(`合计最多 ${limits.total} 个`);
+  if (!parts.length && limits.image === 0 && limits.video === 0 && limits.audio === 0) return "此模型不接收参考素材";
+  return parts.join(" · ");
 }
 
 const unitRate = /[/／每]|单价|起步价|起价|最低|起$|按(?:秒|分钟|时长|张|字符|字数|量|次|请求|token)|\bper\b/i;

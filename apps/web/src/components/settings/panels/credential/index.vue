@@ -12,7 +12,7 @@
         <el-input
           v-model="draft"
           type="password"
-          show-password
+          showPassword
           clearable
           spellcheck="false"
           autocomplete="off"
@@ -27,6 +27,13 @@
       <p v-if="verifySummary" class="hint">
         上次验证：共 {{ verifySummary.total }} 个模型（文本 {{ verifySummary.chat }} · 图像 {{ verifySummary.image }} · 视频 {{ verifySummary.video }} · 音乐 {{ verifySummary.music }}）
       </p>
+      <el-alert v-if="configured && overriding" class="override" type="warning" :closable="false" showIcon
+        title="供应商单独密钥正在覆盖统一密钥">
+        <p class="overrideLine">文本模型：{{ aicciTextKey ? maskKey(aicciTextKey) : "未设置" }} · 媒体模型：{{ aicciMediaKey ? maskKey(aicciMediaKey) : "未设置" }}</p>
+        <p class="overrideLine">生成时会优先使用上面的独立密钥，统一密钥（{{ maskKey(saved) }}）不会生效，余额与权限也属于那把独立密钥。</p>
+        <el-button size="small" type="warning" plain :loading="clearing" @click="clearOverrides">清除独立密钥，改用统一密钥</el-button>
+      </el-alert>
+      <p v-else-if="configured" class="hint effectiveLine">当前生效：统一密钥 {{ maskKey(saved) }}</p>
       <p class="hint">密钥仅保存在本机 <code>data/settings.json</code>，不会上传到任何服务器。</p>
     </section>
 
@@ -77,6 +84,48 @@ const verifySummary = ref<CatalogSummary | null>(null);
 
 const saved = computed(() => typeof settings.value.aicciApiKey === "string" ? settings.value.aicciApiKey.trim() : "");
 const configured = computed(() => saved.value.length > 0);
+const clearing = ref(false);
+function maskKey(value: string) {
+  const key = value.trim();
+  if (!key) return "未设置";
+  return key.length <= 8 ? "••••" : `${key.slice(0, 4)}…${key.slice(-4)}`;
+}
+// ACT: 内置 AICCI 的供应商级密钥优先级高于统一密钥；这里显式告知用户当前实际生效的是哪一把。
+const aicciTextKey = computed(() => {
+  const providers = settings.value.customProviders;
+  if (!Array.isArray(providers)) return "";
+  const provider = providers.find(item => typeof item?.id === "string" && item.id.toLowerCase() === "aicci");
+  return typeof provider?.apiKey === "string" ? provider.apiKey.trim() : "";
+});
+const aicciMediaKey = computed(() => {
+  const configs = settings.value.mediaProviderConfigs as Record<string, Record<string, unknown>> | undefined;
+  const value = configs?.aicci?.apiKey;
+  return typeof value === "string" ? value.trim() : "";
+});
+const overriding = computed(() => Boolean(aicciTextKey.value || aicciMediaKey.value));
+async function clearOverrides() {
+  if (clearing.value) return;
+  clearing.value = true;
+  try {
+    await saveSettings(current => {
+      const providers = Array.isArray(current.customProviders) ? current.customProviders as Record<string, unknown>[] : [];
+      const configs = current.mediaProviderConfigs && typeof current.mediaProviderConfigs === "object" && !Array.isArray(current.mediaProviderConfigs)
+        ? current.mediaProviderConfigs as Record<string, unknown> : {};
+      const media = configs.aicci && typeof configs.aicci === "object" && !Array.isArray(configs.aicci)
+        ? { ...(configs.aicci as Record<string, unknown>), apiKey: "" } : configs.aicci;
+      return {
+        customProviders: providers.map(provider => typeof provider?.id === "string" && provider.id.toLowerCase() === "aicci"
+          ? { ...provider, apiKey: "" } : provider),
+        ...(media ? { mediaProviderConfigs: { ...configs, aicci: media } } : {}),
+      };
+    });
+    ElMessage.success("已清除独立密钥，之后统一使用统一密钥");
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "清除失败，请重试");
+  } finally {
+    clearing.value = false;
+  }
+}
 const textModelCount = computed(() => {
   const providers = settings.value.customProviders;
   if (!Array.isArray(providers)) return 0;
@@ -192,6 +241,20 @@ async function resync() {
       color: var(--el-text-color-secondary);
       font-size: 12px;
     }
+
+    .override {
+      margin-top: 12px;
+
+      .overrideLine {
+        margin: 4px 0;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      :deep(.el-alert__content) { display: grid; gap: 2px; }
+    }
+
+    .effectiveLine { color: var(--el-color-success); }
 
     .scope {
       display: grid;

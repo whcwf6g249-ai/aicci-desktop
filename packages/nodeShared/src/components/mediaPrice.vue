@@ -1,7 +1,7 @@
 <template>
   <el-tooltip v-model:visible="infoVisible" :content="priceLabel" :disabled="!priceLabel" placement="top" :showArrow="false" :trigger="['hover', 'focus']" :triggerKeys="[]" :popperStyle="{ maxWidth: '280px', lineHeight: '1.6', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }">
     <button type="button" class="mediaPrice" :aria-label="state.price?.price || priceLabel" :aria-busy="state.loading" @pointerdown.stop @click.stop="infoVisible = Boolean(priceLabel)">
-      <span>{{ state.loading ? "正在估价…" : state.price ? state.price.price : "无法计算价格" }}</span>
+      <span>{{ state.loading ? "正在估价…" : state.price ? state.price.price : state.error ? "无法计算价格" : unavailableText ?? "无法计算价格" }}</span>
       <icon-info-circle v-if="!state.loading && (!state.price || state.price.tips)" :size="14" aria-hidden="true" />
     </button>
   </el-tooltip>
@@ -18,6 +18,7 @@ const props = defineProps<{
   quote?: MediaQuote;
   input?: Omit<NodeMediaPriceRequest, "directory">;
   supported?: boolean;
+  unavailableText?: string;
 }>();
 const quote = props.quote ?? useMediaPrice(useNodeAi(), () => props.input!.mediaType, () => props.input, () => props.supported === true);
 const { state } = quote;

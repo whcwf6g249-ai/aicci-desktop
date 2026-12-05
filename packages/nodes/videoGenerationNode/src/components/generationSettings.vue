@@ -3,7 +3,7 @@
     <template #reference>
       <el-button class="settingsButton" text size="small" :disabled="disabled" :aria-expanded="settingsVisible" aria-label="视频生成设置">
         <span class="ratioShape" :style="ratioStyle(ratio)" aria-hidden="true" />
-        <span>{{ [ratio, resolution, duration && !retake ? `${duration}秒` : ''].filter(Boolean).join(' · ') }}</span>
+        <span>{{ [ratio, resolution, duration && !retake ? `${duration}秒` : ''].filter(Boolean).join(' · ') || "视频设置" }}</span>
         <component :is="settingsVisible ? IconChevronDown : IconChevronUp" :size="14" aria-hidden="true" />
       </el-button>
     </template>
@@ -39,6 +39,8 @@
         <span class="sectionLabel">生成音频</span>
         <el-switch v-model="generateAudio" :disabled="disabled" aria-label="生成音频" />
       </div>
+      <p v-if="model?.catalogManaged && !model.catalogDetails" class="referenceLimits">上游详细能力暂不可用</p>
+      <p v-if="formatMediaReferenceLimits(model?.referenceLimits)" class="referenceLimits">{{ formatMediaReferenceLimits(model?.referenceLimits) }}</p>
       <modelForm v-model="other" :rules="model?.rules" :disabled="disabled" />
     </div>
   </el-popover>
@@ -48,6 +50,7 @@
 import { computed, ref } from "vue";
 import { ElButton, ElPopover, ElSelect, ElOption, ElSwitch } from "element-plus";
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-vue";
+import { formatMediaReferenceLimits, getVideoResolutions } from "@toonflow/providers";
 import type { NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import modelForm from "@toonflow/node-shared/modelForm";
 
@@ -69,11 +72,7 @@ const modes = computed(() => (props.model?.mode ?? []).map(item => ({
 })));
 const mappings = computed(() => props.model?.durationResolutionMap ?? []);
 const durations = computed(() => props.retake ? [] : [...new Set(mappings.value.flatMap(item => item.duration))].sort((a, b) => a - b));
-const resolutions = computed(() => resolutionsFor(duration.value));
-
-function resolutionsFor(value: number | undefined) {
-  return [...new Set(mappings.value.filter(item => value !== undefined && item.duration.includes(value)).flatMap(item => item.resolution))];
-}
+const resolutions = computed(() => getVideoResolutions(mappings.value, duration.value));
 
 function ratioStyle(value: string) {
   const [width, height] = value.split(":").map(Number);
@@ -98,6 +97,7 @@ function ratioStyle(value: string) {
 }
 
 .generationSettings {
+  .referenceLimits { margin: 8px 0 12px; font-size: 12px; color: var(--el-text-color-secondary); }
   text-align: left;
 
   .sectionLabel {

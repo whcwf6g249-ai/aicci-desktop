@@ -74,7 +74,7 @@ try {
     throw new Error("安装归档成员不一致，必须仅移除 Bun 并保留其他应用文件。");
   }
   // ACT: 安装器使用归档中的同一份助手；只读取指定成员的字节，不解压归档路径或链接。
-  const helpers = ["startupLauncher.exe", "protocolLauncher.exe", "saveFileDialog.exe", "updateHelper.exe", "runtimeDownloader.exe"];
+  const helpers = ["startupLauncher.exe", "protocolLauncher.exe", "saveFileDialog.exe", "folderPicker.exe", "updateHelper.exe", "runtimeDownloader.exe"];
   for (const name of helpers) {
     const member = `${desktopConfig.app.name.replace(/\s/g, "")}/Resources/app/${name}`;
     const { stdout } = await $`tar.exe -xOf ${tarFile} ${member}`.quiet();

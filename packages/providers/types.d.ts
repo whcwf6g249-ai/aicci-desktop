@@ -11,6 +11,19 @@ type VideoMode =
   | "text"
   | (`${"video" | "image" | "audio"}Reference:${number}`)[];
 
+interface MediaReferenceLimits {
+  image?: number;
+  video?: number;
+  audio?: number;
+  total?: number;
+}
+
+interface MediaAudioOptions {
+  languages?: string[];
+  sampleRates?: number[];
+  formats?: string[];
+}
+
 interface ProviderModel<TRules extends readonly ProviderFormRule[] = readonly ProviderFormRule[]> {
   id: string;
   label: string;
@@ -19,6 +32,8 @@ interface ProviderModel<TRules extends readonly ProviderFormRule[] = readonly Pr
   mode?: (ImageMode | VideoMode)[];
   associationSkills?: string;
   audio?: "optional" | boolean;
+  referenceLimits?: MediaReferenceLimits;
+  audioOptions?: MediaAudioOptions;
   imageSizes?: string[];
   imageRatios?: string[];
   /** 一行中的时长、分辨率和比例可任意组合。同一时长与分辨率匹配多行时合并比例。旧行省略 ratio 或传 [] 时界面沿用通用视频比例。 */
@@ -63,7 +78,15 @@ type MediaInput =
   | { type: "base64"; data: string; mimeType: string; name?: string }
   | { type: "binary"; data: Uint8Array; mimeType: string; name?: string };
 
-type MediaAsset = MediaInput & { mediaType: "image" | "video" | "audio" };
+interface MusicTrackInfo {
+  id?: string;
+  title?: string;
+  lyrics?: string;
+  duration?: number;
+  coverUrl?: string;
+}
+
+type MediaAsset = MediaInput & { mediaType: "image" | "video" | "audio"; music?: MusicTrackInfo };
 
 type MediaImageInfo = { width: number; height: number; format: string };
 type MediaImageResizeOptions = { width?: number; height?: number; format?: "jpeg" | "png" | "webp"; quality?: number };
