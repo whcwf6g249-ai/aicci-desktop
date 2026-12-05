@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { Router } from "express";
@@ -8,6 +8,7 @@ import u from "@/utils";
 import { validateFields } from "@/lib/middleware";
 import { error, success } from "@/lib/responseFormat";
 import { getAicciApiKey } from "@/utils/credential";
+import { getConfiguredProviders, providerSchema } from "@/utils/ai/provider";
 
 const router = Router();
 
@@ -19,50 +20,90 @@ function resolveCodexDirectory() {
     resolve(import.meta.dirname, "../codex"),                  // 打包布局
     resolve(import.meta.dirname, "../../../resources/codex"),  // 源码布局
   ];
-  return candidates.find(dir => existsSync(resolve(dir, "bin", "codex.js"))) ?? candidates[0]!;
+  return candidates.find(dir => existsSync(resolve(dir, "vendor"))) ?? candidates[0]!;
 }
 const codexDirectory = resolveCodexDirectory();
-const launcherPath = resolve(codexDirectory, "bin", "codex.js");
-const aicciBaseUrl = process.env.TOONFLOW_AICCI_BASE_URL ?? "https://api.lolol1010.icu";
-const codexVersion = "0.174.0";
-// ACT: 默认模型取 AICCI 网关上的编码模型，可用环境变量覆盖。
-const defaultCodexModel = process.env.TOONFLOW_CODEX_MODEL ?? "ak-gpt-5-codex";
 
-function isCliAvailable() {
-  return existsSync(launcherPath) && existsSync(resolve(codexDirectory, "codex-package.json"));
+// ACT: 直接执行平台原生二进制，不经过 bin/codex.js 启动器。
+// 启动器依赖宿主 node/bun 的 process.execPath，而打包后的服务端是独立可执行文件，
+// 再拿它当解释器会直接失败。
+const TARGET_TRIPLE = {
+  "linux-x64": "x86_64-unknown-linux-musl",
+  "linux-arm64": "aarch64-unknown-linux-musl",
+  "darwin-x64": "x86_64-apple-darwin",
+  "darwin-arm64": "aarch64-apple-darwin",
+  "win32-x64": "x86_64-pc-windows-msvc",
+  "win32-arm64": "aarch64-pc-windows-msvc",
+} as const;
+
+function resolveCodexBinary() {
+  if (process.env.TOONFLOW_CODEX_BINARY) return process.env.TOONFLOW_CODEX_BINARY;
+  const triple = TARGET_TRIPLE[`${process.platform}-${process.arch}` as keyof typeof TARGET_TRIPLE];
+  if (!triple) return "";
+  const name = process.platform === "win32" ? "codex.exe" : "codex";
+  return resolve(codexDirectory, "vendor", triple, "bin", name);
 }
 
-function runtimeBinary() {
-  return process.env.TOONFLOW_CODEX_BINARY || process.execPath;
+const codexBinary = resolveCodexBinary();
+const aicciBaseUrl = process.env.TOONFLOW_AICCI_BASE_URL ?? "https://api.lolol1010.icu";
+
+function installedVersion() {
+  try {
+    const file = resolve(codexDirectory, "codex-package.json");
+    const value = JSON.parse(readFileSync(file, "utf8")) as { version?: unknown };
+    return typeof value.version === "string" ? value.version : "";
+  } catch {
+    return "";
+  }
+}
+const codexVersion = installedVersion();
+
+function isCliAvailable() {
+  return Boolean(codexBinary) && existsSync(codexBinary);
+}
+
+// ACT: 默认编码模型从当前已配置的供应商里动态挑选，避免写死的模型 ID 在目录变化后失效。
+function pickDefaultModel() {
+  if (process.env.TOONFLOW_CODEX_MODEL) return process.env.TOONFLOW_CODEX_MODEL;
+  const ids: string[] = [];
+  for (const item of getConfiguredProviders()) {
+    const parsed = providerSchema.extend({ id: z.string(), label: z.string() }).safeParse(item);
+    if (!parsed.success) continue;
+    for (const model of parsed.data.models) ids.push(model.id);
+  }
+  const find = (pattern: RegExp) => ids.find(id => pattern.test(id));
+  return find(/codex(?!-auto-review)/i) ?? find(/gpt-5\.[0-9].*(sol|terra)/i) ?? find(/gpt-6/i) ?? find(/claude/i) ?? ids[0] ?? "gpt-5.6";
 }
 
 // ACT: 为每次请求创建独立 CODEX_HOME，写入指向 AICCI 网关的 provider 配置。
 // 密钥只通过环境变量/env_key 传递，不写入磁盘；请求结束即删除临时目录。
-function prepareCodexHome(apiKey: string) {
+function prepareCodexHome(apiKey: string, model: string) {
   const home = mkdtempSync(resolve(tmpdir(), "aicci-codex-home-"));
   const config = [
     `model_provider = "aicci"`,
-    `model = "${defaultCodexModel}"`,
+    `model = "${model}"`,
     `sandbox_mode = "workspace-write"`,
     `approval_policy = "never"`,
     `[model_providers.aicci]`,
     `name = "AICCI"`,
     `base_url = "${aicciBaseUrl}/v1"`,
-    `wire_api = "responses"`,
+    // ACT: 网关是 OpenAI 兼容的 new-api，chat/completions 兼容面最广；
+    // 需要 Responses 语义时可用 TOONFLOW_CODEX_WIRE_API=responses 覆盖。
+    `wire_api = "${process.env.TOONFLOW_CODEX_WIRE_API === "responses" ? "responses" : "chat"}"`,
     `env_key = "AICCI_CODEX_KEY"`,
   ].join("\n") + "\n";
   writeFileSync(resolve(home, "config.toml"), config, { mode: 0o600 });
   return { home, envKey: apiKey };
 }
 
-router.get("/", async (req, res) => {
+router.get("/", async (_req, res) => {
   const apiKey = getAicciApiKey();
   res.json(success({
     available: isCliAvailable(),
     version: codexVersion,
     apiKeyConfigured: Boolean(apiKey),
     baseUrl: aicciBaseUrl,
-    defaultModel: defaultCodexModel,
+    defaultModel: pickDefaultModel(),
   }));
 });
 
@@ -81,7 +122,7 @@ router.post("/run", validateFields({
   const workdir = cwd ? resolve(root, cwd) : root;
   if (!u.workspaceFile.isWithin(root, workdir)) return res.status(403).json(error("只能在服务器工作区内运行", null, 403));
 
-  const { home, envKey } = prepareCodexHome(apiKey);
+  const { home, envKey } = prepareCodexHome(apiKey, model?.trim() || pickDefaultModel());
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
@@ -93,13 +134,13 @@ router.post("/run", validateFields({
     res.write(`data: ${JSON.stringify(payload)}\n\n`);
   };
 
-  const modelId = model?.trim() || defaultCodexModel;
+  const modelId = model?.trim() || pickDefaultModel();
   // ACT: 会话恢复用 `exec resume <thread_id>`，否则以 stdin 提交新任务。
-  const args = [launcherPath, "exec", "--json", "--skip-git-repo-check", "--cd", workdir];
+  const args = ["exec", "--json", "--skip-git-repo-check", "--cd", workdir];
   if (sessionId) args.push("resume", sessionId, "-");
   else args.push("--model", modelId, "-");
 
-  const child = spawn(runtimeBinary(), args, {
+  const child = spawn(codexBinary, args, {
     cwd: workdir,
     env: {
       ...process.env,
