@@ -19,7 +19,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -163,8 +163,31 @@ for (const name of payload) {
   digests.set(name, await sha256File(path));
 }
 digests.set(manifestName, await sha256File(join(artifactDir, manifestName)));
-if (sizes.get(artifactName) !== checksum.tarSize || digests.get(artifactName) !== checksum.tarSha256)
-  throw new Error("归档文件的大小或摘要与 checksum.json 不一致");
+if (!sizes.get(artifactName)) throw new Error("归档文件为空");
+// checksum.tarSha256 是解压后 tar 的摘要，不能与 .tar.zst 压缩文件直接比较。
+function hasCommand(name: string) {
+  try {
+    return spawnSync(name, ["--version"], { stdio: "ignore" }).status === 0;
+  } catch {
+    return false;
+  }
+}
+async function sha256Decoded(path: string) {
+  return await new Promise<string>((resolvePromise, reject) => {
+    const child = spawn("zstd", ["-dc", path], { stdio: ["ignore", "pipe", "ignore"] });
+    const hash = createHash("sha256");
+    child.stdout.on("data", chunk => hash.update(chunk));
+    child.on("error", reject);
+    child.on("close", code => code === 0 ? resolvePromise(hash.digest("hex")) : reject(new Error(`zstd 解压失败，退出码 ${code}`)));
+  });
+}
+if (hasCommand("zstd")) {
+  const tarDigest = await sha256Decoded(join(artifactDir, artifactName));
+  if (tarDigest !== checksum.tarSha256) throw new Error("归档解压后的摘要与 checksum.json 不一致");
+  console.log("    归档解压摘要校验通过");
+} else {
+  console.warn("    未找到 zstd，跳过解压摘要校验（客户端安装时仍会校验）");
+}
 for (const item of packages) {
   if (sizes.get(item.name) !== item.size || digests.get(item.name) !== item.sha256)
     throw new Error(`安装包 ${item.name} 的大小或摘要与更新清单不一致`);
