@@ -8,6 +8,8 @@
  *   TOS_ACCESS_KEY_ID=... TOS_SECRET_ACCESS_KEY=... node --experimental-strip-types scripts/uploadTos.ts --upload
  *   # 上传安装包 + 更新清单 + 归档 + 校验 + 补丁（客户端走 TOS 更新时需要）
  *   ... node --experimental-strip-types scripts/uploadTos.ts --upload --all
+ *   # 只同步某个清单引用的文件（清单最后上传，适合发布后补同步）
+ *   ... node --experimental-strip-types scripts/uploadTos.ts --upload --all --only stable-win-x64-update.json
  *
  * 环境变量：
  *   TOS_ACCESS_KEY_ID      必填（上传时）—— 子账号 AK，仅需对目标桶的写权限
@@ -30,6 +32,8 @@ import { createTosClient } from "../src/tosClient";
 const args = process.argv.slice(2);
 const DO_UPLOAD = args.includes("--upload");
 const ALL = args.includes("--all");
+const ONLY_INDEX = args.indexOf("--only");
+const ONLY = ONLY_INDEX >= 0 ? (args[ONLY_INDEX + 1] ?? "").trim() : "";
 
 const BUCKET = (process.env.TOS_BUCKET ?? "6663").trim();
 const REGION = (process.env.TOS_REGION ?? "cn-shanghai").trim();
@@ -63,11 +67,26 @@ const isUploadable = (name: string) => isAsset(name) || (ALL && isUpdateFile(nam
 async function main() {
   let files: string[] = [];
   try {
-    files = readdirSync(PUBLIC_DIR).filter(isUploadable)
-      // 清单最后传：避免 TOS 上先出现新清单、归档还没到。
-      .sort((left, right) => Number(isManifest(left)) - Number(isManifest(right)) || left.localeCompare(right));
-  } catch {
-    console.error(`无法读取目录：${PUBLIC_DIR}`);
+    const entries = readdirSync(PUBLIC_DIR);
+    if (ONLY) {
+      // 只同步某个清单引用的文件：避免把历史版本安装包整批推到 TOS。
+      if (!entries.includes(ONLY) || !isManifest(ONLY)) throw new Error(`清单不存在：${ONLY}`);
+      const manifest = JSON.parse(readFileSync(join(PUBLIC_DIR, ONLY), "utf8")) as {
+        artifact?: { file?: unknown }; pkg?: { file?: unknown }; deb?: { file?: unknown };
+      };
+      const prefix = ONLY.slice(0, -"update.json".length);
+      const referenced = [manifest.artifact?.file, manifest.pkg?.file, manifest.deb?.file]
+        .filter((name): name is string => typeof name === "string" && entries.includes(name));
+      const checksum = `${prefix}checksum.json`;
+      const patches = entries.filter(name => name.startsWith(prefix) && name.endsWith(".patch"));
+      files = [...referenced, ...(entries.includes(checksum) ? [checksum] : []), ...patches, ONLY];
+    } else {
+      files = entries.filter(isUploadable);
+    }
+    // 清单最后传：避免 TOS 上先出现新清单、归档还没到。
+    files = [...new Set(files)].sort((left, right) => Number(isManifest(left)) - Number(isManifest(right)) || left.localeCompare(right));
+  } catch (error) {
+    console.error(`无法读取目录 ${PUBLIC_DIR}：${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
 
