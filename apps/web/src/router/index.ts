@@ -32,6 +32,10 @@ const router = createRouter({
       path: "/claude-code",
       component: () => import("@/pages/claudeCode/index.vue"),
     },
+    {
+      path: "/music",
+      component: () => import("@/pages/music/index.vue"),
+    },
     adminRoute,
   ],
 });

@@ -399,33 +399,88 @@ async function generateImage(this: Context, request: Record<string, unknown>) {
   return assets;
 }
 
+type SunoMusicTask = {
+  kind: "aicciSuno";
+  taskId: string;
+  action: "MUSIC" | "EXTEND" | "LYRICS";
+  deadline: number;
+};
+
+// ACT: 音乐生成参数来自界面的 other 字段，按上游 /suno/submit/* 协议映射。
+// custom=true 用用户填写的歌词(title/style/lyrics)，false 则由 description/prompt 让模型自由创作。
+function sunoMusicBody(request: Record<string, unknown>, model: string): Record<string, unknown> {
+  const other = object(request.other) ?? {};
+  const text = typeof request.text === "string" && request.text.trim() ? request.text : typeof request.prompt === "string" ? request.prompt : "";
+  const version = typeof other.version === "string" && other.version.trim() ? other.version : model;
+  const body: Record<string, unknown> = { mv: version };
+  const custom = other.custom === true;
+  body.custom_mode = custom;
+  if (custom) {
+    if (typeof other.title === "string" && other.title.trim()) body.title = other.title.trim();
+    if (typeof other.style === "string" && other.style.trim()) body.description = other.style.trim();
+    if (typeof other.lyrics === "string" && other.lyrics.trim()) body.lyrics = other.lyrics.trim();
+    if (typeof other.instrumental === "boolean") body.instrumental = other.instrumental;
+  } else {
+    if (typeof other.style === "string" && other.style.trim()) body.description = other.style.trim();
+    if (text.trim()) body.prompt = text.trim();
+  }
+  return body;
+}
+
+async function pollSuno(this: Context, task: SunoMusicTask) {
+  let delayMs = 5000;
+  while (true) {
+    if (Date.now() > task.deadline) fail("音乐生成超时，请稍后在平台查看任务结果");
+    await delay(this, delayMs);
+    delayMs = Math.min(Math.round(delayMs * 1.5), 20000);
+    const info = object(await requestJson(this, "GET", `/suno/fetch/${encodeURIComponent(task.taskId)}`, undefined, this.signal));
+    const data = object(info?.data);
+    const tracks = Array.isArray(data?.data) ? data!.data as unknown[] : [];
+    const status = String(data?.status ?? info?.status ?? "").toLowerCase();
+    if (tracks.length) {
+      const assets = tracks.flatMap(track => resultAssets(track, undefined, "audio"));
+      if (assets.length) return assets;
+      // 歌词任务返回的是文本而非音频。
+      if (task.action === "LYRICS") {
+        const lyricText = tracks.map(track => object(track)?.text ?? object(track)?.lyric).filter(value => typeof value === "string" && value.trim());
+        if (lyricText.length) return lyricText.map(value => ({ type: "text" as const, text: String(value), mediaType: "audio" as const }));
+      }
+    }
+    if (["failed", "failure", "error"].includes(status)) {
+      const reason = data?.fail_reason ?? info?.message;
+      fail(`音乐生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`);
+    }
+  }
+}
+
 async function generateAudio(this: Context, request: Record<string, unknown>) {
   const model = String(request.model ?? "");
   const text = typeof request.text === "string" && request.text.trim() ? request.text : typeof request.prompt === "string" ? request.prompt : "";
   if (model.toLowerCase().startsWith("suno")) {
-    const submit = object(await requestJson(this, "POST", "/suno/submit/MUSIC", {
-      model,
-      prompt: typeof request.prompt === "string" && request.prompt.trim() ? request.prompt : text,
-      metadata: { action: "music" },
-    }, this.signal));
-    const id = String(submit?.data ?? submit?.id ?? submit?.task_id ?? "");
-    if (!id) fail("音乐生成未返回任务 ID");
-    const deadline = Date.now() + 15 * 60 * 1000;
-    let delayMs = 5000;
-    while (true) {
-      if (Date.now() > deadline) fail("音乐生成超时，请稍后在平台查看任务结果");
-      await delay(this, delayMs);
-      delayMs = Math.min(Math.round(delayMs * 1.5), 20000);
-      const info = object(await requestJson(this, "GET", `/suno/fetch/${encodeURIComponent(id)}`, undefined, this.signal));
-      const data = object(info?.data);
-      const tracks = Array.isArray(data?.data) ? data!.data as unknown[] : [];
-      if (tracks.length) {
-        const assets = tracks.flatMap(track => resultAssets(track, undefined, "audio"));
-        if (assets.length) return assets;
-      }
-      const status = String(data?.status ?? info?.status ?? "").toLowerCase();
-      if (["failed", "failure", "error"].includes(status)) fail(`音乐生成失败：${status}`);
+    const other = object(request.other) ?? {};
+    const action = other.action === "EXTEND" || other.action === "LYRICS" ? other.action : "MUSIC";
+    let submitPath: string;
+    let body: Record<string, unknown>;
+    if (action === "EXTEND") {
+      submitPath = "/suno/submit/EXTEND";
+      body = {
+        audioId: typeof other.audioId === "string" ? other.audioId : "",
+        continueAt: typeof other.continueAt === "string" ? other.continueAt : "",
+        model: typeof other.version === "string" && other.version.trim() ? other.version : "suno-v6",
+      };
+    } else if (action === "LYRICS") {
+      submitPath = "/suno/submit/LYRICS";
+      body = { prompt: text.trim(), title: typeof other.title === "string" ? other.title : "", mv: typeof other.version === "string" && other.version.trim() ? other.version : "suno-v6" };
+    } else {
+      submitPath = "/suno/submit/MUSIC";
+      body = sunoMusicBody(request, model);
     }
+    const submit = object(await requestJson(this, "POST", submitPath, body, this.signal));
+    const id = String(submit?.data ?? submit?.id ?? submit?.task_id ?? object(submit?.data)?.id ?? "");
+    if (!id) fail("音乐生成未返回任务 ID");
+    const task: SunoMusicTask = { kind: "aicciSuno", taskId: id, action, deadline: Date.now() + 15 * 60 * 1000 };
+    await this.saveTaskData?.({ ...task });
+    return pollSuno(this, task);
   }
   if (!text.trim()) fail("语音合成需要提供文本内容");
   const body: Record<string, unknown> = { model, input: text };
@@ -453,9 +508,14 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
 }
 
 async function resumeTask(this: Context, data: Record<string, unknown>) {
-  const task = data as unknown as VideoTaskData;
-  if (task?.kind !== "aicciVideo" || typeof task.taskId !== "string") fail("无法恢复该媒体任务");
-  return pollVideo(this, { ...task, success: task.success || ["completed"], failure: task.failure || ["failed"], statusPath: task.statusPath || "status", errorPath: task.errorPath || "error.message" });
+  const task = data as unknown as VideoTaskData | SunoMusicTask;
+  if (typeof task?.taskId !== "string") fail("无法恢复该媒体任务");
+  if (task.kind === "aicciSuno") return pollSuno(this, task as SunoMusicTask);
+  if (task.kind === "aicciVideo") {
+    const video = task as VideoTaskData;
+    return pollVideo(this, { ...video, success: video.success || ["completed"], failure: video.failure || ["failed"], statusPath: video.statusPath || "status", errorPath: video.errorPath || "error.message" });
+  }
+  fail("无法恢复该媒体任务");
 }
 
 export default {
@@ -1639,8 +1699,18 @@ export default {
       },
       {
         "id": "suno",
-        "label": "Suno 音乐",
-        "type": "audio"
+        "label": "Suno v6 · 全能音乐",
+        "type": "audio",
+        "music": {
+          "lyrics": true,
+          "instrumental": true,
+          "extend": true,
+          "versions": ["suno-v6", "suno-v6-mini", "suno-v6-wild"],
+          "maxLyrics": 5000,
+          "maxStyle": 1000,
+          "maxTitle": 100,
+          "maxDescribe": 500
+        }
       }
     ],
   generateImage,
