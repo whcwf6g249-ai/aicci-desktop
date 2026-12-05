@@ -36,6 +36,10 @@ const router = createRouter({
       path: "/music",
       component: () => import("@/pages/music/index.vue"),
     },
+    {
+      path: "/codex",
+      component: () => import("@/pages/codex/index.vue"),
+    },
     adminRoute,
   ],
 });

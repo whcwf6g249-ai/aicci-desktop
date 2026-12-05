@@ -42,7 +42,26 @@ export default async function initializeProviders(dataDirectory: string, bundled
   const parsed = validateTextProviderSource(bundled);
   const settings = { ...conf.get("settings", {}) } as Record<string, unknown>;
   const current = Array.isArray(settings.customProviders) ? settings.customProviders as Record<string, unknown>[] : [];
-  if (current.some(provider => typeof provider?.id === "string" && provider.id.toLowerCase() === "aicci")) return;
+  const existing = current.find(provider => typeof provider?.id === "string" && provider.id.toLowerCase() === "aicci");
+  if (existing) {
+    // ACT: 早期版本可能留下 models 为空或地址缺失的 AICCI 条目，导致用户填了密钥却拉不到任何模型。
+    // 仅在字段缺失时用发行包内置配置补齐，用户已填的密钥与自定义模型一律保留。
+    const models = Array.isArray(existing.models) ? existing.models : [];
+    const needsModels = models.length === 0;
+    const needsUrl = typeof existing.apiUrl !== "string" || !existing.apiUrl.trim();
+    const needsProtocol = typeof existing.protocol !== "string" || !existing.protocol.trim();
+    if (!needsModels && !needsUrl && !needsProtocol) return;
+    settings.customProviders = current.map(provider => provider === existing ? {
+      ...existing,
+      apiKey: typeof existing.apiKey === "string" ? existing.apiKey : "",
+      ...(needsModels ? { models: parsed.configuration.models } : {}),
+      ...(needsUrl ? { apiUrl: parsed.configuration.apiUrl } : {}),
+      ...(needsProtocol ? { protocol: parsed.configuration.protocol } : {}),
+      ...(existing.headers === undefined && parsed.configuration.headers ? { headers: parsed.configuration.headers } : {}),
+    } : provider);
+    conf.set("settings", settings);
+    return;
+  }
   settings.customProviders = [...current, {
     id: parsed.id,
     label: parsed.label,

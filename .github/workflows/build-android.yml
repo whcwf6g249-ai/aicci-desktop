@@ -50,6 +50,9 @@ jobs:
         shell: pwsh
         run: bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
 
+      - name: 恢复内置 Codex 运行时
+        run: bun scripts/aicci/setup-codex.mjs --version 0.174.0
+
       - name: 安装依赖
         run: bun install --frozen-lockfile
 

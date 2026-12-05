@@ -208,6 +208,16 @@ export async function refreshModelChoices(fresh = false, signal?: AbortSignal) {
   if (version === multiTenantVersion) applyModelReasoning(models);
 }
 
+// ACT: 手动重新同步网站模型目录。先让服务端拉最新目录，再清空本地缓存重读，
+// 解决“密钥已配置但下拉框仍为空/新模型不出现”的问题。
+export async function resyncAicciModels() {
+  const result = await http<{ text: number; media: number; total: number }>({ method: "POST", url: "/api/credential/resync" });
+  invalidateNodeModels("language");
+  invalidateNodeModels("media");
+  await refreshModelChoices(true);
+  return result;
+}
+
 subscribeNodeModels(type => {
   if (type !== "language" || !settingsReady) return;
   void refreshModelChoices().catch(error => { ElMessage.error(error instanceof Error ? error.message : "读取模型推理等级失败"); });

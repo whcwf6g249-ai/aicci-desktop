@@ -22,7 +22,11 @@
           @keyup.enter="save" />
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
         <el-button :loading="verifying" @click="verify">验证</el-button>
+        <el-button v-if="configured" :loading="resyncing" @click="resync">重新同步</el-button>
       </div>
+      <p v-if="verifySummary" class="hint">
+        上次验证：共 {{ verifySummary.total }} 个模型（文本 {{ verifySummary.chat }} · 图像 {{ verifySummary.image }} · 视频 {{ verifySummary.video }} · 音乐 {{ verifySummary.music }}）
+      </p>
       <p class="hint">密钥仅保存在本机 <code>data/settings.json</code>，不会上传到任何服务器。</p>
     </section>
 
@@ -60,13 +64,16 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
-import { refreshModelChoices, saveSettings, settings } from "@/stores/settings";
+import { refreshModelChoices, resyncAicciModels, saveSettings, settings } from "@/stores/settings";
 import { invalidateNodeModels } from "@toonflow/nodes-scaffold/nodeAi";
 import http from "@/lib/http";
 
 const draft = ref("");
 const saving = ref(false);
 const verifying = ref(false);
+const resyncing = ref(false);
+type CatalogSummary = { total: number; chat: number; image: number; video: number; music: number };
+const verifySummary = ref<CatalogSummary | null>(null);
 
 const saved = computed(() => typeof settings.value.aicciApiKey === "string" ? settings.value.aicciApiKey.trim() : "");
 const configured = computed(() => saved.value.length > 0);
@@ -103,12 +110,35 @@ async function verify() {
   if (verifying.value) return;
   verifying.value = true;
   try {
-    const result = await http<{ count: number }>({ method: "POST", url: "/api/credential/verify", data: { apiKey: draft.value.trim() || undefined } });
-    ElMessage.success(`密钥可用，可访问 ${result.count} 个模型`);
+    // ACT: 验证通过时服务端会同步把目录写入缓存，这里再清一次前端缓存即可立刻看到模型。
+    const result = await http<{ count: number; summary: CatalogSummary; applied: number }>({
+      method: "POST", url: "/api/credential/verify", data: { apiKey: draft.value.trim() || undefined },
+    });
+    verifySummary.value = result.summary ?? null;
+    invalidateNodeModels("language");
+    invalidateNodeModels("media");
+    await refreshModelChoices(true);
+    const s = result.summary;
+    ElMessage.success(s
+      ? `密钥可用：文本 ${s.chat} · 图像 ${s.image} · 视频 ${s.video} · 音乐 ${s.music}`
+      : `密钥可用，可访问 ${result.count} 个模型`);
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "验证失败");
   } finally {
     verifying.value = false;
+  }
+}
+
+async function resync() {
+  if (resyncing.value) return;
+  resyncing.value = true;
+  try {
+    const result = await resyncAicciModels();
+    ElMessage.success(`已同步 ${result.total} 个模型（文本 ${result.text} · 媒体 ${result.media}）`);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "同步失败");
+  } finally {
+    resyncing.value = false;
   }
 }
 </script>

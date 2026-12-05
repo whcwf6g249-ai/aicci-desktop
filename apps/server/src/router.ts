@@ -238,6 +238,8 @@ import route235 from "./routes/workspaces/files/stream";
 import route236 from "./routes/workspaces/files/write";
 import route237 from "./routes/workspaces/list";
 import route238 from "./routes/workspaces/selectDirectory";
+import route239 from "./routes/codex/index";
+import route240 from "./routes/credential/resync";
 
 export default (app: Express) => {
   app.use("/api/agent", route1);
@@ -478,4 +480,6 @@ export default (app: Express) => {
   app.use("/api/workspaces/files/write", route236);
   app.use("/api/workspaces/list", route237);
   app.use("/api/workspaces/selectDirectory", route238);
+  app.use("/api/codex", route239);
+  app.use("/api/credential/resync", route240);
 }

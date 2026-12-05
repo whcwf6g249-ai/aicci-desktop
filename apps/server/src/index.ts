@@ -13,6 +13,8 @@ const dataDirectory = process.env.TOONFLOW_DATA_DIR ?? resolve(appDirectory, "da
 process.env.TOONFLOW_BUILTIN_PROVIDERS_DIR ??= resolve(appDirectory, fromSource ? "apps/server/resources/builtinProviders" : "builtinProviders");
 // ACT: 内置 Claude Code 随发行包拷贝到应用根目录，源码模式直接读仓库资源。
 process.env.TOONFLOW_CLAUDE_CODE_DIR ??= resolve(appDirectory, fromSource ? "apps/server/resources/claude-code" : "claudeCode");
+// ACT: 内置 Codex 随发行包拷贝到应用根目录，源码模式直接读仓库资源。
+process.env.TOONFLOW_CODEX_DIR ??= resolve(appDirectory, fromSource ? "apps/server/resources/codex" : "codex");
 const app = await createApp({
   webRoot: resolve(appDirectory, "build/web"),
   appVersion: config.app.version,

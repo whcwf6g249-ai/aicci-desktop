@@ -34,6 +34,10 @@
           <icon-terminal-2 :size="18" aria-hidden="true" />
           <span class="sidebarText">Claude Code</span>
         </button>
+        <button class="sidebarItem" type="button" aria-label="Codex 编码台" title="Codex 编码台" @click="router.push('/codex')">
+          <icon-code :size="18" aria-hidden="true" />
+          <span class="sidebarText">Codex 编码台</span>
+        </button>
         <button class="sidebarItem" type="button" aria-label="音乐生成" title="音乐生成" @click="router.push('/music')">
           <icon-music :size="18" aria-hidden="true" />
           <span class="sidebarText">音乐生成</span>
@@ -73,7 +77,7 @@ import axios from "axios";
 import { defineAsyncComponent, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, type ScrollbarInstance } from "element-plus";
-import { IconHome, IconCompass, IconFolder, IconMusic, IconTerminal2, IconVector } from "@tabler/icons-vue";
+import { IconCode, IconHome, IconCompass, IconFolder, IconMusic, IconTerminal2, IconVector } from "@tabler/icons-vue";
 import type { HomeAdvertisement, HomeAdvertisements } from "@toonflow/server/channel";
 import logoUrl from "@toonflow/assets/logo.svg";
 import { useWorkspaceStore, type Project } from "@/stores/workspace";

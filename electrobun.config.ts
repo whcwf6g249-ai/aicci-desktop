@@ -1,5 +1,9 @@
 import type { ElectrobunConfig } from "./.hutch/devkit/api/config/ElectrobunConfig.ts";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import runtimeInfo from "./apps/desktop/runtimeInfo.json" with { type: "json" };
+
+const projectRoot = resolve(import.meta.dirname);
 
 const startupTarget = process.platform === "darwin" ? (process.arch === "x64" ? "macX64" : "macArm64")
   : process.platform === "win32" && process.arch === "x64" ? "windowsX64" : undefined;
@@ -52,6 +56,10 @@ export default {
       "packages/skills": "skills",
       "apps/server/resources/builtinProviders": "builtinProviders",
       "apps/server/resources/claude-code": "claudeCode",
+      // ACT: Codex 运行时体积大，不纳入 git；仅在 setup-codex 已安装时打包。
+      ...(existsSync(resolve(projectRoot, "apps/server/resources/codex/bin/codex.js")) ? {
+        "apps/server/resources/codex": "codex",
+      } : {}),
       ...(startupTarget ? {
         "packages/startup/assets/startup.json": "startup/startup.json",
         "packages/startup/assets/license.txt": "startup/license.txt",

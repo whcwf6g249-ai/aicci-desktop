@@ -114,6 +114,8 @@ const describe = ref("");
 const running = ref(false);
 const tracks = ref<Track[]>([]);
 const musicModels = shallowRef<{ modelId: string; label: string }[]>([{ modelId: "suno", label: "Suno v6 · 全能音乐" }]);
+// ACT: 创作型 Suno 模型白名单；音轨分离、裁剪、变速等工具模型不进生成页。
+const coreMusicModel = /^(suno|suno_custom|suno_music|suno_extend|suno_lyrics|suno_inspo|suno_prompts|suno_free2|suno_with_voice)$/;
 const apiKeyConfigured = ref(false);
 const keyDraft = ref("");
 const savingKey = ref(false);
@@ -229,7 +231,11 @@ onMounted(async () => {
   try {
     const models = await http<{ providerId: string; modelId: string; label: string; type: string }[]>({ method: "GET", url: "/api/ai/media/models" });
     const music = models.filter(item => item.providerId.toLowerCase() === "aicci" && /suno|music|音乐/i.test(item.modelId + item.label));
-    if (music.length) musicModels.value = music.map(item => ({ modelId: item.modelId, label: item.label }));
+    // ACT: 上游 music 分类里既有创作模型（suno/suno_custom/extend/lyrics…），也有音轨分离、裁剪、变速等工具模型。
+    // 生成页只列创作模型，避免下拉框被 30 多个工具项淹没；找不到时退回全部，保证上游改名后仍可用。
+    const core = music.filter(item => coreMusicModel.test(item.modelId.toLowerCase()));
+    const picked = core.length ? core : music;
+    if (picked.length) musicModels.value = picked.map(item => ({ modelId: item.modelId, label: item.label }));
   } catch { /* 保留默认模型 */ }
 });
 </script>

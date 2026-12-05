@@ -89,6 +89,21 @@ function parseCatalog(raw: unknown): { text: CatalogTextModel[]; media: CatalogM
   return { text, media };
 }
 
+// ACT: 允许调用方（密钥验证、设置保存）把已经拿到的目录直接落入缓存，
+// 避免同一次操作重复请求上游，也让“填完密钥立刻可见模型”成为确定行为。
+export function applyAicciCatalog(data: unknown): number {
+  const parsed = parseCatalog(data);
+  // ACT: 只在拿到非空目录时才替换缓存，避免网络异常/权限问题把模型列表清空。
+  if (parsed.text.length || parsed.media.length) {
+    state.text = parsed.text;
+    state.media = parsed.media;
+    state.catalogVersion = typeof (data as { catalog_version?: unknown })?.catalog_version === "string"
+      ? (data as { catalog_version: string }).catalog_version : "";
+    state.fetchedAt = Date.now();
+  }
+  return parsed.text.length + parsed.media.length;
+}
+
 export async function refreshAicciCatalog(signal?: AbortSignal): Promise<void> {
   const apiKey = getAicciApiKey();
   if (!apiKey) return;
@@ -101,16 +116,7 @@ export async function refreshAicciCatalog(signal?: AbortSignal): Promise<void> {
       redirect: "error",
     });
     if (!response.ok) return;
-    const data = await response.json();
-    const parsed = parseCatalog(data);
-    // ACT: 只在拿到非空目录时才替换缓存，避免网络异常/权限问题把模型列表清空。
-    if (parsed.text.length || parsed.media.length) {
-      state.text = parsed.text;
-      state.media = parsed.media;
-      state.catalogVersion = typeof (data as { catalog_version?: unknown })?.catalog_version === "string"
-        ? (data as { catalog_version: string }).catalog_version : "";
-      state.fetchedAt = Date.now();
-    }
+    applyAicciCatalog(await response.json());
   } catch { /* 拉取失败保留上一次成功的缓存 */ }
 }
 
