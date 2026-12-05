@@ -13,6 +13,7 @@ import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/
 import { beginGeneration, getProviderPrice } from "@/utils/media/billing";
 import { detectMimeType, readPriceReference } from "@/utils/media/priceReference";
 import { modelGateway } from "@/utils/multiTenant/gateway";
+import { musicTrackSchema } from "@/utils/media/schemas";
 
 const maxMediaSize = 100 * 1024 * 1024;
 
@@ -43,6 +44,7 @@ const mediaExtensions: Record<string, string> = {
   "image/avif": "avif", "image/bmp": "bmp", "image/tiff": "tiff",
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "video/ogg": "ogv",
   "audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg", "audio/webm": "webm",
+  "text/plain": "txt",
   "audio/flac": "flac", "audio/aac": "aac", "audio/mp4": "m4a", "audio/opus": "opus", "audio/pcm": "pcm",
 };
 
@@ -147,7 +149,7 @@ async function downloadAsset(url: string, signal?: AbortSignal) {
   return { bytes: Buffer.concat(chunks, size), mimeType: response.headers.get("content-type") ?? "" };
 }
 
-async function assetBytes(asset: MediaAsset, mediaType: "image" | "video" | "audio", signal?: AbortSignal) {
+async function assetBytes(asset: MediaAsset, mediaType: "image" | "video" | "audio", lyricsOnly: boolean, signal?: AbortSignal) {
   if (!asset || asset.mediaType !== mediaType) invalid("供应商返回的媒体类型不正确");
   let bytes: Uint8Array;
   let mimeType = asset.mimeType ?? "";
@@ -166,6 +168,9 @@ async function assetBytes(asset: MediaAsset, mediaType: "image" | "video" | "aud
     bytes = asset.data;
   } else { return invalid("供应商返回了无效的媒体结果"); }
   if (!bytes.byteLength || bytes.byteLength > maxMediaSize) invalid("生成文件为空或超过 100 MB");
+  if (lyricsOnly && asset.type === "binary" && mimeType === "text/plain" && musicTrackSchema.safeParse(asset.music).data?.lyrics) {
+    return { bytes, mimeType };
+  }
   mimeType = detectMimeType(bytes, mimeType);
   if (!mimeType.startsWith(`${mediaType}/`) || !mediaExtensions[mimeType]) invalid("生成结果不是支持的图片、视频或音频格式");
   return { bytes, mimeType };
@@ -178,7 +183,8 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
   }
   return assets.every(asset => asset.type === "url") ? assets.map(asset => {
     const value = asset as Extract<MediaAsset, { type: "url" }>;
-    return { type: "url" as const, mediaType, url: value.url, ...(typeof value.mimeType === "string" ? { mimeType: value.mimeType } : {}) };
+    const music = mediaType === "audio" ? musicTrackSchema.safeParse(value.music).data : undefined;
+    return { type: "url" as const, mediaType, url: value.url, ...(typeof value.mimeType === "string" ? { mimeType: value.mimeType } : {}), ...(music ? { music } : {}) };
   }) : undefined;
 }
 
@@ -307,6 +313,7 @@ async function executeMedia(
   await resolveWorkspacePath(directory, outputDirectory, true);
   const checkpoint = task?.checkpoint;
   const saved = new Map<number, GeneratedMedia>();
+  const lyricsOnly = mediaType === "audio" && isAicciProvider(request.providerId) && request.modelId.toLowerCase().startsWith("suno") && request.other?.action === "LYRICS";
   for (const file of checkpoint?.files ?? []) {
     const expected = join(outputDirectory, `${mediaType}${task!.taskId.replaceAll("-", "")}${file.index}.${mediaExtensions[file.mimeType]}`).replace(/\\/g, "/");
     if (file.path !== expected || file.mediaType !== mediaType) invalid("任务结果文件记录与原生成请求不匹配");
@@ -316,7 +323,7 @@ async function executeMedia(
       if (!info.isFile() || info.size > maxMediaSize) invalid("任务结果文件已被修改，不能覆盖");
       const bytes = await readFile(path, { signal });
       if (createHash("sha256").update(bytes).digest("hex") !== file.hash) invalid("任务结果文件已被修改，不能覆盖");
-      saved.set(file.index, { path: file.path, mimeType: file.mimeType, mediaType });
+      saved.set(file.index, { path: file.path, mimeType: file.mimeType, mediaType, ...(file.music ? { music: file.music } : {}) });
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   }
   if (checkpoint?.assetCount && saved.size === checkpoint.assetCount && [...saved.keys()].every(index => index >= 0 && index < checkpoint.assetCount!)) {
@@ -365,7 +372,7 @@ async function executeMedia(
       const existing = saved.get(index);
       if (existing) { result.push(existing); continue; }
       let content: Awaited<ReturnType<typeof assetBytes>>;
-      try { content = await assetBytes(assets[index]!, mediaType, signal); }
+      try { content = await assetBytes(assets[index]!, mediaType, lyricsOnly, signal); }
       catch (cause) {
         if (refreshed || !checkpoint?.providerData || (cause as { code?: string } | null)?.code !== "MEDIA_ASSET_URL_EXPIRED") throw cause;
         // 下载地址过期时只重新查询原任务一次，不重提生成，也不无限重试同一失效地址。
@@ -373,7 +380,7 @@ async function executeMedia(
         refreshed = true;
         if (!Array.isArray(assets) || assets.length !== checkpoint.assetCount) invalid("恢复任务的结果数量发生变化");
         await task!.save({ assets: resumableAssets(assets, mediaType) });
-        content = await assetBytes(assets[index]!, mediaType, signal);
+        content = await assetBytes(assets[index]!, mediaType, lyricsOnly, signal);
       }
       const { bytes, mimeType } = content;
       signal?.throwIfAborted();
@@ -384,7 +391,8 @@ async function executeMedia(
       const release = lockWorkspaceFiles([path]);
       try {
         await mkdir(output.path, { recursive: true });
-        const outputFile = { path: relative(directory, path).replace(/\\/g, "/"), mimeType, mediaType };
+        const music = mediaType === "audio" ? musicTrackSchema.safeParse(assets[index]?.music).data : undefined;
+        const outputFile = { path: relative(directory, path).replace(/\\/g, "/"), mimeType, mediaType, ...(music ? { music } : {}) };
         if (task) {
           const fileRecord = { ...outputFile, index, hash: createHash("sha256").update(bytes).digest("hex") };
           await task.save({ files: [...(checkpoint?.files ?? []).filter(item => item.index !== index), fileRecord] });

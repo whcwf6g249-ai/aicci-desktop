@@ -8,7 +8,7 @@ export async function* readAgentEvents<T extends { type: string; message?: unkno
     const error = await response.json().catch(() => null);
     throw Object.assign(new Error(error?.message || `请求失败（${response.status}）`), { terminal: true });
   }
-  if (!response.body) throw new Error("未收到响应流");
+  if (!response.body) throw Object.assign(new Error("未收到响应流"), { terminal: true });
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   const cancelReader = () => { void reader.cancel().catch(() => {}); };
   signal.addEventListener("abort", cancelReader, { once: true });
@@ -30,8 +30,12 @@ export async function* readAgentEvents<T extends { type: string; message?: unkno
         yield event;
         signal.throwIfAborted();
       }
-      if (done) throw new Error("连接已中断，请重试");
+      // ACT: 标记 terminal 让上层清理「正在生成」状态，否则输入框会一直卡在运行中。
+      if (done) throw Object.assign(new Error("连接已中断，请重试"), { terminal: true });
     }
+  } catch (error) {
+    if (signal.aborted || (error as { terminal?: boolean })?.terminal) throw error;
+    throw Object.assign(new Error("连接已中断，请重试", { cause: error }), { terminal: true });
   } finally {
     signal.removeEventListener("abort", cancelReader);
     cancelReader();

@@ -44,6 +44,14 @@ export const videoGenerationSchema = z.strictObject({
     z.array(referenceMode).min(1).max(3),
   ]).optional(),
 });
+export const musicTrackSchema = z.object({
+  id: z.string().max(200).optional(),
+  title: z.string().max(256).optional(),
+  lyrics: z.string().max(10_000).optional(),
+  duration: z.number().finite().positive().optional(),
+  coverUrl: z.url({ protocol: /^https?$/ }).max(4096).optional(),
+});
+
 export const audioGenerationSchema = z.strictObject({
   providerId: sharedFields.providerId,
   modelId: sharedFields.modelId,

@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync, writeAtomicSync } from "@toonflow/file";
 import { file } from "@toonflow/file/bun";
-import { resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { promisify } from "node:util";
 import { dlopen, ptr } from "bun:ffi";
 import type { DesktopRuntime, PluginInstallRequest } from "@toonflow/server/desktop";
@@ -54,6 +54,38 @@ if (process.platform === "darwin" && pendingUrlData) {
   }
 }
 
+async function ensureWindowsShortcuts(installDirectory: string) {
+  const launcher = resolve(installDirectory, "app", "Resources", "app", "startupLauncher.exe");
+  const icon = resolve(installDirectory, "app", "Resources", "app.ico");
+  if (!existsSync(launcher)) return;
+  const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
+  // ACT: 自动更新不经过 NSIS，快捷方式丢失或被杀毒软件清理后不会自行恢复，启动时补齐。
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    "$shell = New-Object -ComObject WScript.Shell",
+    "$targets = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))",
+    "foreach ($dir in $targets) {",
+    "  try {",
+    "    if (-not $dir) { continue }",
+    "    $path = Join-Path $dir 'AICCI.lnk'",
+    "    if (-not (Test-Path -LiteralPath $path)) {",
+    "      $shortcut = $shell.CreateShortcut($path)",
+    `      $shortcut.TargetPath = ${quote(launcher)}`,
+    `      $shortcut.WorkingDirectory = ${quote(dirname(launcher))}`,
+    `      $shortcut.IconLocation = ${quote(`${icon},0`)}`,
+    "      $shortcut.Save()",
+    "    }",
+    "    $legacy = Join-Path $dir 'Toonflow.lnk'",
+    `    if ((Test-Path -LiteralPath $legacy) -and $shell.CreateShortcut($path).TargetPath -eq ${quote(launcher)} -and $shell.CreateShortcut($legacy).TargetPath -eq ${quote(launcher)}) {`,
+    "      Remove-Item -LiteralPath $legacy",
+    "    }",
+    "  } catch { [Console]::Error.WriteLine($_.Exception.Message) }",
+    "}",
+  ].join("\n");
+  const { stderr } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { windowsHide: true, timeout: 20000 });
+  if (stderr.trim()) console.error("修复桌面快捷方式失败：", stderr.trim());
+}
+
 async function restoreInstallRegistration(installDirectory: string) {
   const uninstaller = resolve(installDirectory, "UninstallNSIS.exe");
   if (process.platform === "win32" && existsSync(uninstaller)) {
@@ -87,6 +119,8 @@ async function restoreInstallRegistration(installDirectory: string) {
     } catch (error) {
       console.error("恢复桌面安装注册信息失败：", error);
     }
+    // ACT: 快捷方式与注册表相互独立，注册失败也要尝试补齐桌面入口。
+    await ensureWindowsShortcuts(installDirectory).catch(error => console.error("补齐桌面快捷方式失败：", error));
   }
 }
 
@@ -452,6 +486,17 @@ async function start() {
         return path ?? null;
       },
       async selectDirectory() {
+        if (process.platform === "win32") {
+          // ACT: SDK 的目录选择在 Windows 选完目录返回时会结束整个应用；改用独立助手进程，路径经 base64 回传。
+          const executable = resolve(PATHS.RESOURCES_FOLDER, "app", "folderPicker.exe");
+          if (!existsSync(executable)) throw new Error(t`目录选择组件缺失，请重新安装 AICCI`);
+          const { stdout } = await execFileAsync(executable, [homedir()], { windowsHide: true, encoding: "utf8" });
+          const results = [...stdout.matchAll(/^toonflowSelectFolder:([A-Za-z0-9+/]*={0,2})\r?$/gm)];
+          if (results.length !== 1) throw new Error(t`目录选择器返回了无效的路径`);
+          const selected = Buffer.from(results[0]![1]!, "base64").toString("utf8");
+          if (selected && !isAbsolute(selected)) throw new Error(t`目录选择器返回了无效的路径`);
+          return selected || null;
+        }
         const [path] = await Utils.openFileDialog({ startingFolder: homedir(), canChooseFiles: false, canChooseDirectory: true, allowsMultipleSelection: false });
         return path ?? null;
       },

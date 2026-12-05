@@ -63,7 +63,15 @@ type MediaInput =
   | { type: "base64"; data: string; mimeType: string; name?: string }
   | { type: "binary"; data: Uint8Array; mimeType: string; name?: string };
 
-type MediaAsset = MediaInput & { mediaType: "image" | "video" | "audio" };
+interface MusicTrackInfo {
+  id?: string;
+  title?: string;
+  lyrics?: string;
+  duration?: number;
+  coverUrl?: string;
+}
+
+type MediaAsset = MediaInput & { mediaType: "image" | "video" | "audio"; music?: MusicTrackInfo };
 
 type MediaImageInfo = { width: number; height: number; format: string };
 type MediaImageResizeOptions = { width?: number; height?: number; format?: "jpeg" | "png" | "webp"; quality?: number };

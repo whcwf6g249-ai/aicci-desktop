@@ -141,6 +141,7 @@ export interface GeneratedMedia {
   path: string;
   mimeType: string;
   mediaType: "image" | "video" | "audio";
+  music?: MusicTrackInfo;
 }
 
 export interface MediaContext {

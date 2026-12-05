@@ -295,7 +295,7 @@ async function openCanvas() {
   const recent = [...workspaceStore.projectList].sort((left, right) => right.lastOpenedAt - left.lastOpenedAt)[0];
   if (recent) return openProject(recent);
   showSection("projects");
-  ElMessage.info("画布跟着项目走，请先新建一个项目并选择空文件夹");
+  ElMessage.info("画布跟着项目走，请先新建一个项目并选择项目文件夹");
 }
 
 // 首页面板传入创作请求；项目面板不传，改为选择文件夹新建或打开。
@@ -306,7 +306,7 @@ async function createProject(request?: NonNullable<typeof workspaceStore.pending
   creating.value = true;
   try {
     const { directory, empty } = await useWorkspaceFiles(path).list();
-    if (request && !empty) return ElMessage.warning("该文件夹不为空，请重新选择空文件夹；已有项目请使用“新建项目”入口或点击项目列表打开。");
+    // ACT: 允许选择已有的项目或素材目录；只有空目录才初始化默认画布，不覆盖用户已有文件。
     if (empty) await useWorkspaceFiles(directory).writeJson("画布1.json", { toonflowCanvas: true, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }, true);
     await workspaceStore.openProject(directory);
     if (request && (request.prompt.trim() || request.attachments?.length)) {
