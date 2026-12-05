@@ -1,8 +1,0 @@
-name: 调度探针
-on:
-  workflow_dispatch:
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "runner ok"
