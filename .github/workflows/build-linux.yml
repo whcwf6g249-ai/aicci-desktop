@@ -112,6 +112,9 @@ jobs:
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          TOS_ACCESS_KEY_ID: ${{ secrets.TOS_ACCESS_KEY_ID }}
+          TOS_SECRET_ACCESS_KEY: ${{ secrets.TOS_SECRET_ACCESS_KEY }}
+          TOS_BUCKET: ${{ secrets.TOS_BUCKET }}
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.ssh"
@@ -119,21 +122,8 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > "$key"
           chmod 600 "$key"
           server="${DEPLOY_HOST:-47.83.157.89}"
-          remote="root@$server"
-          dir="build/desktop/artifacts"
-          # 归档/校验先传，update.json 最后传，避免客户端先读到新清单却拿不到归档。
-          payload=()
-          while IFS= read -r f; do [ -n "$f" ] && payload+=("$f"); done < <(find "$dir" -maxdepth 2 -type f \( -name '*.deb' -o -name '*.tar.zst' -o -name '*checksum.json' -o -name '*.patch' \) | sort)
-          manifests=()
-          while IFS= read -r f; do [ -n "$f" ] && manifests+=("$f"); done < <(find "$dir" -maxdepth 2 -type f -name '*-update.json' | sort)
-          if [ "${#payload[@]}" -eq 0 ] || [ "${#manifests[@]}" -eq 0 ]; then echo "没有找到可发布的安装包或更新清单" >&2; exit 1; fi
-          for f in "${payload[@]}" "${manifests[@]}"; do
-            echo "上传 $(basename "$f")（$(( $(stat -c%s "$f") / 1048576 )) MB）"
-            scp -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$f" "${remote}:/root/aicci-update/public/"
-          done
-          # 用 find 逐模式设置权限，避免某个模式无匹配时 chmod 报错导致整步失败。
-          ssh -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$remote" \
-            "find /root/aicci-update/public -maxdepth 1 -type f \( -name '*.deb' -o -name '*.tar.zst' -o -name '*checksum.json' -o -name '*.patch' -o -name '*update.json' \) -exec chmod 644 {} +"
+          # 统一发布脚本：staging 上传 → 摘要校验 → 备份旧清单 → 原子切换 → 自检 → 失败回滚。
+          bun scripts/aicci/publish-update.ts --dir "build/desktop/artifacts" --host "root@$server" --key "$key"
 
       - name: 写入构建摘要
         run: |

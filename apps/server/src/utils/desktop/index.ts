@@ -8,9 +8,16 @@ import { messageError } from "@toonflow/i18n/errors";
 import { getAicciApiKey } from "@/utils/credential";
 
 const updateBaseUrls = {
+  // TOS 传输加速：对象为公共读，不能携带 Authorization（TOS 会按无效签名拒绝）。
+  tos: "https://6663.tos-accelerate.volces.com",
   official: "https://api.lolol1010.icu/desktopUpdates",
   github: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest/download",
 };
+interface UpdateSource {
+  baseUrl: string;
+  /** true 表示该源匿名可读，请求时不能带 Bearer token。 */
+  anonymous: boolean;
+}
 const updateRuntimeId = crypto.randomUUID();
 let cancelledUpdateAttempt: string | undefined;
 
@@ -84,11 +91,23 @@ export function isValidUpdateUrl(value: unknown): value is string {
   return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password && !url.search && !url.hash;
 }
 
-function getUpdateBaseUrl(): string {
+/**
+ * 更新源优先级：TOS（CDN 加速、匿名读）→ 自建源（带密钥，兜底老客户端与 TOS 异常）。
+ * 自定义源与 GitHub 保持单源，避免把用户显式选择覆盖掉。
+ */
+function getUpdateSources(): UpdateSource[] {
   const settings = conf.get("settings", {});
-  if (settings.desktopUpdateSource === "github") return updateBaseUrls.github;
-  if (settings.desktopUpdateSource === "custom" && isValidUpdateUrl(settings.desktopUpdateCustomUrl)) return settings.desktopUpdateCustomUrl;
-  return updateBaseUrls.official;
+  if (settings.desktopUpdateSource === "github") return [{ baseUrl: updateBaseUrls.github, anonymous: false }];
+  if (settings.desktopUpdateSource === "custom" && isValidUpdateUrl(settings.desktopUpdateCustomUrl))
+    return [{ baseUrl: settings.desktopUpdateCustomUrl, anonymous: false }];
+  return [
+    { baseUrl: updateBaseUrls.tos, anonymous: true },
+    { baseUrl: updateBaseUrls.official, anonymous: false },
+  ];
+}
+
+function getSourceToken(source: UpdateSource, updateToken: string) {
+  return source.anonymous ? "" : updateToken;
 }
 
 // ACT: 自建更新源支持 Bearer 鉴权；未单独配置时复用统一密钥，保持「一个密钥」体验。
@@ -154,13 +173,13 @@ export async function getDesktopUpdate(req: Request): Promise<updateSnapshot> {
   const local = await updater.getLocalInfo();
   const { version, channel, hash } = local;
   const update = updater.updateInfo();
-  const updateBaseUrl = getUpdateBaseUrl();
-  const validUpdate = state.checkedBaseUrl === updateBaseUrl;
+  const sources = getUpdateSources().map(item => item.baseUrl);
+  const validUpdate = !!state.checkedBaseUrl && sources.includes(state.checkedBaseUrl);
   const applyError = state.applyingUpdate && state.updateHandoffComplete ? update?.error : undefined;
   const installFailure = getInstallFailure(local, applyError);
   if (applyError) state.applyingUpdate = false;
   // ACT: 安装失败跨重启保留，不被切换更新源或普通联网错误覆盖。
-  const error = installFailure?.message || (state.lastBaseUrl === updateBaseUrl ? state.updateError || (validUpdate ? update?.error || "" : "") : "") || update?.installError || "";
+  const error = installFailure?.message || (state.lastBaseUrl && sources.includes(state.lastBaseUrl) ? state.updateError || (validUpdate ? update?.error || "" : "") : "") || update?.installError || "";
   return {
     version, channel, hash,
     latestVersion: validUpdate ? update?.version || "" : "",
@@ -183,18 +202,25 @@ export async function checkDesktopUpdate(req: Request): Promise<void> {
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
   state.checkingUpdate = true;
   state.updateError = "";
-  const updateBaseUrl = getUpdateBaseUrl();
+  const sources = getUpdateSources();
   const updateToken = getUpdateToken();
   state.checkedBaseUrl = undefined;
-  state.lastBaseUrl = updateBaseUrl;
   try {
-    state.updateError = (await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.checkForUpdate())).error || "";
-    if (!state.updateError) {
-      await assertUpdateVersion(updater, state);
-      state.checkedBaseUrl = updateBaseUrl;
+    // ACT: 依次尝试 TOS 与自建源；只有成功校验版本的源才记为已检查，下载时沿用同一个源。
+    for (const source of sources) {
+      state.lastBaseUrl = source.baseUrl;
+      try {
+        const result = await withUpdateSource(updater, source.baseUrl, getSourceToken(source, updateToken), () => updater.checkForUpdate());
+        state.updateError = result.error || "";
+        if (state.updateError) continue;
+        await assertUpdateVersion(updater, state);
+        state.checkedBaseUrl = source.baseUrl;
+        state.updateError = "";
+        break;
+      } catch (error) {
+        state.updateError = error instanceof Error ? error : String(error);
+      }
     }
-  } catch (error) {
-    state.updateError = error instanceof Error ? error : String(error);
   } finally {
     state.checkingUpdate = false;
   }
@@ -207,10 +233,9 @@ export async function downloadDesktopUpdate(req: Request): Promise<void> {
     throw Object.assign(new Error("当前客户端不支持应用内更新，请下载安装包。"), { status: 400 });
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
-  const updateBaseUrl = getUpdateBaseUrl();
+  const source = getUpdateSources().find(item => item.baseUrl === state.checkedBaseUrl);
+  if (!source) throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   const updateToken = getUpdateToken();
-  if (state.checkedBaseUrl !== updateBaseUrl)
-    throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateAvailable)
     throw Object.assign(new Error("请先检查并确认有可用更新。"), { status: 400 });
   state.downloadingUpdate = true;
@@ -232,7 +257,7 @@ export async function downloadDesktopUpdate(req: Request): Promise<void> {
         state.updateProgress = { ...state.updateProgress, phase: "preparing", received: state.updateProgress?.received ?? 0 };
       }
     });
-    await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.downloadUpdate!());
+    await withUpdateSource(updater, source.baseUrl, getSourceToken(source, updateToken), () => updater.downloadUpdate!());
     const update = updater.updateInfo();
     if (update?.error || !update?.updateReady) throw new Error(update?.error || "更新包尚未准备完成，请重试。");
     await assertUpdateVersion(updater, state);
@@ -253,10 +278,9 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
     throw Object.assign(new Error("当前客户端不支持应用内更新，请下载安装包。"), { status: 400 });
   if (state.checkingUpdate || state.downloadingUpdate || state.applyingUpdate)
     throw Object.assign(new Error("更新操作正在执行，请稍后再试。"), { status: 409 });
-  const updateBaseUrl = getUpdateBaseUrl();
+  const source = getUpdateSources().find(item => item.baseUrl === state.checkedBaseUrl);
+  if (!source) throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   const updateToken = getUpdateToken();
-  if (state.checkedBaseUrl !== updateBaseUrl)
-    throw Object.assign(new Error("更新源已切换，请重新检查更新。"), { status: 400 });
   if (!updater.updateInfo()?.updateReady)
     throw Object.assign(new Error("请先下载更新。"), { status: 400 });
   state.applyingUpdate = true;
@@ -269,7 +293,7 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
     if (!target?.version || !target.hash) throw new Error("更新包缺少目标版本或构建号，请重新下载。");
     if (updater.usesSystemInstaller) {
       // 用户可在系统安装器中取消或稍后安装，打开窗口就释放互斥，允许再次打开。
-      await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.applyUpdate!());
+      await withUpdateSource(updater, source.baseUrl, getSourceToken(source, updateToken), () => updater.applyUpdate!());
       state.applyingUpdate = false;
       return;
     }
@@ -277,7 +301,7 @@ export async function applyDesktopUpdate(req: Request): Promise<void> {
     attempt = { attemptId: crypto.randomUUID(), runtimeId: updateRuntimeId, channel: local.channel, targetVersion: target.version, targetHash: target.hash };
     // ACT: SDK 可能直接退出进程，必须在交接前写入 app 外的数据目录。
     conf.set("desktopUpdateAttempt", attempt);
-    await withUpdateSource(updater, updateBaseUrl, updateToken, () => updater.applyUpdate!());
+    await withUpdateSource(updater, source.baseUrl, getSourceToken(source, updateToken), () => updater.applyUpdate!());
     const error = updater.updateInfo()?.error;
     if (error) throw new Error(error);
     state.updateHandoffComplete = true;
