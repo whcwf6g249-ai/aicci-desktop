@@ -226,7 +226,10 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     return { provider, request: { ...request, providerId: provider.id, modelId: upstream.upstreamModelId } };
   }
   const info = await getMediaProvider(request.providerId);
-  if (!resume && !info.models.some(model => model.id === request.modelId && model.type === mediaType)) invalid("所选媒体模型不存在或类型不匹配，请重新选择");
+  // ACT: 校验必须基于「内置模型 + 网站目录增补模型」的合并结果。目录新增的模型只在列表侧合并时，
+  // 会出现「能选中、一提交就报不存在」的死角，上游扩充模型后必然复现。
+  const allowedModels = effectiveAicciModels(info) as unknown as { id: string; type: string }[];
+  if (!resume && !allowedModels.some(model => model.id === request.modelId && model.type === mediaType)) invalid("所选媒体模型不存在或类型不匹配，请重新选择");
   const configurations = record(conf.get("settings", {}).mediaProviderConfigs);
   const provider = await loadMediaProviderSource(info.source, applyAicciMediaConfig(info.id, record(configurations[info.id])), signal, undefined, directory, saveTaskData);
   return { provider, request };
