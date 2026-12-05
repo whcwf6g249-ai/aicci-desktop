@@ -95,10 +95,31 @@ export function getConfiguredProviders() {
   return resolved.map(item => mergeAicciCatalog(item));
 }
 
-const builtinModels: Model<KnownApi>[] = getBuiltinProviders().flatMap(provider => getBuiltinModels(provider));
+// ACT: pi-ai 的内置模型库有数百条记录，原先在模块加载时就展开，拖慢服务启动；
+// 每次解析推理档位/上下文又全表 filter，模型列表越大越慢。改为首次使用时建一次 ID 索引。
+type BuiltinModelIndex = { byId: Map<string, Model<KnownApi>[]> };
+let builtinModelIndex: BuiltinModelIndex | undefined;
+
+function getBuiltinModelIndex(): BuiltinModelIndex {
+  if (builtinModelIndex) return builtinModelIndex;
+  const byId = new Map<string, Model<KnownApi>[]>();
+  for (const provider of getBuiltinProviders()) {
+    for (const model of getBuiltinModels(provider)) {
+      const bucket = byId.get(model.id);
+      if (bucket) bucket.push(model);
+      else byId.set(model.id, [model]);
+    }
+  }
+  builtinModelIndex = { byId };
+  return builtinModelIndex;
+}
+
+function findBuiltinModels(id: string) {
+  return getBuiltinModelIndex().byId.get(id) ?? [];
+}
 
 export function getModelReasoning(providerId: string, model: z.infer<typeof providerSchema>["models"][number], protocol: string) {
-  const matches = builtinModels.filter(item => item.id === model.id);
+  const matches = findBuiltinModels(model.id);
   const base = matches.find(item => item.provider.toLowerCase() === providerId.toLowerCase() && item.api === protocol);
   const candidates = base ? [base] : matches;
   const efforts = model.reasoningEfforts;
@@ -133,7 +154,7 @@ export function getModelLimits(providerId: string, model: z.infer<typeof provide
   if (model.contextWindow != null && model.maxOutputTokens != null) {
     return { contextWindow: model.contextWindow, maxTokens: model.maxOutputTokens };
   }
-  const matches = builtinModels.filter(item => item.id === model.id);
+  const matches = findBuiltinModels(model.id);
   const exact = matches.find(item => item.provider === providerId);
   const candidates = exact ? [exact] : matches;
   // ACT: 只精确匹配 ID；跨供应商同名参数逐项一致才采用，不猜别名。
