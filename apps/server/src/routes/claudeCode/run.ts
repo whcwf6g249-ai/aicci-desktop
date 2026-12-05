@@ -5,7 +5,7 @@ import { validateFields } from "@/lib/middleware";
 import { error } from "@/lib/responseFormat";
 import { getAicciApiKey } from "@/utils/credential";
 
-import { aicciBaseUrl, isCliAvailable, pickClaudeModel, cliPath, runtimeBinary, permissionMode, pickSmallFastModel } from "@/utils/coding/claudeCode";
+import { aicciBaseUrl, isCliAvailable, pickClaudeModel, cliPath, runtimeBinary, permissionMode, pickSmallFastModel, requiresGitBash, findGitBash } from "@/utils/coding/claudeCode";
 import { assertCodingRequest, resolveCodingWorkspace } from "@/utils/coding/workspace";
 
 export default Router().post("/", validateFields({
@@ -24,6 +24,11 @@ export default Router().post("/", validateFields({
       { binaryPath: cliPath, platform: `${process.platform}-${process.arch}` },
       503,
     ));
+  }
+
+  const gitBashPath = await findGitBash();
+  if (requiresGitBash && !gitBashPath) {
+    return res.status(503).json(error("未找到 Git Bash，请安装 Git for Windows 后重新检查", null, 503));
   }
 
   const workdir = await resolveCodingWorkspace(req, cwd, process.env.TOONFLOW_CLAUDE_CODE_ROOT);
@@ -50,6 +55,7 @@ export default Router().post("/", validateFields({
     windowsHide: true,
     env: {
       ...process.env,
+      ...(gitBashPath ? { CLAUDE_CODE_GIT_BASH_PATH: gitBashPath } : {}),
       ANTHROPIC_BASE_URL: aicciBaseUrl,
       ANTHROPIC_AUTH_TOKEN: apiKey,
       ANTHROPIC_API_KEY: apiKey,
