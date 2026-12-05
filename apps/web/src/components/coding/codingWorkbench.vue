@@ -1,230 +1,129 @@
 <template>
-  <div class="workbench" :style="{ '--coding-accent': accent }">
-    <div class="atmosphere" aria-hidden="true">
-      <span class="glow glowA" />
-      <span class="glow glowB" />
-      <span class="grid" />
-    </div>
-
-    <aside class="rail" aria-label="编码台信息">
-      <div class="brand">
-        <div class="brandMark">
-          <component :is="icon" :size="20" aria-hidden="true" />
-        </div>
-        <div class="brandText">
-          <strong>{{ title }}</strong>
-          <span>LOCAL CODING AGENT</span>
+  <div class="codingDesk" :class="kind">
+    <header class="deskHeader">
+      <div class="headerLead">
+        <button class="iconButton back" type="button" aria-label="返回首页" title="返回首页" @click="router.push('/home')">
+          <icon-arrow-left :size="19" />
+        </button>
+        <div class="brand">
+          <div class="brandIcon"><component :is="icon" :size="21" aria-hidden="true" /></div>
+          <h1>{{ title }}<small>编码台</small></h1>
         </div>
       </div>
-
-      <div class="health" :class="healthTone">
-        <span class="pulse" aria-hidden="true" />
-        <div>
-          <b>{{ healthTitle }}</b>
-          <small>{{ healthDetail }}</small>
-        </div>
+      <nav class="engines" aria-label="切换编码台">
+        <button type="button" :aria-current="kind === 'codex' ? 'page' : undefined" :disabled="running" @click="router.push('/codex')">Codex</button>
+        <button type="button" :aria-current="kind === 'claude' ? 'page' : undefined" :disabled="running" @click="router.push('/claude-code')">Claude Code</button>
+      </nav>
+      <div class="headerActions">
+        <el-select v-model="model" class="modelSelect" filterable clearable :placeholder="status?.defaultModel || '默认模型'" :disabled="running" aria-label="选择编码模型">
+          <el-option v-for="item in models" :key="item.modelId" :value="item.modelId" :label="item.label" />
+        </el-select>
+        <button type="button" class="textButton newSession" :disabled="running || !messages.length" @click="startNew">
+          <icon-plus :size="17" /><span>新会话</span>
+        </button>
+        <button type="button" class="iconButton activityToggle" :aria-expanded="activityOpen" aria-controls="codingActivity" aria-label="切换运行面板" @click="activityOpen = !activityOpen">
+          <icon-layout-sidebar-right :size="18" />
+        </button>
       </div>
+    </header>
 
-      <section class="railBlock">
-        <h3>工作区</h3>
-        <div class="workspace" :title="workspaceHint">
-          <icon-folder :size="15" aria-hidden="true" />
-          <span>{{ workspaceLabel }}</span>
-          <em>自动定位</em>
-        </div>
-      </section>
-
-      <section class="railBlock">
-        <h3>它能做什么</h3>
-        <ul class="abilities">
-          <li v-for="item in abilities" :key="item.label">
-            <span class="abilityIcon"><component :is="item.icon" :size="14" aria-hidden="true" /></span>
-            <div><b>{{ item.label }}</b><small>{{ item.detail }}</small></div>
-          </li>
-        </ul>
-      </section>
-
-      <section class="railBlock facts">
-        <h3>本次会话</h3>
-        <div class="fact"><span>模型</span><b>{{ model || status?.defaultModel || "默认" }}</b></div>
-        <div class="fact"><span>密钥</span><b :class="{ ok: status?.apiKeyConfigured }">{{ status?.apiKeyConfigured ? "已配置" : "未配置" }}</b></div>
-        <div class="fact"><span>Tokens</span><b>{{ sessionTokens ? sessionTokens.toLocaleString() : "—" }}</b></div>
-      </section>
-
-      <footer class="railFoot">
-        <button type="button" class="ghostButton" :disabled="checking" @click="refresh(true)">
-          <icon-refresh :size="14" aria-hidden="true" />
-          {{ checking ? "检查中…" : "重新检查环境" }}
-        </button>
-        <button v-if="!status?.apiKeyConfigured" type="button" class="ghostButton accent" @click="focusKey">
-          <icon-key :size="14" aria-hidden="true" />
-          配置统一密钥
-        </button>
-      </footer>
-    </aside>
-
-    <main class="stage">
-      <header class="topbar">
-        <div class="crumbs">
-          <span class="crumbMuted">编码台</span>
-          <icon-chevron-right :size="13" aria-hidden="true" />
-          <span>{{ title }}</span>
-          <em v-if="status?.version">v{{ status.version }}</em>
-        </div>
-        <div class="topActions">
-          <el-select v-model="model" class="modelSelect" size="small" clearable filterable :placeholder="'默认模型'" aria-label="选择模型">
-            <el-option v-for="item in models" :key="item.modelId" :label="item.label" :value="item.modelId">
-              <span class="modelOption">{{ item.label }}</span>
-              <small>{{ item.modelId }}</small>
-            </el-option>
-          </el-select>
-          <el-button size="small" :disabled="running" @click="startNew">
-            <icon-plus :size="14" aria-hidden="true" />
-            <span class="btnText">新会话</span>
-          </el-button>
-        </div>
-      </header>
-
-      <div ref="scrollEl" class="stream" role="log" aria-live="polite" aria-label="编码对话">
-        <div v-if="!status" class="centerState">
-          <span class="spinner" aria-hidden="true" />
-          <p>正在探测内置环境…</p>
-        </div>
-
-        <div v-else-if="!status.available" class="faultCard">
-          <div class="faultIcon"><icon-alert-triangle :size="22" aria-hidden="true" /></div>
-          <div class="faultBody">
-            <h2>内置 {{ title }} 未就绪</h2>
-            <p>发行包内没有找到可执行的 {{ title }}。通常是安装包不完整，或当前平台不在支持列表。</p>
-            <dl>
-              <div><dt>探测路径</dt><dd>{{ status.binaryPath || "—" }}</dd></div>
-              <div><dt>运行平台</dt><dd>{{ status.platform || "—" }}</dd></div>
-            </dl>
-            <div class="faultActions">
-              <el-button size="small" :loading="checking" @click="refresh(true)">重新检查</el-button>
-              <el-button size="small" type="primary" @click="router.push('/home')">返回首页</el-button>
-            </div>
-          </div>
-        </div>
-
-        <div v-else-if="!status.apiKeyConfigured" class="keyCard">
-          <div class="keyBadge"><icon-key :size="20" aria-hidden="true" /></div>
-          <div class="keyBody">
-            <h2>先填入统一密钥</h2>
-            <p>{{ title }} 通过 AICCI 网关调用模型，只需要一次密钥，全站模型通用。</p>
-            <div class="keyForm">
-              <el-input ref="keyInput" v-model="keyDraft" type="password" showPassword size="large" placeholder="sk-..." aria-label="统一 API 密钥" @keyup.enter="saveKey" />
-              <el-button type="primary" size="large" :loading="savingKey" :disabled="!keyDraft.trim()" @click="saveKey">保存并开始</el-button>
-            </div>
-            <small class="keyHint">密钥只保存在本机设置中，不会写入对话记录。</small>
-          </div>
-        </div>
-
-        <template v-else>
-          <div v-if="!messages.length" class="hero">
-            <div class="heroEyebrow">{{ kicker }}</div>
-            <h1>{{ headline }}</h1>
-            <p>{{ description }}</p>
-            <div class="suggestions">
-              <button v-for="item in suggestions" :key="item.title" type="button" class="suggestion" @click="applySuggestion(item.prompt)">
-                <span class="suggestionIcon"><component :is="item.icon" :size="16" aria-hidden="true" /></span>
-                <b>{{ item.title }}</b>
-                <small>{{ item.detail }}</small>
-                <icon-arrow-up-right :size="14" class="suggestionArrow" aria-hidden="true" />
-              </button>
-            </div>
-            <div class="heroMeta">
-              <span><icon-shield-check :size="13" aria-hidden="true" /> 只在本机工作区执行</span>
-              <span><icon-coin :size="13" aria-hidden="true" /> 按实际模型用量计费</span>
-            </div>
-          </div>
-
-          <div v-for="message in messages" :key="message.id" class="turn" :class="message.role">
-            <div v-if="message.role === 'user'" class="userRow">
-              <div class="userBubble">{{ message.text }}</div>
-            </div>
-
-            <div v-else-if="message.role === 'system'" class="systemRow">
-              <div class="systemCard">
-                <icon-alert-circle :size="15" aria-hidden="true" />
-                <pre>{{ message.text }}</pre>
-                <button type="button" aria-label="复制错误" @click="copyText(message.text, '已复制')"><icon-copy :size="13" /></button>
+    <div class="deskBody">
+      <main class="conversation">
+        <div ref="scrollEl" class="transcript" role="log" aria-label="编码对话">
+          <div class="transcriptInner">
+            <div v-if="!status" class="notice" role="status">正在检查 {{ title }} 运行环境…</div>
+            <section v-else-if="!status.available" class="notice">
+              <icon-alert-triangle :size="27" aria-hidden="true" />
+              <h2>{{ title }} 暂不可用</h2>
+              <p>{{ status.binaryPath || '未获取到内置运行时，请重新检查环境。' }}</p>
+              <button type="button" class="textButton" :disabled="checking" @click="refresh(true)"><icon-refresh :size="16" />重新检查</button>
+            </section>
+            <section v-else-if="!status.apiKeyConfigured" class="notice">
+              <icon-key :size="27" aria-hidden="true" />
+              <h2>配置统一 API 密钥</h2>
+              <p>保存后即可在 {{ title }} 中选择模型并开始会话。</p>
+              <form class="keyForm" @submit.prevent="saveKey">
+                <el-input v-model="keyDraft" type="password" showPassword placeholder="输入 AICCI 密钥" autocomplete="off" aria-label="统一 API 密钥" />
+                <el-button type="primary" nativeType="submit" :loading="savingKey" :disabled="!keyDraft.trim()">保存</el-button>
+              </form>
+            </section>
+            <section v-else-if="!messages.length" class="welcome">
+              <div class="welcomeIcon"><component :is="icon" :size="34" stroke="1.45" aria-hidden="true" /></div>
+              <h2>{{ headline }}</h2>
+              <p>{{ description }}</p>
+              <div class="presets" aria-label="任务示例">
+                <button v-for="item in suggestions" :key="item.title" type="button" @click="applySuggestion(item.prompt)">
+                  <component :is="item.icon" :size="18" aria-hidden="true" />
+                  <span><strong>{{ item.title }}</strong><small>{{ item.detail }}</small></span>
+                  <icon-arrow-up-right :size="15" aria-hidden="true" />
+                </button>
               </div>
-            </div>
-
-            <div v-else class="agentRow">
-              <div class="agentMark">{{ mark }}</div>
-              <div class="agentBody">
-                <div v-if="message.tools?.length || message.thinking" class="trace">
-                  <div v-if="message.thinking" class="traceLine thinking">
-                    <span class="traceDot" aria-hidden="true" />
-                    <span>{{ message.thinking }}</span>
-                  </div>
-                  <div v-for="(tool, index) in message.tools" :key="index" class="traceLine" :class="tool.status">
-                    <span class="traceDot" aria-hidden="true" />
-                    <div class="traceText">
-                      <b>{{ tool.label }}</b>
-                      <button v-if="tool.detail" type="button" class="traceToggle" @click="toggleDetail(message.id, index)">
-                        {{ expanded.has(`${message.id}:${index}`) ? "收起" : "详情" }}
-                      </button>
-                      <pre v-if="tool.detail && expanded.has(`${message.id}:${index}`)" class="traceDetail">{{ tool.detail }}</pre>
-                    </div>
-                  </div>
-                </div>
-
+            </section>
+            <article v-for="message in messages" :key="message.id" class="turn" :class="message.role">
+              <header>
+                <span v-if="message.role === 'assistant'" class="turnIcon"><component :is="icon" :size="15" /></span>
+                <strong>{{ message.role === 'user' ? "你" : message.role === 'assistant' ? title : "运行消息" }}</strong>
+                <button v-if="message.text" class="iconButton copy" type="button" aria-label="复制消息" title="复制消息" @click="copyText(message.text, '已复制消息')"><icon-copy :size="15" /></button>
+              </header>
+              <p v-if="message.role !== 'assistant'" class="plainMessage">{{ message.text }}</p>
+              <template v-else>
+                <details v-if="message.thinking" class="thinking"><summary>思考过程</summary><p>{{ message.thinking }}</p></details>
                 <messageMarkdown v-if="message.text" :content="message.text" :streaming="message.streaming" />
-                <div v-else-if="message.streaming" class="typing" aria-label="正在生成">
-                  <span /><span /><span />
+                <p v-else-if="message.streaming" class="working" role="status"><span />正在处理…</p>
+                <div v-if="message.error" class="turnError">
+                  <icon-alert-triangle :size="16" /><span>{{ message.error }}</span>
+                  <button type="button" :disabled="running" @click="retry(message)">重试</button>
                 </div>
-
-                <div v-if="message.error" class="inlineError">
-                  <icon-alert-triangle :size="14" aria-hidden="true" />
-                  <span>{{ message.error }}</span>
-                  <button type="button" @click="retry(message)">重试</button>
-                </div>
-
-                <div v-if="message.meta || message.error" class="turnMeta">
-                  <span v-if="message.meta">{{ message.meta }}</span>
-                  <span v-if="message.error">已中断</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <footer class="composer" :class="{ disabled: !ready }">
-        <div class="composerBox">
-          <div class="composerTop">
-            <span class="composerLabel"><icon-command :size="13" aria-hidden="true" /> 描述任务</span>
-            <span class="composerHint">Enter 发送 · Shift + Enter 换行</span>
-          </div>
-          <el-input
-            ref="inputEl"
-            v-model="input"
-            type="textarea"
-            :autosize="{ minRows: 2, maxRows: 10 }"
-            resize="none"
-            :disabled="running || !ready"
-            :placeholder="placeholder"
-            aria-label="任务描述"
-            @keydown="onKeydown" />
-          <div class="composerBottom">
-            <div class="chips">
-              <span class="chip"><icon-folder :size="12" aria-hidden="true" /> {{ workspaceLabel }}</span>
-              <span v-if="status?.permissionMode && status.permissionMode !== 'default'" class="chip"><icon-lock-open :size="12" aria-hidden="true" /> 自动批准编辑</span>
-            </div>
-            <el-button v-if="running" class="sendButton stop" circle :aria-label="'停止'" @click="stop">
-              <span class="stopSquare" aria-hidden="true" />
-            </el-button>
-            <el-button v-else class="sendButton" type="primary" circle :disabled="!input.trim() || !ready" aria-label="发送" @click="send">
-              <icon-arrow-up :size="18" aria-hidden="true" />
-            </el-button>
+                <p v-if="message.meta" class="turnMeta">{{ message.meta }}</p>
+              </template>
+            </article>
           </div>
         </div>
-        <p class="disclaimer">{{ disclaimer }}</p>
-      </footer>
-    </main>
+
+        <footer class="compose">
+          <form class="inputCard" @submit.prevent="send">
+            <el-input ref="inputEl" v-model="input" type="textarea" :autosize="{ minRows: 2, maxRows: 7 }" resize="none"
+              :disabled="running || !ready" :placeholder="placeholder" aria-label="任务描述" @keydown="onKeydown" />
+            <div class="inputActions">
+              <span><icon-folder :size="15" aria-hidden="true" />{{ workspaceLabel }}</span>
+              <small v-if="ready && !running">↵ 发送 · Shift + ↵ 换行</small>
+              <button v-if="running" type="button" class="primaryButton" @click="stop"><icon-player-stop :size="16" />停止</button>
+              <button v-else type="submit" class="primaryButton" :disabled="!ready || !input.trim()"><icon-arrow-up :size="16" />发送</button>
+            </div>
+          </form>
+        </footer>
+      </main>
+
+      <button v-if="activityOpen" class="activityBackdrop" type="button" aria-label="关闭运行面板" @click="activityOpen = false" />
+      <aside id="codingActivity" class="activityPane" :class="{ open: activityOpen }" aria-label="运行面板">
+        <section class="runtime">
+          <header><h2>运行环境</h2><button type="button" class="iconButton" :disabled="checking" aria-label="重新检查环境" title="重新检查环境" @click="refresh(true)"><icon-refresh :size="17" /></button></header>
+          <div class="health" :class="healthTone"><span />{{ healthTitle }}</div>
+          <dl>
+            <div><dt>工作区</dt><dd :title="workspacePath">{{ workspaceLabel }}<button v-if="workspacePath" class="copyPath" type="button" title="复制工作区路径" aria-label="复制工作区路径" @click="copyText(workspacePath, '已复制工作区路径')"><icon-copy :size="14" /></button></dd></div>
+            <div><dt>运行时</dt><dd>{{ status?.version ? `v${status.version}` : "—" }}<span v-if="status?.platform"> · {{ status.platform }}</span></dd></div>
+            <div v-if="sessionTokens"><dt>会话用量</dt><dd>{{ sessionTokens.toLocaleString() }} tokens</dd></div>
+          </dl>
+        </section>
+        <section class="activity">
+          <header><h2>工具活动</h2><span v-if="activity.length">{{ activity.length }}</span></header>
+          <p v-if="!activity.length" class="activityEmpty">读取文件、执行命令和修改代码时，活动会出现在这里。</p>
+          <ol v-else>
+            <li v-for="tool in activity" :key="tool.key" :class="tool.status">
+              <span class="toolDot" aria-hidden="true" />
+              <div>
+                <button v-if="tool.detail" type="button" class="toolName" :aria-expanded="expanded.has(tool.key)" @click="toggleDetail(tool.key)">
+                  <span>{{ tool.label }}</span><icon-chevron-down :size="14" />
+                </button>
+                <strong v-else>{{ tool.label }}</strong>
+                <small v-if="tool.status">{{ toolStatus[tool.status] }}</small>
+                <pre v-if="tool.detail && expanded.has(tool.key)">{{ tool.detail }}</pre>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </aside>
+    </div>
   </div>
 </template>
 
@@ -233,9 +132,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, 
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import {
-  IconAlertCircle, IconAlertTriangle, IconArrowUp, IconArrowUpRight, IconChevronRight, IconCode,
-  IconCoin, IconCommand, IconCopy, IconFolder, IconKey, IconLockOpen, IconPlus, IconRefresh,
-  IconShieldCheck, IconSparkles, IconTerminal2, IconWand, IconWorld,
+  IconAlertCircle, IconAlertTriangle, IconArrowUp, IconCode, IconTerminal2, IconWand,
 } from "@tabler/icons-vue";
 import http from "@/lib/http";
 import messageMarkdown from "@/components/messageMarkdown.vue";
@@ -271,14 +168,10 @@ type Message = {
 const props = defineProps<{
   kind: "claude" | "codex";
   title: string;
-  mark: string;
-  accent: string;
   endpoint: string;
-  kicker: string;
   headline: string;
   description: string;
   placeholder: string;
-  disclaimer: string;
   modelPattern: RegExp;
   normalize: (event: Record<string, unknown>) => CodingEvent[];
 }>();
@@ -299,14 +192,18 @@ const models = ref<{ modelId: string; label: string }[]>([]);
 const expanded = ref(new Set<string>());
 const scrollEl = ref<HTMLElement>();
 const inputEl = ref<{ focus?: () => void; textarea?: HTMLTextAreaElement }>();
-const keyInput = ref<{ focus?: () => void }>();
+const activityOpen = ref(false);
 let controller: AbortController | undefined;
 let sessionDirectory: string | undefined;
 
 const icon = computed<Component>(() => (props.kind === "claude" ? IconTerminal2 : IconCode));
 const ready = computed(() => status.value?.available === true && status.value?.apiKeyConfigured === true);
-const workspaceHint = computed(() => workspace.project?.directory || "使用应用默认工作区");
-const workspaceLabel = computed(() => workspace.project ? "当前项目" : "默认工作区");
+const workspacePath = computed(() => workspace.project?.directory || "");
+const workspaceLabel = computed(() => workspacePath.value.split(/[\\/]/).filter(Boolean).at(-1) || "应用工作区");
+const activity = computed(() => messages.value.flatMap(message => (message.tools ?? []).map((tool, index) => ({
+  ...tool, key: `${message.id}:${tool.id ?? index}`,
+}))));
+const toolStatus = { running: "执行中", done: "完成", error: "失败" };
 const healthTone = computed(() => {
   if (!status.value) return "pending";
   if (!status.value.available) return "error";
@@ -319,21 +216,6 @@ const healthTitle = computed(() => {
   if (!status.value.apiKeyConfigured) return "等待密钥";
   return "环境就绪";
 });
-const healthDetail = computed(() => {
-  if (!status.value) return "读取内置运行时";
-  if (!status.value.available) return "未找到可执行文件";
-  return `${props.title} ${status.value.version || ""}${status.value.platform ? ` · ${status.value.platform}` : ""}`;
-});
-
-const abilities = computed(() => {
-  const shared = [
-    { icon: IconFolder, label: "读写工作区", detail: "直接修改项目文件" },
-    { icon: IconCommand, label: "执行命令", detail: "构建、测试、排查" },
-    { icon: IconWorld, label: "检索与联网", detail: "搜索代码和资料" },
-  ];
-  return props.kind === "claude" ? shared : [...shared, { icon: IconSparkles, label: "多步推理", detail: "拆解复杂任务" }];
-});
-
 const suggestions = computed(() => {
   if (props.kind === "claude") {
     return [
@@ -362,7 +244,8 @@ async function loadStatus() {
   try {
     const response = await fetch(props.endpoint, { headers: { "x-toonflow-workspace": "1" } });
     const body = await response.json();
-    status.value = body?.data ?? null;
+    if (!response.ok || !body?.data) throw new Error(body?.message || "无法检查运行环境");
+    status.value = body.data;
   } catch {
     status.value = { available: false, version: "", apiKeyConfigured: false, baseUrl: "", defaultModel: "", platform: "" };
   }
@@ -380,10 +263,10 @@ async function loadModels() {
 }
 
 async function refresh(notify = false) {
+  if (checking.value) return;
   checking.value = true;
   try {
-    await loadStatus();
-    await loadModels();
+    await Promise.all([loadStatus(), loadModels()]);
     if (notify) {
       if (status.value?.available && status.value.apiKeyConfigured) ElMessage.success("环境正常");
       else if (status.value?.available) ElMessage.warning("环境正常，但还没有配置密钥");
@@ -411,17 +294,10 @@ async function saveKey() {
   }
 }
 
-function focusKey() {
-  if (!status.value?.apiKeyConfigured) {
-    keyInput.value?.focus?.();
-    return;
-  }
-  void refresh(true);
-}
-
 function startNew() {
   if (running.value) return;
   messages.value = [];
+  expanded.value.clear();
   sessionId.value = "";
   sessionTokens.value = 0;
   void nextTick(() => inputEl.value?.focus?.());
@@ -452,13 +328,13 @@ async function copyText(text: string, message: string) {
   }
 }
 
-function toggleDetail(messageId: string, index: number) {
-  const key = `${messageId}:${index}`;
+function toggleDetail(key: string) {
   if (expanded.value.has(key)) expanded.value.delete(key);
   else expanded.value.add(key);
 }
 
 async function retry(message: Message) {
+  if (running.value) return;
   const index = messages.value.indexOf(message);
   const previous = messages.value.slice(0, index).reverse().find(item => item.role === "user");
   if (!previous) return;
@@ -544,690 +420,183 @@ onUnmounted(stop);
 </script>
 
 <style scoped lang="scss">
-.workbench {
-  position: relative;
+.codingDesk {
+  --desk: #101520;
+  --pane: #151d2c;
+  --soft: #1b2637;
+  --stroke: #2b384c;
+  --ink: #ecf2ff;
+  --muted: #a7b6ce;
+  --accent: #a8ead7;
+  --onAccent: #142a29;
+  --danger: #ffadab;
   display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
+  grid-template-rows: max-content minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  overflow: hidden;
-  background: var(--el-bg-color-page);
-  color: var(--el-text-color-primary);
-}
+  color: var(--ink);
+  background: var(--desk);
+  font: 14px/1.6 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
 
-.atmosphere {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-
-  .glow {
-    position: absolute;
-    width: 520px;
-    height: 520px;
-    border-radius: 50%;
-    filter: blur(120px);
-    opacity: 0.14;
+  &.claude {
+    --desk: #fcf8f3;
+    --pane: #f4ece3;
+    --soft: #eee0d5;
+    --stroke: #d9c9bd;
+    --ink: #352725;
+    --muted: #6c534c;
+    --accent: #9a4534;
+    --onAccent: #fff8f4;
+    --danger: #9b352b;
   }
 
-  .glowA { top: -220px; left: 12%; background: var(--coding-accent); }
-  .glowB { right: -180px; bottom: -260px; background: var(--el-color-primary); opacity: 0.1; }
-
-  .grid {
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(to right, color-mix(in srgb, var(--el-text-color-primary) 3.5%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--el-text-color-primary) 3.5%, transparent) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
-  }
-}
-
-.rail {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 22px 18px;
-  border-inline-end: 1px solid var(--el-border-color-lighter);
-  background: var(--el-bg-color);
-  overflow-y: auto;
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-
-    .brandMark {
-      display: grid;
-      place-items: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      color: #fff;
-      background: linear-gradient(135deg, var(--coding-accent), color-mix(in srgb, var(--coding-accent) 55%, var(--el-color-primary)));
-      box-shadow: 0 8px 22px color-mix(in srgb, var(--coding-accent) 30%, transparent);
-    }
-
-    .brandText {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-
-      strong { font-size: 14px; letter-spacing: 0.01em; }
-      span { font-size: 9px; letter-spacing: 0.16em; color: var(--el-text-color-secondary); }
-    }
+  :deep(.el-select), :deep(.el-input), :deep(.el-textarea) {
+    --el-fill-color-blank: var(--pane);
+    --el-text-color-regular: var(--ink);
+    --el-text-color-placeholder: var(--muted);
+    --el-border-color: var(--stroke);
+    --el-border-color-hover: var(--muted);
+    --el-color-primary: var(--accent);
+    --el-disabled-bg-color: transparent;
+    --el-disabled-text-color: var(--muted);
+    --el-input-text-color: var(--ink);
   }
 
-  .health {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--el-border-color-lighter);
-    background: var(--el-fill-color-lighter);
+  button { font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .48; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-    .pulse {
-      flex: 0 0 8px;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--el-text-color-placeholder);
-    }
-
-    div { display: flex; flex-direction: column; min-width: 0; }
-    b { font-size: 12px; }
-    small { font-size: 10px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    &.ok {
-      border-color: color-mix(in srgb, var(--el-color-success) 30%, var(--el-border-color-lighter));
-      .pulse { background: var(--el-color-success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--el-color-success) 18%, transparent); animation: breathe 2.4s ease-in-out infinite; }
-    }
-    &.warn {
-      border-color: color-mix(in srgb, var(--el-color-warning) 34%, var(--el-border-color-lighter));
-      .pulse { background: var(--el-color-warning); }
-    }
-    &.error {
-      border-color: color-mix(in srgb, var(--el-color-danger) 34%, var(--el-border-color-lighter));
-      .pulse { background: var(--el-color-danger); }
-    }
+  .deskHeader {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    min-height: 65px; padding: 0 22px; gap: 20px; border-bottom: 1px solid var(--stroke);
+    .headerLead, .brand, .headerActions { display: flex; align-items: center; gap: 12px; }
+    .headerActions { justify-content: flex-end; min-width: 0; }
+    .brandIcon, .turnIcon { display: grid; place-items: center; flex: none; color: var(--accent); background: var(--soft); border: 1px solid var(--stroke); border-radius: 10px; }
+    .brandIcon { width: 36px; height: 36px; }
+    h1 { display: flex; gap: 10px; align-items: baseline; margin: 0; font-size: 16px; white-space: nowrap; }
+    h1 small { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .engines { display: flex; gap: 3px; padding: 3px; background: var(--pane); border: 1px solid var(--stroke); border-radius: 9px; }
+    .engines button { border: 0; border-radius: 6px; padding: 4px 11px; background: transparent; color: var(--muted); white-space: nowrap; }
+    .engines button[aria-current] { background: var(--soft); color: var(--ink); font-weight: 650; }
+    .modelSelect { width: min(190px, 16vw); min-width: 105px; }
   }
 
-  .railBlock {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-
-    h3 {
-      margin: 0;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--el-text-color-secondary);
-    }
+  .iconButton, .textButton, .primaryButton {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--stroke);
+    border-radius: 8px; background: transparent; color: var(--ink); white-space: nowrap;
   }
+  .iconButton { width: 34px; height: 34px; padding: 0; color: var(--muted); }
+  .textButton, .primaryButton { min-height: 34px; padding: 5px 11px; }
+  .iconButton:hover:not(:disabled), .textButton:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+  .primaryButton { border-color: transparent; background: var(--accent); color: var(--onAccent); font-weight: 700; }
+  .activityToggle, .activityBackdrop { display: none; }
 
-  .workspace {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 9px 10px;
-    border-radius: 10px;
-    border: 1px solid var(--el-border-color-lighter);
-    background: var(--el-bg-color);
-    color: var(--el-text-color-regular);
-    font-size: 12px;
-    text-align: start;
+  .deskBody { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 304px; min-height: 0; }
+  .conversation { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  .transcript { overflow: auto; scrollbar-gutter: stable; }
+  .transcriptInner { display: flex; flex-direction: column; width: min(780px, 100%); min-height: 100%; margin: auto; padding: 32px clamp(16px, 4vw, 40px); box-sizing: border-box; }
+  .notice, .welcome { margin: auto 0; padding: 18px 0; }
+  .notice { padding: 22px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--pane); }
+  .notice > svg, .welcomeIcon { color: var(--accent); }
+  .notice h2 { margin: 6px 0; font-size: 20px; }
+  .notice p, .welcome p { color: var(--muted); overflow-wrap: anywhere; }
+  .keyForm { display: flex; align-items: center; gap: 10px; max-width: 470px; }
+  .welcomeIcon { display: grid; place-items: center; height: 63px; width: 63px; margin-bottom: 19px; background: var(--pane); border: 1px solid var(--stroke); border-radius: 15px; }
+  .welcome h2 { font-size: clamp(25px, 3.4vw, 43px); line-height: 1.22; letter-spacing: -.04em; margin: 0; font-weight: 720; }
+  &.claude .welcome h2 { font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif; letter-spacing: -.05em; font-weight: 700; }
+  .welcome p { max-width: 46ch; margin: 12px 0 23px; }
 
-    span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    em { font-size: 9px; font-style: normal; color: var(--coding-accent); }
+  .presets { display: grid; gap: 8px; max-width: 550px; }
+  .presets button { display: grid; grid-template-columns: 20px 1fr 16px; align-items: center; gap: 11px; text-align: left; padding: 10px 13px; color: var(--ink); border: 1px solid var(--stroke); border-radius: 9px; background: var(--pane); }
+  .presets button:hover { background: var(--soft); border-color: var(--muted); }
+  .presets svg { color: var(--accent); }
+  .presets small { display: block; color: var(--muted); font-size: 12px; }
+
+  .turn { min-width: 0; padding: 14px 0 23px; overflow-wrap: anywhere; }
+  .turn + .turn { border-top: 1px solid var(--stroke); }
+  .turn header { display: flex; align-items: center; gap: 9px; min-height: 34px; margin-bottom: 7px; }
+  .turn header strong { font-size: 13px; }
+  .turnIcon { height: 25px; width: 25px; border-radius: 7px; }
+  .turn .copy { margin-left: auto; height: 28px; width: 28px; border-color: transparent; }
+  .turn :deep(.messageMarkdown) {
+    --el-bg-color: var(--desk);
+    --el-text-color-primary: var(--ink);
+    --el-text-color-secondary: var(--muted);
+    --el-fill-color-light: var(--pane);
+    --el-border-color-lighter: var(--stroke);
+    --el-color-primary: var(--accent);
   }
+  .plainMessage, .thinking p { margin: 0; white-space: pre-wrap; }
+  .user .plainMessage { padding: 10px 13px; border-radius: 9px; background: var(--pane); border: 1px solid var(--stroke); }
+  .turnMeta, .working, .thinking { color: var(--muted); font-size: 12px; }
+  .thinking { padding: 6px 0; }
+  .thinking summary { cursor: pointer; }
+  .working span, .health > span, .toolDot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+  .working span { margin-right: 6px; color: var(--accent); animation: blink 1.3s ease-in-out infinite; }
+  .turnError { display: flex; align-items: start; gap: 8px; padding: 10px; border: 1px solid var(--stroke); border-radius: 8px; color: var(--danger); background: var(--pane); }
+  .turnError > span { flex: 1; }
+  .turnError button { border: 0; background: transparent; color: inherit; text-decoration: underline; flex: none; }
 
-  .abilities {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .compose { padding: 8px 20px 20px; }
+  .inputCard { display: grid; gap: 9px; max-width: 705px; margin: 0 auto; padding: 10px 11px 8px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--pane); }
+  .inputCard:focus-within { border-color: var(--accent); }
+  .inputCard :deep(textarea) { padding: 4px 2px; box-shadow: none; }
+  .inputActions { display: flex; align-items: center; gap: 11px; }
+  .inputActions > span { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .inputActions small { margin-left: auto; color: var(--muted); }
+  .inputActions .primaryButton { margin-left: auto; }
 
-    li { display: flex; align-items: flex-start; gap: 9px; }
-
-    .abilityIcon {
-      display: grid;
-      place-items: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      color: var(--coding-accent);
-      background: color-mix(in srgb, var(--coding-accent) 10%, transparent);
-    }
-
-    div { display: flex; flex-direction: column; }
-    b { font-size: 12px; font-weight: 500; }
-    small { font-size: 10px; color: var(--el-text-color-secondary); }
-  }
-
-  .facts {
-    gap: 6px;
-
-    .fact {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11px;
-
-      span { color: var(--el-text-color-secondary); }
-      b { font-weight: 500; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      b.ok { color: var(--el-color-success); }
-    }
-  }
-
-  .railFoot {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid var(--el-border-color-lighter);
-
-    .ghostButton {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 9px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--el-text-color-secondary);
-      font-size: 11px;
-      cursor: pointer;
-
-      &:hover { background: var(--el-fill-color-lighter); color: var(--el-text-color-primary); }
-      &.accent { color: var(--coding-accent); }
-    }
-  }
+  .activityPane { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-left: 1px solid var(--stroke); background: var(--pane); }
+  .activityPane section { padding: 16px 16px 17px; }
+  .activityPane header { display: flex; align-items: center; justify-content: space-between; height: 30px; margin-bottom: 8px; }
+  .activityPane h2 { font-size: 13px; margin: 0; }
+  .activityPane header > span, .activityEmpty { color: var(--muted); font-size: 12px; }
+  .health { display: flex; gap: 7px; align-items: center; color: var(--muted); margin-bottom: 8px; font-size: 12px; }
+  .health.ok { color: var(--accent); }
+  .health.error { color: var(--danger); }
+  .runtime dl { margin: 0; }
+  .runtime dl > div { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 4px 0; font-size: 12px; }
+  .runtime dt { color: var(--muted); }
+  .runtime dd { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .copyPath { border: 0; background: transparent; color: var(--muted); padding: 0; line-height: 1; }
+  .activity { overflow: auto; border-top: 1px solid var(--stroke); }
+  .activity ol { list-style: none; margin: 0; padding: 0; }
+  .activity li { display: flex; align-items: start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--stroke); }
+  .activity li > div { flex: 1; min-width: 0; }
+  .toolDot { margin-top: 7px; color: var(--muted); }
+  li.done .toolDot, li.running .toolDot { color: var(--accent); }
+  li.error .toolDot { color: var(--danger); }
+  .activity li small { display: block; color: var(--muted); }
+  .toolName { display: flex; justify-content: space-between; gap: 4px; width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+  .toolName span, .activity li strong { overflow-wrap: anywhere; }
+  .toolName svg { flex: none; }
+  .activity pre { margin: 5px 0; padding: 7px; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--desk); border: 1px solid var(--stroke); border-radius: 6px; font-size: 11px; }
 }
 
-.stage {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
+@keyframes blink { 50% { opacity: .38; } }
 
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 22px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  background: color-mix(in srgb, var(--el-bg-color) 82%, transparent);
-  backdrop-filter: blur(12px);
-
-  .crumbs {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    min-width: 0;
-
-    .crumbMuted { color: var(--el-text-color-secondary); }
-    em {
-      margin-inline-start: 6px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--el-fill-color);
-      color: var(--el-text-color-secondary);
-      font-size: 10px;
-      font-style: normal;
-    }
-  }
-
-  .topActions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .modelSelect { width: 220px; }
+@media (max-width: 880px) {
+  .codingDesk {
+    .deskBody { grid-template-columns: minmax(0, 1fr); }
+    .activityToggle { display: inline-flex; }
+    .activityPane { display: none; position: absolute; inset: 0 0 0 auto; width: min(304px, 90vw); z-index: 3; }
+    .activityPane.open { display: grid; }
+    .activityBackdrop { display: block; position: absolute; inset: 0; background: #13152373; border: 0; z-index: 2; }
+    .deskHeader { padding: 0 10px; gap: 6px; }
+    .deskHeader .headerLead, .deskHeader .headerActions, .deskHeader .brand { gap: 6px; }
   }
 }
-
-:deep(.el-select-dropdown__item) {
-  .modelOption { margin-inline-end: 6px; }
-  small { color: var(--el-text-color-secondary); font-size: 10px; }
-}
-
-.stream {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  padding: 28px 22px 12px;
-  scrollbar-gutter: stable;
-}
-
-.centerState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  margin: auto;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-
-  .spinner {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 2px solid var(--el-border-color);
-    border-top-color: var(--coding-accent);
-    animation: spin 0.9s linear infinite;
+@media (max-width: 570px) {
+  .codingDesk {
+    .deskHeader { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding: 7px 10px; }
+    .deskHeader .engines { grid-column: 1 / -1; justify-self: stretch; margin-top: 5px; }
+    .engines button { flex: 1; }
+    .deskHeader .headerActions { grid-column: 2; grid-row: 1; }
+    .deskHeader .brand small, .deskHeader .newSession span, .inputActions small { display: none; }
+    .deskHeader .modelSelect { min-width: 88px; width: 110px; }
+    .deskHeader .brandIcon { display: none; }
+    .compose { padding: 8px 10px 10px; }
   }
 }
-
-.faultCard, .keyCard {
-  display: flex;
-  gap: 16px;
-  max-width: 680px;
-  margin: auto;
-  padding: 24px;
-  border-radius: 18px;
-  border: 1px solid var(--el-border-color-lighter);
-  background: color-mix(in srgb, var(--el-bg-color) 88%, transparent);
-  box-shadow: 0 18px 50px color-mix(in srgb, #000 8%, transparent);
-
-  h2 { margin: 0 0 6px; font-size: 17px; }
-  p { margin: 0 0 14px; font-size: 13px; line-height: 1.75; color: var(--el-text-color-regular); }
-}
-
-.faultIcon, .keyBadge {
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  color: var(--el-color-danger);
-  background: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
-}
-
-.keyBadge { color: var(--coding-accent); background: color-mix(in srgb, var(--coding-accent) 12%, transparent); }
-
-.faultBody, .keyBody { min-width: 0; flex: 1; }
-
-.faultCard dl {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 0 16px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--el-fill-color-lighter);
-
-  div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
-  dt { color: var(--el-text-color-secondary); font-size: 11px; }
-  dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; word-break: break-all; }
-}
-
-.faultActions, .keyForm { display: flex; gap: 8px; }
-.keyForm { max-width: 460px; }
-
-.keyHint { display: block; margin-top: 10px; font-size: 11px; color: var(--el-text-color-secondary); }
-
-.hero {
-  max-width: 780px;
-  margin: auto;
-  padding: 4vh 0 2vh;
-  text-align: center;
-
-  .heroEyebrow {
-    display: inline-block;
-    margin-bottom: 14px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--coding-accent) 32%, var(--el-border-color-lighter));
-    color: var(--coding-accent);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    background: color-mix(in srgb, var(--coding-accent) 7%, transparent);
-  }
-
-  h1 { margin: 0 0 10px; font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -0.02em; }
-  p { margin: 0 auto; max-width: 560px; font-size: 13px; line-height: 1.8; color: var(--el-text-color-secondary); }
-}
-
-.suggestions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 26px;
-  text-align: start;
-
-  .suggestion {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 15px 14px 13px;
-    border-radius: 14px;
-    border: 1px solid var(--el-border-color-lighter);
-    background: color-mix(in srgb, var(--el-bg-color) 85%, transparent);
-    cursor: pointer;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-
-    .suggestionIcon {
-      display: grid;
-      place-items: center;
-      width: 30px;
-      height: 30px;
-      margin-bottom: 4px;
-      border-radius: 9px;
-      color: var(--coding-accent);
-      background: color-mix(in srgb, var(--coding-accent) 10%, transparent);
-    }
-
-    b { font-size: 12px; }
-    small { font-size: 10px; line-height: 1.5; color: var(--el-text-color-secondary); }
-    .suggestionArrow { position: absolute; top: 13px; right: 12px; color: var(--el-text-color-placeholder); }
-
-    &:hover {
-      transform: translateY(-2px);
-      border-color: color-mix(in srgb, var(--coding-accent) 40%, var(--el-border-color));
-      box-shadow: 0 10px 26px color-mix(in srgb, #000 7%, transparent);
-    }
-  }
-}
-
-.heroMeta {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 26px;
-  color: var(--el-text-color-secondary);
-  font-size: 10px;
-
-  span { display: inline-flex; align-items: center; gap: 5px; }
-}
-
-.turn { margin: 0 auto 22px; max-width: 840px; }
-
-.userRow { display: flex; justify-content: flex-end; }
-
-.userBubble {
-  max-width: min(78%, 620px);
-  padding: 11px 15px;
-  border-radius: 14px 14px 4px 14px;
-  background: color-mix(in srgb, var(--coding-accent) 12%, var(--el-fill-color));
-  border: 1px solid color-mix(in srgb, var(--coding-accent) 22%, var(--el-border-color-lighter));
-  font-size: 13px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.systemRow { display: flex; justify-content: center; }
-
-.systemCard {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: 100%;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: var(--el-color-danger);
-  background: color-mix(in srgb, var(--el-color-danger) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--el-color-danger) 24%, transparent);
-  font-size: 12px;
-
-  pre { margin: 0; flex: 1; white-space: pre-wrap; word-break: break-word; font-family: inherit; }
-  button { border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.7; &:hover { opacity: 1; } }
-}
-
-.agentRow {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 12px;
-
-  .agentMark {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #fff;
-    background: linear-gradient(135deg, var(--coding-accent), color-mix(in srgb, var(--coding-accent) 50%, var(--el-color-primary)));
-  }
-
-  .agentBody { min-width: 0; font-size: 13px; line-height: 1.75; }
-}
-
-.trace {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--el-border-color-lighter);
-  background: color-mix(in srgb, var(--el-fill-color-lighter) 70%, transparent);
-
-  .traceLine {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 11px;
-    color: var(--el-text-color-regular);
-
-    .traceDot {
-      flex: 0 0 6px;
-      width: 6px;
-      height: 6px;
-      margin-top: 5px;
-      border-radius: 50%;
-      background: var(--el-color-success);
-    }
-
-    &.thinking { color: var(--el-text-color-secondary); font-style: italic; }
-    &.thinking .traceDot { background: var(--coding-accent); animation: breathe 1.6s ease-in-out infinite; }
-    &.error .traceDot { background: var(--el-color-danger); }
-
-    .traceText { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-    b { font-weight: 500; word-break: break-all; }
-
-    .traceToggle {
-      border: 0;
-      padding: 0;
-      background: none;
-      color: var(--coding-accent);
-      font-size: 10px;
-      cursor: pointer;
-    }
-
-    .traceDetail {
-      flex: 1 0 100%;
-      margin: 4px 0 0;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--el-bg-color);
-      border: 1px solid var(--el-border-color-lighter);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-      max-height: 220px;
-      overflow: auto;
-    }
-  }
-}
-
-.typing {
-  display: inline-flex;
-  gap: 4px;
-  padding: 5px 0;
-
-  span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--coding-accent);
-    animation: bounce 1.2s ease-in-out infinite;
-    &:nth-child(2) { animation-delay: 0.15s; }
-    &:nth-child(3) { animation-delay: 0.3s; }
-  }
-}
-
-.inlineError {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 10px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--el-color-danger) 26%, transparent);
-  background: color-mix(in srgb, var(--el-color-danger) 7%, transparent);
-  color: var(--el-color-danger);
-  font-size: 12px;
-  line-height: 1.6;
-
-  span { flex: 1; word-break: break-word; }
-  button {
-    border: 0;
-    background: none;
-    color: inherit;
-    font-size: 11px;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-}
-
-.turnMeta {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
-  font-size: 10px;
-  color: var(--el-text-color-secondary);
-}
-
-.composer {
-  padding: 8px 22px 18px;
-
-  &.disabled .composerBox { opacity: 0.62; }
-}
-
-.composerBox {
-  max-width: 840px;
-  margin: 0 auto;
-  padding: 10px 12px 10px;
-  border-radius: 16px;
-  border: 1px solid var(--el-border-color);
-  background: var(--el-bg-color);
-  box-shadow: 0 12px 34px color-mix(in srgb, #000 8%, transparent);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-
-  &:focus-within {
-    border-color: color-mix(in srgb, var(--coding-accent) 55%, var(--el-border-color));
-    box-shadow: 0 12px 34px color-mix(in srgb, var(--coding-accent) 12%, transparent);
-  }
-
-  :deep(.el-textarea__inner) {
-    padding: 6px 2px;
-    box-shadow: none;
-    background: transparent;
-    font-size: 13px;
-    line-height: 1.65;
-  }
-}
-
-.composerTop, .composerBottom {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.composerTop {
-  justify-content: space-between;
-  padding: 0 2px 4px;
-
-  .composerLabel { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--el-text-color-secondary); }
-  .composerHint { font-size: 10px; color: var(--el-text-color-placeholder); }
-}
-
-.composerBottom {
-  justify-content: space-between;
-  margin-top: 6px;
-
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 7px;
-    border-radius: 6px;
-    background: var(--el-fill-color-lighter);
-    color: var(--el-text-color-secondary);
-    font-size: 10px;
-  }
-
-  .sendButton {
-    flex: 0 0 34px;
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-    padding: 0;
-    background: linear-gradient(135deg, var(--coding-accent), color-mix(in srgb, var(--coding-accent) 60%, var(--el-color-primary)));
-    border: 0;
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--coding-accent) 28%, transparent);
-
-    &.stop { background: var(--el-fill-color); box-shadow: none; }
-    .stopSquare { width: 10px; height: 10px; border-radius: 2px; background: var(--el-color-danger); }
-  }
-}
-
-.disclaimer {
-  max-width: 840px;
-  margin: 8px auto 0;
-  text-align: center;
-  font-size: 10px;
-  color: var(--el-text-color-placeholder);
-}
-
-@keyframes breathe {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.82); }
-}
-
-@keyframes bounce {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
-  30% { transform: translateY(-4px); opacity: 1; }
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-@media (max-width: 900px) {
-  .workbench { grid-template-columns: minmax(0, 1fr); }
-  .rail { display: none; }
-  .topbar { padding: 12px 14px; }
-  .topbar .topActions .modelSelect { width: 140px; }
-  .stream { padding: 20px 14px 8px; }
-  .composer { padding: 8px 14px 14px; }
-  .suggestions { grid-template-columns: minmax(0, 1fr); }
-  .hero { margin-top: 4vh; }
-  .btnText { display: none; }
-}
+@media (prefers-reduced-motion: reduce) { .codingDesk .working span { animation: none; } }
 </style>

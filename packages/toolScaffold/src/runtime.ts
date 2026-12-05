@@ -92,6 +92,8 @@ export interface MediaModel {
   label: string;
   type: "image" | "video" | "audio";
   mode?: unknown;
+  operation?: "upscale";
+  upscaleOptions?: { acceptsResolution: boolean; minInputDuration?: number; maxInputDuration?: number };
   catalogManaged?: boolean;
   catalogDetails?: boolean;
   referenceLimits?: MediaReferenceLimits;

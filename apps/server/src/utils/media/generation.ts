@@ -2,7 +2,7 @@ import { t, translateMessage } from "@/lib/i18n";
 import { mkdir, readFile, realpath, stat, unlink } from "@toonflow/file";
 import { join, relative } from "node:path";
 import { createHash } from "node:crypto";
-import { getMediaReferenceError, getQuoteTotal, getVideoRatios, getVideoResolutions, mediaAspectRatioPattern, type Provider, type ProviderTaskData } from "@toonflow/providers";
+import { aicciVideoUpscaleModel, getMediaReferenceError, getQuoteTotal, getVideoRatios, getVideoResolutions, mediaAspectRatioPattern, type Provider, type ProviderTaskData } from "@toonflow/providers";
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
 import { applyAicciMediaConfig, getAicciBaseUrl, isAicciProvider } from "@/utils/credential";
@@ -81,8 +81,8 @@ function validateCatalogSelection(model: CatalogModelEntry, request: MediaGenera
     check(request.ratio, model.imageRatios, "比例");
   } else if (model.type === "video") {
     const map = model.durationResolutionMap;
-    check(request.duration, map?.flatMap(row => row.duration), "时长");
-    check(request.resolution, getVideoResolutions(map, request.duration), "分辨率");
+    if (model.operation !== "upscale") check(request.duration, map?.flatMap(row => row.duration), "时长");
+    check(request.resolution, getVideoResolutions(map, model.operation === "upscale" ? undefined : request.duration), "分辨率");
     check(request.ratio, getVideoRatios(map, request.duration, request.resolution, false), "比例");
   } else {
     check(request.language, model.audioOptions?.languages, "语种");
@@ -122,8 +122,10 @@ export async function listMediaModels(selection?: { providerId: string; modelId:
       if (model.type !== "image" && model.type !== "video" && model.type !== "audio") continue;
       result.push({
         providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: brandModelLabel(model.label), type: model.type,
-        supportsPrice: "supportsPrice" in provider && provider.supportsPrice === true,
-        rules: model.rules, catalogManaged: model.catalogManaged, catalogDetails: model.catalogDetails,
+        supportsPrice: isAicciProvider(provider.id) ? model.id === aicciVideoUpscaleModel
+          : "supportsPrice" in provider && provider.supportsPrice === true,
+        rules: model.rules, operation: model.operation ?? (isAicciProvider(provider.id) && model.id === aicciVideoUpscaleModel ? "upscale" : undefined),
+        catalogManaged: model.catalogManaged ?? (isAicciProvider(provider.id) && model.id === aicciVideoUpscaleModel), catalogDetails: model.catalogDetails, upscaleOptions: model.upscaleOptions,
         mode: model.mode, durationResolutionMap: model.durationResolutionMap, audio: model.audio,
         referenceLimits: model.referenceLimits, audioOptions: model.audioOptions,
         ...(model.type === "audio" ? { voices: model.voices } : {}),
@@ -273,6 +275,23 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     : entry ? projectAicciModel(entry) : undefined;
   if (!resume && (!allowed || allowed.type !== mediaType)) invalid("所选媒体模型不存在或当前密钥没有使用权限，请同步目录后重选");
   const contract = aicci ? await getAicciMediaContract(request.modelId) : undefined;
+  const upscaling = aicci && request.modelId === aicciVideoUpscaleModel;
+  if (!resume && upscaling) {
+    if (mediaType !== "video" || request.videos?.length !== 1 || request.images?.length || request.audios?.length || request.firstFrame || request.lastFrame) {
+      invalid("超分节点需要一个源视频");
+    }
+    if (!Array.isArray(contract?.request?.fields)) invalid("尚未读取到超分模型的接入参数，请先同步上游模型目录");
+    const caps = contract.capabilities;
+    const durationField = contract.request.fields.find(field => field && ["duration", "seconds", "duration_seconds"].includes(field.name));
+    const useSourceDuration = durationField && durationField.const === undefined && durationField.default === undefined;
+    if (directory && (useSourceDuration || caps?.min_input_duration || caps?.max_input_duration)) {
+      const source = await readPriceReference(directory, request.videos[0]!, "video", signal);
+      if (source.duration === undefined && useSourceDuration && durationField.required) invalid("未能读取源视频的时长，无法提交超分");
+      if (source.duration !== undefined && ((caps?.min_input_duration && source.duration < caps.min_input_duration)
+        || (caps?.max_input_duration && source.duration > caps.max_input_duration))) invalid("源视频时长超出当前超分模型允许的范围");
+      if (useSourceDuration && source.duration !== undefined) request = { ...request, duration: source.duration };
+    }
+  }
   const projected = contract ? projectAicciModel({ ...contract, category: contract.category ?? mediaType }) : undefined;
   const capabilities = projected ?? (allowed && "catalogManaged" in allowed ? allowed as CatalogModelEntry : undefined);
   if (!resume && capabilities) validateCatalogSelection(capabilities, request);
@@ -288,7 +307,7 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
   const provider = await loadMediaProviderSource(info.source, aicci ? { ...config, gatewayUrl: getAicciBaseUrl(), catalogContract: contract ?? entry ?? null } : config,
     signal, undefined, directory, saveTaskData);
 
-  return { provider, request };
+  return { provider, request, contract };
 }
 
 async function preparePriceRequest(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest, signal?: AbortSignal) {
@@ -312,8 +331,8 @@ export async function getMediaPrice(directory: string | undefined, mediaType: "i
     const quote = await modelGateway.quoteRequest(mediaType, request.providerId, request.modelId, request);
     return { ...quote, price: `${quote.amount} ${quote.currency}`, tips: translateMessage("平台售价，按实际用量结算"), totalAmount: getQuoteTotal(quote.amount) };
   }
-  const { provider } = await configuredProvider(request, mediaType, signal, directory);
-  if (!provider.getPrice) return null;
+  const { provider, contract } = await configuredProvider(request, mediaType, signal, directory);
+  if (!provider.getPrice || isAicciProvider(request.providerId) && (!contract?.pricing && !contract?.endpoints?.price && !contract?.endpoints?.quote)) return null;
   const prepared = await preparePriceRequest(directory, mediaType, request, signal);
   signal?.throwIfAborted();
   // 参考视频提交前会被截取时，按截取后的时长估价，不超过文件实际时长。

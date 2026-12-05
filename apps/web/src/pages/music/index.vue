@@ -1,168 +1,130 @@
 <template>
-  <div class="musicPage">
-    <div class="atmosphere" aria-hidden="true">
-      <span class="glow" />
-      <span class="grid" />
-    </div>
-
-    <header class="topbar">
-      <button class="backButton" type="button" @click="router.push('/home')">
-        <icon-arrow-left :size="15" aria-hidden="true" />
-        返回
-      </button>
-      <div class="brand">
-        <span class="brandMark"><icon-music :size="18" aria-hidden="true" /></span>
-        <div class="brandText">
-          <h1>音乐生成</h1>
-          <p>说一句想要的感觉，直接出两首</p>
-        </div>
-      </div>
-      <div class="topActions">
-        <el-select v-model="model" class="modelSelect" size="small" filterable aria-label="选择音乐模型">
-          <el-option v-for="item in musicModels" :key="item.modelId" :label="item.label" :value="item.modelId" />
-        </el-select>
-      </div>
+  <div class="musicStudio">
+    <header class="studioHeader">
+      <button class="iconButton" type="button" aria-label="返回首页" title="返回首页" @click="router.push('/home')"><icon-arrow-left :size="20" /></button>
+      <div class="studioMark"><icon-wave-sine :size="23" aria-hidden="true" /></div>
+      <h1>音乐工作室</h1>
+      <span class="headerStatus" :class="{ online: apiKeyConfigured }"><i aria-hidden="true" />{{ apiKeyConfigured ? '密钥已配置' : '待配置密钥' }}</span>
     </header>
 
-    <div class="layout">
-      <section class="composer" aria-label="创作设置">
-        <div v-if="!apiKeyConfigured" class="keyNotice">
-          <div class="keyHead">
-            <icon-key :size="15" aria-hidden="true" />
-            <strong>先填一次统一密钥</strong>
+    <main class="studioBody">
+      <div class="studioGrid">
+        <section class="session" aria-labelledby="creationTitle">
+          <div class="sessionHead"><h2 id="creationTitle">创作设置</h2><icon-adjustments-horizontal :size="19" aria-hidden="true" /></div>
+          <div v-if="!apiKeyConfigured" class="keyPanel">
+            <strong>配置统一 API 密钥</strong>
+            <form @submit.prevent="saveKey">
+              <el-input v-model="keyDraft" type="password" showPassword placeholder="输入 AICCI 密钥" autocomplete="off" aria-label="统一 API 密钥" />
+              <el-button nativeType="submit" :loading="savingKey" :disabled="!keyDraft.trim()">保存</el-button>
+            </form>
           </div>
-          <p>填好后全站模型通用，不需要再配置目录或接口地址。</p>
-          <div class="keyForm">
-            <el-input v-model="keyDraft" type="password" showPassword size="small" placeholder="sk-..." aria-label="API 密钥" @keyup.enter="saveKey" />
-            <el-button size="small" type="primary" :loading="savingKey" :disabled="!keyDraft.trim()" @click="saveKey">保存</el-button>
+          <div class="options">
+            <label>
+              <span>音乐模型</span>
+              <el-select v-model="model" filterable :disabled="running" placeholder="选择模型" aria-label="音乐模型">
+                <el-option v-for="item in musicModels" :key="item.modelId" :label="item.label" :value="item.modelId" />
+              </el-select>
+            </label>
+            <label v-if="versions.length && !lyricsOnly">
+              <span>版本</span>
+              <el-select v-model="version" :disabled="running" clearable placeholder="使用上游默认" aria-label="音乐模型版本">
+                <el-option v-for="item in versions" :key="item" :label="versionLabel(item)" :value="item" />
+              </el-select>
+            </label>
           </div>
-        </div>
 
-        <div class="modeSwitch" role="tablist" aria-label="创作方式">
-          <button type="button" role="tab" :aria-selected="!custom" :class="{ active: !custom }" @click="custom = false">描述生成</button>
-          <button type="button" role="tab" :aria-selected="custom" :class="{ active: custom }" @click="custom = true">自定义歌词</button>
-        </div>
-
-        <template v-if="!custom">
-          <div class="field">
-            <label for="music-describe">想要什么样的音乐？</label>
-            <el-input id="music-describe" v-model="describe" type="textarea" :rows="5" maxlength="500" resize="none" placeholder="例如：一首温柔的钢琴曲，适合雨天阅读" />
-            <div class="presets">
-              <button v-for="preset in presets" :key="preset.label" type="button" @click="applyPreset(preset.prompt)">{{ preset.label }}</button>
+          <div v-if="!lyricsOnly" class="mode" role="group" aria-label="创作方式">
+            <button type="button" :aria-pressed="!custom" :disabled="running" @click="custom = false">描述生成</button>
+            <button type="button" :aria-pressed="custom" :disabled="running" @click="custom = true">自定义歌词</button>
+          </div>
+          <div v-if="!showCustom" class="writing">
+            <label>
+              <span>{{ lyricsOnly ? '歌词主题' : '音乐描述' }}</span>
+              <el-input v-model="describe" type="textarea" :rows="6" :maxlength="500" showWordLimit resize="none"
+                :disabled="running" :aria-label="lyricsOnly ? '歌词主题' : '音乐描述'"
+                :placeholder="lyricsOnly ? '写下歌词主题，例如夏夜的告别' : '写下场景、情绪或乐器，例如夜行公路上的低沉电子配乐'" />
+            </label>
+            <div v-if="!lyricsOnly" class="presets" aria-label="描述示例">
+              <button v-for="preset in presets" :key="preset.label" type="button" :disabled="running" @click="applyPreset(preset.prompt)">{{ preset.label }}</button>
             </div>
           </div>
-        </template>
+          <div v-else class="writing">
+            <label><span>歌曲标题</span><el-input v-model="title" :maxlength="100" :disabled="running" placeholder="可留空" aria-label="歌曲标题" /></label>
+            <label><span>曲风</span><el-input v-model="style" type="textarea" :rows="2" :maxlength="1000" resize="none" :disabled="running" placeholder="风格、速度与乐器" aria-label="曲风" /></label>
+            <label><span>歌词</span><el-input v-model="lyrics" type="textarea" :rows="6" :maxlength="5000" resize="none" :disabled="running || instrumental" placeholder="[Verse]" aria-label="歌词" /></label>
+            <div class="instrumental"><span>纯音乐</span><el-switch v-model="instrumental" :disabled="running" aria-label="纯音乐" /></div>
+          </div>
+          <div class="submitRow">
+            <small><icon-folder :size="15" aria-hidden="true" /> 自动保存到工作区</small>
+            <button class="generateButton" type="button" :disabled="!canSubmit" @click="generate()">
+              <icon-loader-2 v-if="running" class="spinner" :size="18" /><icon-sparkles v-else :size="18" />
+              {{ running ? '生成中…' : lyricsOnly ? '生成歌词' : '生成音乐' }}
+            </button>
+          </div>
+        </section>
 
-        <template v-else>
-          <div class="field">
-            <label for="music-title">歌曲标题</label>
-            <el-input id="music-title" v-model="title" maxlength="100" placeholder="给这首歌起个名字（可留空）" />
-          </div>
-          <div class="field">
-            <label for="music-style">曲风 / 风格描述</label>
-            <el-input id="music-style" v-model="style" type="textarea" :rows="3" maxlength="1000" resize="none" placeholder="例如：Modern Chinese trap rap, confident male vocal, deep 808 bass" />
-          </div>
-          <div class="field">
-            <label for="music-lyrics">歌词</label>
-            <el-input id="music-lyrics" v-model="lyrics" type="textarea" :rows="7" maxlength="5000" resize="none" placeholder="[Verse]&#10;在这里写下你的歌词…" />
-          </div>
-          <div class="switchRow">
-            <div>
-              <strong>纯音乐</strong>
-              <small>关闭人声，只保留伴奏</small>
+        <section class="collection" aria-labelledby="collectionTitle">
+          <header class="collectionHead">
+            <div><h2 id="collectionTitle">本次作品</h2><span>{{ tracks.length }} 项</span></div>
+            <button v-if="tracks.length" class="subtleButton" type="button" @click="clearResults">清空列表</button>
+          </header>
+          <div class="monitor" :class="{ active: !!activeTrack }">
+            <div class="monitorArt">
+              <img v-if="activeTrack?.coverUrl" :src="activeTrack.coverUrl" alt="" referrerpolicy="no-referrer" @error="activeTrack.coverUrl = undefined" />
+              <icon-wave-sine v-else :size="48" stroke="1.3" aria-hidden="true" />
             </div>
-            <el-switch v-model="instrumental" />
-          </div>
-        </template>
-
-        <div v-if="versions.length && model.toLowerCase() !== 'suno_lyrics'" class="versionRow">
-          <span>版本</span>
-          <el-select v-model="version" placeholder="使用上游默认版本" clearable size="small" class="versionSelect" aria-label="模型版本">
-            <el-option v-for="v in versions" :key="v" :label="versionLabel(v)" :value="v" />
-          </el-select>
-        </div>
-
-        <div class="saveHint">
-          <icon-folder :size="15" aria-hidden="true" />
-          <div>
-            <strong>自动保存</strong>
-            <small>作品直接存到本机工作区，不需要选目录或填路径</small>
-          </div>
-        </div>
-
-        <button class="generateButton" type="button" :disabled="!canSubmit" @click="generate()">
-          <span v-if="running" class="spinner" aria-hidden="true" />
-          <icon-sparkles v-else :size="16" aria-hidden="true" />
-          {{ running ? "正在生成，通常需要 1–3 分钟" : "生成音乐" }}
-        </button>
-        <p class="footnote">一次生成两首 · 由 AICCI 统一密钥结算，生成完成后自动保存</p>
-      </section>
-
-      <section class="results" aria-label="生成结果">
-        <header class="resultsHead">
-          <div>
-            <h2>生成结果</h2>
-            <span>{{ tracks.length ? `${tracks.length} 首作品` : "还没有作品" }}</span>
-          </div>
-          <el-button v-if="tracks.length" text size="small" @click="clearResults">清空</el-button>
-        </header>
-
-        <div v-if="!tracks.length && !running" class="emptyState">
-          <div class="emptyDisc"><icon-wave-sine :size="26" aria-hidden="true" /></div>
-          <h3>把脑海里的旋律说出来</h3>
-          <p>不用懂乐理，描述场景、情绪或乐器就可以。生成后能直接试听、下载。</p>
-          <ul>
-            <li>雨夜咖啡馆里的一段爵士钢琴</li>
-            <li>节奏明快的国风电子，适合开场</li>
-          </ul>
-        </div>
-
-        <div v-else class="trackList">
-          <div v-if="running" class="trackSkeleton" aria-hidden="true">
-            <span class="skeletonCover" />
-            <div class="skeletonBody">
-              <span class="skeletonLine" />
-              <span class="skeletonLine short" />
-            </div>
-          </div>
-          <article v-for="(track, index) in tracks" :key="track.path" class="track">
-            <div class="cover">
-              <img v-if="track.coverUrl" :src="track.coverUrl" alt="" referrerpolicy="no-referrer" @error="track.coverUrl = undefined" />
-              <icon-music v-else :size="22" aria-hidden="true" />
-            </div>
-            <div class="trackMain">
-              <div class="trackHead">
-                <strong>{{ track.title || `作品 ${index + 1}` }}</strong>
-                <span v-if="track.duration" class="duration">{{ formatDuration(track.duration) }}</span>
+            <div class="monitorBody">
+              <span>{{ activeTrack ? (playing ? '正在试听' : '试听') : '试听台' }}</span>
+              <strong>{{ activeTrack ? trackName(activeTrack, tracks.indexOf(activeTrack)) : '选择作品播放' }}</strong>
+              <audio v-if="activeTrack?.audio" ref="player" :src="activeTrack.audio" preload="metadata" @timeupdate="updatePlayback" @loadedmetadata="updatePlayback"
+                @play="playing = true" @pause="playing = false" @ended="playing = false" @error="playbackError = '音频暂时无法读取。'" />
+              <div v-if="activeTrack?.audio" class="transport">
+                <label class="seek">
+                  <span>{{ formatDuration(position) }}</span>
+                  <input type="range" :min="0" :max="playbackDuration || 0" step="0.1" :value="position" :disabled="!playbackDuration" aria-label="播放进度" @input="seek" />
+                  <span>{{ formatDuration(playbackDuration || activeTrack.duration || 0) }}</span>
+                </label>
+                <div class="transportButtons">
+                  <button class="iconButton" type="button" :disabled="activeIndex < 1" aria-label="上一首" title="上一首" @click="moveTrack(-1)"><icon-player-skip-back :size="19" /></button>
+                  <button class="playButton" type="button" :aria-label="playing ? '暂停' : '播放'" @click="playTrack(activeTrack)"><component :is="playing ? IconPlayerPause : IconPlayerPlay" :size="21" fill="currentColor" /></button>
+                  <button class="iconButton" type="button" :disabled="activeIndex >= playable.length - 1" aria-label="下一首" title="下一首" @click="moveTrack(1)"><icon-player-skip-forward :size="19" /></button>
+                </div>
               </div>
-              <audio v-if="track.audio" :src="track.audio" controls preload="none" class="player" />
-              <div v-if="track.lyric" class="lyricBlock">
-                <button type="button" class="lyricToggle" @click="track.showLyric = !track.showLyric">{{ track.showLyric ? "收起歌词" : "查看歌词" }}</button>
-                <pre v-if="track.showLyric">{{ track.lyric }}</pre>
+              <p v-if="playbackError" class="playbackError" role="status">{{ playbackError }}</p>
+            </div>
+          </div>
+
+          <p v-if="running" class="pending" role="status"><icon-loader-2 class="spinner" :size="17" /> 任务已发起，结果将出现在这里。</p>
+          <p v-else-if="!tracks.length" class="emptyText">还没有作品。生成后可在这里试听、下载或续写。</p>
+          <ol v-if="tracks.length" class="trackList">
+            <li v-for="(track, index) in tracks" :key="track.path" :class="{ current: track.path === activePath }">
+              <div class="trackRow">
+                <button v-if="track.audio" class="iconButton trackPlay" type="button" :aria-label="`${track.path === activePath && playing ? '暂停' : '试听'} ${trackName(track, index)}`" @click="playTrack(track)">
+                  <component :is="track.path === activePath && playing ? IconPlayerPause : IconPlayerPlay" :size="17" fill="currentColor" />
+                </button>
+                <span v-else class="trackLyric"><icon-notes :size="19" aria-hidden="true" /></span>
+                <div class="trackText"><strong>{{ trackName(track, index) }}</strong><small>{{ track.audio ? (track.duration ? formatDuration(track.duration) : '音频') : '歌词' }}</small></div>
+                <div class="trackActions">
+                  <button v-if="track.lyric" class="subtleButton" type="button" :aria-expanded="!!track.showLyric" @click="track.showLyric = !track.showLyric">歌词</button>
+                  <button v-if="track.id && track.audio" class="subtleButton" type="button" :disabled="running || !apiKeyConfigured" @click="extend(track)">续写</button>
+                  <button v-if="track.audio" class="iconButton" type="button" :disabled="track.downloadPending" aria-label="下载音频" title="下载音频" @click="download(track)"><icon-download :size="17" /></button>
+                </div>
               </div>
-            </div>
-            <div class="trackActions">
-              <button v-if="track.audio" type="button" :disabled="track.downloadPending" @click="download(track)">
-                <icon-download :size="14" aria-hidden="true" />
-                下载
-              </button>
-              <button v-if="track.id" type="button" :disabled="running" @click="extend(track)">
-                <icon-pencil :size="14" aria-hidden="true" />
-                续写
-              </button>
-            </div>
-          </article>
-        </div>
-      </section>
-    </div>
+              <pre v-if="track.lyric && track.showLyric" class="lyricText">{{ track.lyric }}</pre>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, ref, shallowRef } from "vue";
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { IconArrowLeft, IconDownload, IconFolder, IconKey, IconMusic, IconPencil, IconSparkles, IconWaveSine } from "@tabler/icons-vue";
+import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-vue";
+
 import http from "@/lib/http";
 import useWorkspaceFiles from "@/lib/workspaceFiles";
 import type { GeneratedMedia } from "@toonflow/tools-scaffold/runtime";
@@ -182,6 +144,25 @@ const instrumental = ref(false);
 const describe = ref("");
 const running = ref(false);
 const tracks = ref<Track[]>([]);
+const activePath = ref("");
+const player = ref<HTMLAudioElement>();
+const playing = ref(false);
+const position = ref(0);
+const playbackDuration = ref(0);
+const playbackError = ref("");
+const activeTrack = computed(() => tracks.value.find(track => track.path === activePath.value));
+const playable = computed(() => tracks.value.filter(track => track.audio));
+const activeIndex = computed(() => playable.value.findIndex(track => track.path === activePath.value));
+const lyricsOnly = computed(() => model.value.toLowerCase() === "suno_lyrics");
+const showCustom = computed(() => custom.value && !lyricsOnly.value);
+const trackName = (track: Track, index: number) => track.title || `作品 ${index + 1}`;
+watch(activePath, () => {
+  position.value = 0;
+  playbackDuration.value = 0;
+  playbackError.value = "";
+  playing.value = false;
+}, { flush: "sync" });
+
 const musicModels = shallowRef<NodeMediaModel[]>([]);
 const { selectedModel } = useNodeMediaModelSelection(musicModels, computed({
   get: () => model.value ? JSON.stringify(["aicci", model.value]) : "",
@@ -212,7 +193,7 @@ const presets = [
 
 const canSubmit = computed(() => {
   if (!apiKeyConfigured.value || running.value || !selectedModel.value) return false;
-  return custom.value ? Boolean(style.value.trim() || lyrics.value.trim()) : Boolean(describe.value.trim());
+  return showCustom.value ? Boolean(style.value.trim() || lyrics.value.trim()) : Boolean(describe.value.trim());
 });
 
 function versionLabel(v: string) {
@@ -223,7 +204,7 @@ function versionLabel(v: string) {
 }
 
 function formatDuration(value: number) {
-  const total = Math.round(value);
+  const total = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
@@ -255,7 +236,48 @@ async function saveKey() {
   }
 }
 
-function clearResults() { tracks.value = []; }
+function clearResults() {
+  player.value?.pause();
+  activePath.value = "";
+  tracks.value = [];
+}
+
+function updatePlayback() {
+  const audio = player.value;
+  if (!audio) return;
+  position.value = audio.currentTime;
+  playbackDuration.value = Number.isFinite(audio.duration) ? audio.duration : 0;
+}
+
+async function playTrack(track: Track) {
+  if (!track.audio) return;
+  if (activePath.value !== track.path) {
+    player.value?.pause();
+    activePath.value = track.path;
+    await nextTick();
+  } else if (player.value && !player.value.paused) {
+    player.value.pause();
+    return;
+  }
+  try {
+    playbackError.value = "";
+    await player.value?.play();
+  } catch {
+    if (activePath.value === track.path) playbackError.value = "无法开始试听，请重新播放。";
+  }
+}
+
+function seek(event: Event) {
+  if (!player.value || !playbackDuration.value) return;
+  const target = event.target as HTMLInputElement;
+  player.value.currentTime = Number(target.value);
+  updatePlayback();
+}
+
+function moveTrack(offset: number) {
+  const track = playable.value[activeIndex.value + offset];
+  if (track) void playTrack(track);
+}
 
 async function parseTracks(files: GeneratedMedia[]): Promise<Track[]> {
   const parsed: Track[] = [];
@@ -290,15 +312,15 @@ async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<str
       ...(extra ?? {}),
     };
     if (action === "MUSIC") {
-      other.custom = custom.value;
-      if (custom.value) {
+      other.custom = showCustom.value;
+      if (showCustom.value) {
         other.title = title.value.trim();
         other.style = style.value.trim();
         other.lyrics = lyrics.value.trim();
         other.instrumental = instrumental.value;
       }
     }
-    const prompt = custom.value
+    const prompt = showCustom.value
       ? [style.value.trim(), lyrics.value.trim()].filter(Boolean).join("\n")
       : describe.value.trim();
     // ACT: 目录由服务端解析；这里只在已拿到账号工作区时传绝对路径，不再要求用户理解任何路径概念。
@@ -318,7 +340,10 @@ async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<str
     });
     const parsed = await parseTracks(files);
     if (!parsed.length) ElMessage.warning("任务完成，但没有可展示的结果");
-    else tracks.value = [...parsed, ...tracks.value];
+    else {
+      tracks.value = [...parsed, ...tracks.value];
+      if (!activePath.value) activePath.value = parsed.find(track => track.audio)?.path ?? "";
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : "生成失败";
     ElMessage.error(message === "工作目录必须是绝对路径" ? "作品保存位置未就绪，请重启应用后再试" : message);
@@ -367,7 +392,7 @@ async function loadMusicModels() {
 }
 
 const unsubscribeModels = subscribeNodeModels(type => { if (type === "media") void loadMusicModels(); });
-onScopeDispose(unsubscribeModels);
+onScopeDispose(() => { unsubscribeModels(); player.value?.pause(); });
 onMounted(() => {
   void ensureRootDirectory().catch(() => {});
   void loadMusicModels();
@@ -375,481 +400,122 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-.musicPage {
-  --music-accent: #e0a34b;
-  position: relative;
-  display: flex;
-  flex-direction: column;
+.musicStudio {
+  --stage: #15171b;
+  --panel: #1d2025;
+  --lift: #272b31;
+  --line: #414751;
+  --text: #f5efdf;
+  --muted: #c0bbae;
+  --gold: #f3bd78;
+  --ink: #302016;
+  --danger: #ffad99;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100svh;
-  min-height: 0;
-  padding: 0 28px 24px;
-  box-sizing: border-box;
-  overflow: hidden;
-  background: var(--el-bg-color-page);
-  color: var(--el-text-color-primary);
-}
+  background: var(--stage);
+  color: var(--text);
+  font: 14px/1.6 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
 
-.atmosphere {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+  :deep(.el-select), :deep(.el-input), :deep(.el-textarea), :deep(.el-switch) {
+    --el-fill-color-blank: var(--lift);
+    --el-text-color-regular: var(--text);
+    --el-text-color-placeholder: var(--muted);
+    --el-border-color: var(--line);
+    --el-border-color-hover: var(--muted);
+    --el-color-primary: var(--gold);
+    --el-disabled-bg-color: var(--panel);
+    --el-disabled-text-color: var(--muted);
+  }
+  :deep(.el-textarea__inner) { line-height: 1.7; }
+  :deep(.el-button) { --el-button-text-color: var(--text); --el-button-bg-color: var(--lift); --el-button-border-color: var(--line); }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .48; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
-  .glow {
-    position: absolute;
-    top: -260px;
-    left: 18%;
-    width: 560px;
-    height: 560px;
-    border-radius: 50%;
-    background: var(--music-accent);
-    opacity: 0.1;
-    filter: blur(130px);
+  .studioHeader {
+    min-height: 67px; padding: 0 max(18px, calc((100vw - 1280px) / 2)); display: flex; align-items: center; gap: 11px;
+    border-bottom: 1px solid var(--line); background: var(--panel);
+    h1 { margin: 0; font-size: clamp(17px, 2.5vw, 22px); letter-spacing: -.03em; }
+    .studioMark { display: grid; place-items: center; height: 35px; width: 35px; border-radius: 10px; color: var(--gold); background: #3a2c24; }
+    .headerStatus { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .headerStatus i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .headerStatus.online { color: #b4d4a3; }
   }
 
-  .grid {
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(to right, color-mix(in srgb, var(--el-text-color-primary) 3%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--el-text-color-primary) 3%, transparent) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: radial-gradient(circle at 30% 0%, #000 0%, transparent 68%);
+  .studioBody { overflow: auto; scrollbar-gutter: stable; }
+  .studioGrid {
+    width: min(1280px, 100%); margin: 0 auto; padding: clamp(14px, 3vw, 33px);
+    box-sizing: border-box; display: grid; grid-template-columns: minmax(310px, .86fr) minmax(340px, 1.14fr); align-items: start; gap: clamp(16px, 3vw, 38px);
   }
-}
+  .session, .collection { min-width: 0; }
+  .session { padding: clamp(15px, 3vw, 25px); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .sessionHead, .collectionHead, .collectionHead > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sessionHead, .collectionHead { margin-bottom: 15px; }
+  h2 { margin: 0; font-size: clamp(17px, 2vw, 20px); letter-spacing: -.02em; }
+  .sessionHead > svg { color: var(--gold); }
+  .collectionHead span { color: var(--muted); font-size: 12px; }
+  .keyPanel { margin-bottom: 15px; padding: 11px; border: 1px solid var(--line); background: #332a24; border-radius: 9px; }
+  .keyPanel strong { display: block; margin-bottom: 7px; color: var(--gold); font-size: 13px; }
+  .keyPanel form { display: flex; align-items: center; gap: 7px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .options label:only-child { grid-column: 1 / -1; }
+  label > span { display: block; color: var(--muted); margin-bottom: 5px; font-size: 12px; }
+  label :deep(.el-select) { width: 100%; }
+  .mode { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 15px; background: var(--stage); border: 1px solid var(--line); padding: 4px; border-radius: 9px; }
+  .mode button { border: 0; background: transparent; padding: 7px 4px; border-radius: 6px; color: var(--muted); }
+  .mode button[aria-pressed="true"] { background: var(--lift); color: var(--gold); font-weight: 700; }
+  .writing { display: grid; gap: 12px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button, .subtleButton { color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+  .presets button:hover, .subtleButton:hover { color: var(--text); background: var(--lift); }
+  .instrumental { display: flex; align-items: center; justify-content: space-between; }
+  .submitRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); }
+  .submitRow small { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .generateButton, .playButton, .iconButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; white-space: nowrap; }
+  .iconButton { background: transparent; width: 34px; height: 34px; padding: 0; color: var(--muted); flex: none; }
+  .iconButton:hover:not(:disabled) { color: var(--text); background: var(--lift); }
+  .generateButton, .playButton { border-color: transparent; color: var(--ink); background: var(--gold); font-weight: 750; }
+  .generateButton { padding: 8px 13px; }
+  .playButton { width: 42px; height: 42px; border-radius: 50%; }
 
-.topbar {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 0 18px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.backButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-  cursor: pointer;
-  transition: color 0.18s ease, background 0.18s ease;
-
-  &:hover { color: var(--el-text-color-primary); background: var(--el-fill-color-light); }
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-
-  .brandMark {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    color: #fff;
-    background: linear-gradient(135deg, var(--music-accent), color-mix(in srgb, var(--music-accent) 45%, var(--el-color-primary)));
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--music-accent) 28%, transparent);
+  .monitor {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(15px, 3vw, 28px); align-items: center;
+    padding: clamp(15px, 3vw, 26px); min-height: 148px; border: 1px solid var(--line); border-radius: 16px;
+    background: linear-gradient(110deg, #3c3028 0%, #252427 54%, var(--panel) 100%);
   }
-
-  .brandText {
-    display: flex;
-    flex-direction: column;
-
-    h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: 0.01em; }
-    p { margin: 2px 0 0; font-size: 11px; color: var(--el-text-color-secondary); }
-  }
+  .monitorArt { width: clamp(77px, 13vw, 126px); aspect-ratio: 1; color: var(--gold); background: #27201e; border: 1px solid #785740; border-radius: 13px; overflow: hidden; display: grid; place-items: center; }
+  .monitorArt img { width: 100%; height: 100%; object-fit: cover; }
+  .monitorBody { min-width: 0; }
+  .monitorBody > span { display: block; color: var(--gold); font-size: 12px; }
+  .monitorBody > strong { display: block; margin: 2px 0 8px; font-size: clamp(17px, 2.7vw, 26px); overflow-wrap: anywhere; line-height: 1.3; }
+  .seek { display: grid; align-items: center; grid-template-columns: auto 1fr auto; gap: 7px; }
+  .seek span { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; margin: 0; }
+  .seek input { width: 100%; min-width: 0; margin: 0; accent-color: var(--gold); }
+  .transportButtons { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+  .transportButtons .iconButton { border: 0; }
+  .playbackError { color: var(--danger); margin: 5px 0 0; font-size: 12px; }
+  .pending, .emptyText { color: var(--muted); padding: 13px 2px; }
+  .pending { display: flex; align-items: center; gap: 8px; }
+  .pending svg { color: var(--gold); }
+  .trackList { display: grid; list-style: none; margin: 17px 0 0; padding: 0; gap: 7px; }
+  .trackList li { padding: 8px 9px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; }
+  .trackList li.current { border-color: #977155; }
+  .trackRow, .trackActions { display: flex; align-items: center; gap: 8px; }
+  .trackText { min-width: 0; flex: 1; }
+  .trackText strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .trackText small { display: block; color: var(--muted); font-size: 11px; }
+  .trackPlay, .trackLyric { color: var(--gold); }
+  .trackLyric { width: 34px; display: grid; place-items: center; flex: none; }
+  .lyricText { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; margin: 7px 0 0; padding: 10px; background: var(--stage); border-radius: 7px; color: var(--muted); font: inherit; }
+  .spinner { animation: rotate .8s linear infinite; }
 }
-
-.topActions { margin-inline-start: auto; }
-.modelSelect { width: 210px; }
-
-.layout {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
-  gap: 22px;
-  flex: 1;
-  min-height: 0;
-  padding-top: 20px;
-  align-items: start;
+@keyframes rotate { to { transform: rotate(360deg); } }
+@media (max-width: 760px) { .musicStudio .studioGrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) {
+  .musicStudio .studioHeader { padding: 0 10px; gap: 7px; }
+  .musicStudio .trackActions { gap: 4px; }
+  .musicStudio .trackActions .iconButton { width: 29px; }
 }
-
-.composer {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  align-self: start;
-  max-height: 100%;
-  min-height: 0;
-  padding: 20px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 16px;
-  background: var(--el-bg-color);
-  box-shadow: 0 14px 34px color-mix(in srgb, #000 6%, transparent);
-  overflow-y: auto;
-}
-
-.keyNotice {
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--el-color-warning) 30%, var(--el-border-color-lighter));
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--el-color-warning) 7%, transparent);
-
-  .keyHead {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--el-color-warning-dark-2);
-    font-size: 12px;
-  }
-
-  p { margin: 5px 0 9px; font-size: 11px; line-height: 1.55; color: var(--el-text-color-secondary); }
-}
-
-.keyForm { display: flex; gap: 8px; }
-
-.modeSwitch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--el-fill-color-light);
-
-  button {
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--el-text-color-secondary);
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-
-    &.active {
-      background: var(--el-bg-color);
-      color: var(--el-text-color-primary);
-      box-shadow: 0 2px 6px color-mix(in srgb, #000 8%, transparent);
-    }
-  }
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-
-  label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--el-text-color-regular);
-  }
-}
-
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-
-  button {
-    padding: 4px 9px;
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--el-text-color-secondary);
-    font-size: 11px;
-    cursor: pointer;
-    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
-
-    &:hover {
-      border-color: color-mix(in srgb, var(--music-accent) 55%, var(--el-border-color));
-      background: color-mix(in srgb, var(--music-accent) 8%, transparent);
-      color: var(--music-accent);
-    }
-  }
-}
-
-.switchRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 11px 12px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
-
-  div { display: flex; flex-direction: column; gap: 2px; }
-  strong { font-size: 12px; font-weight: 600; }
-  small { font-size: 10px; color: var(--el-text-color-secondary); }
-}
-
-.versionRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-
-  span { font-size: 12px; color: var(--el-text-color-regular); }
-}
-
-.versionSelect { width: 170px; }
-
-.saveHint {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: auto;
-  padding: 10px 11px;
-  border-radius: 10px;
-  background: var(--el-fill-color-lighter);
-  color: var(--music-accent);
-
-  div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  strong { font-size: 11px; font-weight: 600; color: var(--el-text-color-regular); }
-  small { font-size: 10px; line-height: 1.5; color: var(--el-text-color-secondary); }
-}
-
-.generateButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 11px;
-  background: linear-gradient(135deg, var(--music-accent), color-mix(in srgb, var(--music-accent) 55%, #d97706));
-  color: #23180a;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--music-accent) 26%, transparent);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
-
-  &:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 30px color-mix(in srgb, var(--music-accent) 32%, transparent); }
-  &:disabled { cursor: not-allowed; opacity: 0.55; box-shadow: none; }
-}
-
-.spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid color-mix(in srgb, #23180a 30%, transparent);
-  border-top-color: #23180a;
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.footnote {
-  margin: -4px 0 0;
-  font-size: 10px;
-  line-height: 1.6;
-  color: var(--el-text-color-secondary);
-}
-
-.results {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  padding: 20px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 16px;
-  background: var(--el-bg-color);
-  box-shadow: 0 14px 34px color-mix(in srgb, #000 6%, transparent);
-  overflow-y: auto;
-}
-
-.resultsHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-
-  h2 { margin: 0; font-size: 14px; font-weight: 650; }
-  span { font-size: 10px; color: var(--el-text-color-secondary); }
-}
-
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  min-height: 320px;
-  text-align: center;
-
-  .emptyDisc {
-    display: grid;
-    place-items: center;
-    width: 62px;
-    height: 62px;
-    margin-bottom: 16px;
-    border-radius: 50%;
-    color: var(--music-accent);
-    background: color-mix(in srgb, var(--music-accent) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--music-accent) 22%, transparent);
-  }
-
-  h3 { margin: 0 0 7px; font-size: 15px; font-weight: 600; }
-  p { max-width: 440px; margin: 0; font-size: 12px; line-height: 1.65; color: var(--el-text-color-secondary); text-wrap: balance; }
-
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 16px 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: 11px;
-    color: var(--el-text-color-placeholder);
-
-    li::before { content: "·"; margin-inline-end: 6px; color: var(--music-accent); }
-  }
-}
-
-.trackList { display: flex; flex-direction: column; gap: 10px; }
-
-.track {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  padding: 13px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 13px;
-  background: var(--el-bg-color);
-  transition: border-color 0.18s ease;
-
-  &:hover { border-color: color-mix(in srgb, var(--music-accent) 30%, var(--el-border-color-lighter)); }
-
-  .cover {
-    display: grid;
-    place-items: center;
-    flex: 0 0 48px;
-    width: 48px;
-    height: 48px;
-    border-radius: 11px;
-    color: var(--music-accent);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--music-accent) 16%, transparent), color-mix(in srgb, var(--el-color-primary) 10%, transparent));
-    overflow: hidden;
-
-    img { width: 100%; height: 100%; object-fit: cover; }
-  }
-
-  .trackMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-
-  .trackHead {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    strong { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  }
-
-  .duration {
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--el-fill-color-light);
-    color: var(--el-text-color-secondary);
-    font-size: 10px;
-  }
-
-  .player { width: 100%; height: 34px; }
-
-  .trackActions {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 9px;
-      border: 1px solid var(--el-border-color-lighter);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--el-text-color-regular);
-      font-size: 11px;
-      cursor: pointer;
-      white-space: nowrap;
-
-      &:hover { border-color: var(--el-border-color); background: var(--el-fill-color-light); }
-    }
-  }
-}
-
-.lyricBlock {
-  .lyricToggle {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--music-accent);
-    font-size: 11px;
-    cursor: pointer;
-  }
-
-  pre {
-    margin: 8px 0 0;
-    padding: 10px;
-    border-radius: 8px;
-    background: var(--el-fill-color-light);
-    font-size: 11px;
-    line-height: 1.65;
-    white-space: pre-wrap;
-    word-break: break-word;
-    color: var(--el-text-color-regular);
-  }
-}
-
-.trackSkeleton {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 13px;
-  border: 1px dashed var(--el-border-color);
-  border-radius: 13px;
-
-  .skeletonCover {
-    width: 48px;
-    height: 48px;
-    border-radius: 11px;
-    background: var(--el-fill-color);
-    animation: shimmer 1.4s ease-in-out infinite;
-  }
-
-  .skeletonBody { flex: 1; display: flex; flex-direction: column; gap: 9px; }
-
-  .skeletonLine {
-    height: 10px;
-    border-radius: 999px;
-    background: var(--el-fill-color);
-    animation: shimmer 1.4s ease-in-out infinite;
-
-    &.short { width: 45%; }
-  }
-}
-
-@keyframes shimmer { 50% { opacity: 0.45; } }
-
-@media (max-width: 1000px) {
-  .musicPage { height: auto; min-height: 100svh; overflow: visible; padding: 0 16px 20px; }
-  .layout { grid-template-columns: 1fr; overflow: visible; }
-  .composer, .results { overflow: visible; }
-  .results { min-height: 420px; }
-  .topbar { flex-wrap: wrap; }
-  .topActions { width: 100%; margin-inline-start: 0; }
-  .modelSelect { width: 100%; }
-}
+@media (prefers-reduced-motion: reduce) { .musicStudio .spinner { animation: none; } }
 </style>

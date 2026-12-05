@@ -1,4 +1,4 @@
-import { mediaAspectRatioPattern } from "@toonflow/providers";
+import { aicciVideoUpscaleModel, mediaAspectRatioPattern } from "@toonflow/providers";
 import { aicciMediaType, catalogLabel, hasAicciContract } from "@/utils/ai/aicciCatalog";
 import type { CatalogField, ModelContract } from "@/utils/repair/catalog";
 
@@ -7,13 +7,13 @@ type MediaKind = "image" | "video" | "audio";
 type Scalar = string | number | boolean;
 type CatalogRule = { type: string; field: string; title: string; value: Scalar | null; props?: Record<string, number>; options?: { label: string; value: Scalar }[] };
 type ProjectedModel = Omit<ProviderModel, "type" | "rules"> & {
-  type: MediaKind; catalogManaged: true; catalogDetails: boolean; rules?: CatalogRule[];
+  type: MediaKind; operation?: "upscale"; upscaleOptions?: { acceptsResolution: boolean; minInputDuration?: number; maxInputDuration?: number }; catalogManaged: true; catalogDetails: boolean; rules?: CatalogRule[];
 };
 
 const sizeNames = ["size", "image_size", "resolution"];
 const ratioNames = ["aspect_ratio", "ratio"];
 const imageNames = ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference"];
-const videoNames = ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video"];
+const videoNames = ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video", "source_video", "source_video_url", "input_video_url", "video_file", "video_id", "video_upload_id"];
 const audioNames = ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio"];
 const firstNames = ["first_frame", "start_frame", "first_frame_url", "start_image", "first_image", "first_image_url"];
 const lastNames = ["last_frame", "end_frame", "last_frame_url", "end_image", "last_image", "last_image_url"];
@@ -72,12 +72,12 @@ function videoMode(capabilities: ModelContract["capabilities"], limits: MediaRef
 }
 
 function dedicatedFields(type: MediaKind, fields: CatalogField[]) {
-  const referenceNames = [imageNames, videoNames, audioNames, firstNames, lastNames, mixedNames];
+  const referenceNames = [imageNames, videoNames, audioNames, firstNames, lastNames, mixedNames, ...(fields.some(field => field.name === "file") ? [["file"]] : [])];
   const referenceFields = fields.filter(field => !/^(?:bool(?:ean)?|number|integer|float)$/i.test(field.type ?? ""));
   const lists = [
     ratioNames,
     ["model"], ["prompt", "text", "input"], ["mask", "mask_image"], ["response_format"],
-    ...(type === "image" ? [sizeNames] : type === "video" ? [["resolution", "size"], ["duration", "seconds", "duration_seconds"], ["generate_audio"]]
+    ...(type === "image" ? [sizeNames] : type === "video" ? [["resolution", "output_resolution", "target_resolution", "size"], ["duration", "seconds", "duration_seconds"], ["generate_audio"]]
       : [["language", "lang"], ["sample_rate", "sampleRate"], ["format", "response_format"]]),
   ];
   // ACT: 一个界面选项对应一个字段。若尺寸和分辨率分别声明，另一个字段显示在模型专属设置里。
@@ -123,7 +123,8 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
     && (field.description === undefined || typeof field.description === "string")) : [];
   const mediaFields = fields.filter(field => !/^(?:bool(?:ean)?|number|integer|float)$/i.test(field.type ?? ""));
   const image = findField(mediaFields, imageNames);
-  const video = findField(mediaFields, videoNames);
+  const upscale = type === "video" && entry.id === aicciVideoUpscaleModel;
+  const video = findField(mediaFields, upscale ? [...videoNames, "file", "input"] : videoNames);
   const audio = findField(mediaFields, audioNames);
   const first = findField(fields, firstNames);
   const last = findField(fields, lastNames);
@@ -141,7 +142,7 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
     total: limit(caps?.max_references) ?? (!image && !video && !audio && !first && !last ? slotLimit(mixed) : undefined),
   };
   const declaration: ProjectedModel = {
-    id: entry.id, label: catalogLabel(entry), type, catalogManaged: true, catalogDetails: detailed,
+    id: entry.id, label: catalogLabel(entry), type, ...(upscale ? { operation: "upscale" } : {}), catalogManaged: true, catalogDetails: detailed,
     ...(Object.values(referenceLimits).some(value => value !== undefined) ? { referenceLimits } : {}),
     ...(detailed ? { rules: buildRules(fields, type, entry.request?.model_field) } : {}),
   };
@@ -161,7 +162,8 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
       && min > 0 && max >= min && max - min < 256) {
       for (let value = min; value <= max; value++) duration.push(value);
     }
-    const resolution = strings(findField(fields, ["resolution", "size"])?.enum);
+    const resolutionField = findField(fields, ["resolution", "output_resolution", "target_resolution", "size"]);
+    const resolution = strings(resolutionField?.const === undefined ? resolutionField?.enum : [resolutionField.const]);
     const matrix = caps?.duration_resolution_map ?? caps?.durationResolutionMap;
     const rows = Array.isArray(matrix) ? matrix.flatMap(item => {
       const row = object(item);
@@ -178,6 +180,16 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
     const audioMode = typeof audioField?.const === "boolean" ? audioField.const
       : Array.isArray(audioField?.enum) && audioField.enum.length === 1 && typeof audioField.enum[0] === "boolean" ? audioField.enum[0]
       : audioField ? "optional" as const : caps?.audio;
+    if (upscale) {
+      const minInputDuration = numbers([caps?.min_input_duration])[0];
+      const maxInputDuration = numbers([caps?.max_input_duration])[0];
+      return {
+        ...declaration,
+        referenceLimits: { image: 0, audio: 0, video: 1, total: 1 },
+        upscaleOptions: { acceptsResolution: !!resolutionField && resolutionField.const === undefined, minInputDuration, maxInputDuration },
+        durationResolutionMap: map,
+      };
+    }
     return { ...declaration, durationResolutionMap: map, mode: videoMode(caps, referenceLimits, [[image, referenceLimits.image], [video, referenceLimits.video], [audio, referenceLimits.audio]].some(([field, count]) => !!field && count === undefined), first, last, mixed), audio: audioMode };
   }
   return { ...declaration, ...(detailed ? { audioOptions: {

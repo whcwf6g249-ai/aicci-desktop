@@ -10,6 +10,8 @@ export type ProviderTaskData = Parameters<NonNullable<ProviderContext["saveTaskD
 export type AudioConvertOptions = Parameters<ProviderTools["audio"]["convert"]>[1];
 export type { FfmpegFactory, FfmpegCommand } from "@toonflow/ffmpeg/types";
 
+export const aicciVideoUpscaleModel = "mf-video-upscale";
+
 export const aspectRatioPattern = /^[1-9]\d{0,3}:[1-9]\d{0,3}$/;
 const defaultVideoRatios = ["16:9", "9:16", "1:1", "4:3", "3:4"];
 

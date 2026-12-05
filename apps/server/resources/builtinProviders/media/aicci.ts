@@ -8,7 +8,8 @@ const rules = [
   },
 ] as const;
 
-const version = "2.2.0";
+const version = "2.3.0";
+const videoUpscaleModel = "mf-video-upscale";
 declare const aicciGateway: string | undefined;
 const baseUrl = typeof aicciGateway === "string" ? aicciGateway : "https://api.lolol1010.icu";
 const catalogTtl = 60_000;
@@ -32,6 +33,7 @@ type Field = {
   min?: number;
   max?: number;
   max_items?: number;
+  format?: string;
 };
 
 type CatalogModel = {
@@ -41,7 +43,11 @@ type CatalogModel = {
     submit?: { method?: string; path?: string; content_type?: string };
     poll?: { method?: string; path?: string };
     content?: { method?: string; path?: string };
+    upload?: { method?: string; path?: string };
+    quote?: { method?: string; path?: string };
+    price?: { method?: string; path?: string };
   };
+  pricing?: { currency?: string; unit?: string; amount?: number; rates?: Record<string, number> };
   request?: { model_field?: string; content_type?: string; fields?: Field[]; sample?: Record<string, unknown> };
   response?: {
     mode?: string;
@@ -205,7 +211,7 @@ function createBody(catalog: CatalogModel | undefined, request: Record<string, u
   const other = object(request.other);
   const modelField = catalog?.request?.model_field;
   const modelName = typeof modelField === "string" && validWireName(modelField) ? modelField : "model";
-  const promptName = fieldName(fields, ...promptNames) ?? promptNames[0]!;
+  const promptName = fieldName(fields, ...promptNames) ?? (request.model === videoUpscaleModel ? undefined : promptNames[0]);
   for (const field of fields) {
     if (!validWireName(field.name) || field.name === modelName || field.name === promptName) continue;
     const candidate = field.const ?? other?.[field.name] ?? field.default;
@@ -217,7 +223,7 @@ function createBody(catalog: CatalogModel | undefined, request: Record<string, u
     }
   }
   body[modelName] = request.model;
-  body[promptName] = request.prompt ?? request.text;
+  if (promptName) body[promptName] = request.prompt ?? request.text;
   return { body, fields };
 }
 
@@ -295,15 +301,19 @@ async function fetchBytes(context: Context, input: { type: "url" | "base64" | "b
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function uploadReference(context: Context, input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }, model: string): Promise<string> {
+async function uploadReference(context: Context, input: MediaInput, catalog?: CatalogModel) {
   const mimeType = input.mimeType || (input.type === "url" ? "application/octet-stream" : "image/png");
   const bytes = await fetchBytes(context, input);
   if (!bytes.byteLength) fail("参考素材内容为空，无法上传");
   const boundary = `----aicci${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
   const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="reference.${extension(mimeType)}"\r\nContent-Type: ${mimeType}\r\n\r\n`;
   const tail = `\r\n--${boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nvision\r\n--${boundary}--\r\n`;
-  const response = await context.tool.fetch(`${baseUrl}/v1/files`, {
-    method: "POST",
+  const method = catalog?.endpoints?.upload?.method?.toUpperCase() ?? "POST";
+  if (method !== "POST") fail("超分素材上传接口需要支持 POST");
+  const uploadUrl = providerUrl(catalog?.endpoints?.upload?.path ?? "/v1/files");
+  if (catalog?.endpoints?.submit?.path && uploadUrl.href === providerUrl(catalog.endpoints.submit.path).href) fail("素材上传地址与生成地址冲突");
+  const response = await context.tool.fetch(uploadUrl, {
+    method, redirect: "error",
     headers: { Authorization: `Bearer ${apiKey(context)}`, Accept: "application/json", "Content-Type": `multipart/form-data; boundary=${boundary}` },
     body: new Blob([head, new Uint8Array(bytes), tail]),
     signal: context.signal,
@@ -312,8 +322,11 @@ async function uploadReference(context: Context, input: { type: "url" | "base64"
   const data = await response.json().catch(() => undefined);
   const record = object(data);
   const id = record?.id ?? object(record?.data)?.id ?? record?.file_id ?? record?.upload_id;
-  if (typeof id !== "string" || !id.trim()) fail("参考素材上传未返回文件标识");
-  return id.trim();
+  const url = record?.url ?? record?.file_url ?? object(record?.data)?.url ?? object(record?.data)?.file_url;
+  return {
+    id: typeof id === "string" && id.trim() ? id.trim() : undefined,
+    url: typeof url === "string" ? absoluteUrl(url) : undefined,
+  };
 }
 
 function delay(context: Context, ms: number, signal?: AbortSignal) {
@@ -540,7 +553,7 @@ async function pollVideo(context: Context, task: VideoTaskData) {
 type ReferenceKind = "image" | "video" | "audio" | "firstFrame" | "lastFrame";
 const referenceFields: Record<ReferenceKind, string[]> = {
   image: ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference"],
-  video: ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video"],
+  video: ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video", "source_video", "source_video_url", "input_video_url", "video_file", "video_id", "video_upload_id"],
   audio: ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio"],
   firstFrame: ["first_frame", "start_frame", "first_frame_url", "start_image", "first_image", "first_image_url"],
   lastFrame: ["last_frame", "end_frame", "last_frame_url", "end_image", "last_image", "last_image_url"],
@@ -566,7 +579,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
 
   const mediaFields = fields.filter(field => !/^(?:bool(?:ean)?|number|integer|float)$/i.test(field.type ?? ""));
   const binding = {
-    image: findField(mediaFields, ...referenceFields.image), video: findField(mediaFields, ...referenceFields.video),
+    image: findField(mediaFields, ...referenceFields.image), video: findField(mediaFields, ...referenceFields.video, ...(request.model === videoUpscaleModel ? ["file", "input"] : [])),
     audio: findField(mediaFields, ...referenceFields.audio), firstFrame: findField(mediaFields, ...referenceFields.firstFrame),
     lastFrame: findField(mediaFields, ...referenceFields.lastFrame),
   };
@@ -578,6 +591,21 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   }
 
   const mixedSlots = new Map<string, MediaInput>();
+  const encode = async (item: MediaInput, field: Field) => {
+    if (multipart(catalog)) return new Blob([new Uint8Array(await fetchBytes(context, item))], { type: item.mimeType || "application/octet-stream" });
+    if (request.model === videoUpscaleModel) {
+      const sample = catalog?.request?.sample?.[field.name];
+      const idField = /(?:^|_)id$/i.test(field.name) || /^(?:file|upload)_id$/i.test(field.type ?? "");
+      const urlField = /^https?:\/\//i.test(typeof sample === "string" ? sample : "") || /^(?:url|uri|https_url)$/i.test(field.format ?? field.type ?? "");
+      if (idField || urlField && item.type !== "url") {
+        const uploaded = await uploadReference(context, item, catalog);
+        const value = idField ? uploaded.id : uploaded.url;
+        if (!value) fail(idField ? "素材上传接口未返回超分需要的文件 ID" : "素材上传接口未返回超分需要的视频 URL");
+        return value;
+      }
+    }
+    return mediaUrl(item);
+  };
   for (const kind of Object.keys(lists) as ReferenceKind[]) {
     const items = lists[kind];
     if (!items.length) continue;
@@ -589,13 +617,15 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
       continue;
     }
     if (!validWireName(field.name)) fail("模型声明了无效的参考素材字段");
+    const upscaleVideo = request.model === videoUpscaleModel && kind === "video";
+    const arrayField = /^(?:array|list)(?:$|[<\[])/i.test(field.type ?? "") || /\[\]$/.test(field.type ?? "")
+      || Array.isArray(catalog?.request?.sample?.[field.name]);
     const single = kind === "firstFrame" || kind === "lastFrame" || !(typeof field.max_items === "number" && field.max_items > 1)
-      && (/^(string|url|image|video|audio|file)$/i.test(field.type ?? "") || !field.type && /(?:^|_)(?:image|video|audio)(?:_url)?$/.test(field.name));
+      && (upscaleVideo ? !arrayField
+        : /^(string|url|image|video|audio|file)$/i.test(field.type ?? "") || !field.type && /(?:^|_)(?:image|video|audio)(?:_url)?$/.test(field.name));
     const max = typeof field.max_items === "number" ? field.max_items : single ? 1 : Infinity;
     if (items.length > max) fail(`字段 ${field.name} 最多支持 ${max} 个参考素材`);
-    const values = await Promise.all(items.map(async item => multipart(catalog)
-      ? new Blob([new Uint8Array(await fetchBytes(context, item))], { type: item.mimeType || "application/octet-stream" })
-      : mediaUrl(item)));
+    const values = await Promise.all(items.map(item => encode(item, field)));
     body[field.name] = single ? values[0] : values;
   }
   if (!mixed || !mixedSlots.size) return;
@@ -610,7 +640,9 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   ordered.push(...mixedSlots.values());
   const references: { upload_id: string; index: number }[] = [];
   for (const [index, item] of ordered.entries()) {
-    references.push({ upload_id: await uploadReference(context, item, String(request.model ?? "")), index });
+    const upload = await uploadReference(context, item, catalog);
+    if (!upload.id) fail("参考素材上传未返回文件标识");
+    references.push({ upload_id: upload.id, index });
   }
   body[mixed.name] = references;
 }
@@ -626,9 +658,10 @@ async function generateVideo(this: Context, request: Record<string, unknown>) {
   const catalog = await loadCatalog(this, model);
   const { body, fields } = createBody(catalog, request);
   setField(body, findField(fields, "duration", "seconds", "duration_seconds"), request.duration);
-  setField(body, findField(fields, "resolution", "size"), request.resolution);
+  setField(body, findField(fields, "resolution", "output_resolution", "target_resolution", "size"), request.resolution);
   setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
   setField(body, findField(fields, "generate_audio"), request.generateAudio);
+  if (model === videoUpscaleModel && mediaList(request.videos).length !== 1) fail("请提供一个待超分的视频");
   await attachReferences(this, body, fields, request, catalog);
   confirmRequiredFields(body, fields);
   const payload = await readModelJson(await sendModelRequest(this, catalog, body, "/v1/videos"));
@@ -953,6 +986,70 @@ async function resumeTask(this: Context, data: Record<string, unknown>) {
     return pollVideo(this, { ...video, success: video.success || ["completed"], failure: video.failure || ["failed"], statusPath: video.statusPath || "status", errorPath: video.errorPath || "error.message" });
   }
   fail("无法恢复该媒体任务");
+}
+
+function nonnegativeAmount(value: unknown) {
+  if (typeof value === "string" && !/^\d+(?:\.\d+)?$/.test(value.trim())) return undefined;
+  const amount = typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(amount) && amount >= 0 && amount <= Number.MAX_SAFE_INTEGER ? amount : undefined;
+}
+
+function priceOf(value: unknown): { price: string; tips: string; totalAmount?: number } | null {
+  const envelope = object(value);
+  const result = object(envelope?.data) ?? envelope;
+  const amount = nonnegativeAmount(result?.totalAmount ?? result?.total_amount ?? result?.total ?? result?.amount ?? result?.price);
+  const currency = result?.currency ?? result?.unit;
+  const tips = typeof result?.tips === "string" ? result.tips.trim().slice(0, 600) : "预估费用，以供应商实际结算为准";
+  if (amount !== undefined && typeof currency === "string" && currency.trim()) {
+    return { price: `${amount} ${currency.trim().slice(0, 32)}`, totalAmount: amount, tips };
+  }
+  if (typeof result?.price === "string" && result.price.trim() && amount === undefined) {
+    return { price: result.price.trim().slice(0, 120), tips };
+  }
+  return null;
+}
+
+async function getPrice(this: Context, request: Record<string, unknown>) {
+  if (request.model !== videoUpscaleModel || request.type !== "video") return null;
+  const catalog = await loadCatalog(this, videoUpscaleModel);
+  const source = Array.isArray(request.videos) ? object(request.videos[0]) : undefined;
+  const duration = typeof source?.duration === "number" && Number.isFinite(source.duration) && source.duration > 0 ? source.duration : undefined;
+  const resolutionField = findField(catalog?.request?.fields ?? [], "resolution", "output_resolution", "target_resolution", "size");
+  const output = resolutionField?.const ?? request.resolution ?? resolutionField?.default;
+  const resolution = typeof output === "string" ? output : undefined;
+  const endpoint = catalog?.endpoints?.quote ?? catalog?.endpoints?.price;
+  if (endpoint?.path) {
+    const url = providerUrl(endpoint.path);
+    const submit = providerUrl(catalog?.endpoints?.submit?.path ?? "/v1/videos");
+    const method = endpoint.method?.toUpperCase() ?? "GET";
+    // ACT: 预估请求只允许声明的报价地址，不复用生成任务端点，也不上传素材。
+    if (!/(?:^|[/_-])(?:quote|price|pricing|estimate)(?=$|[/_-])/i.test(url.pathname) || url.pathname === submit.pathname || !["GET", "POST"].includes(method)) {
+      fail("模型声明的预估报价地址无效");
+    }
+    const params = { model: videoUpscaleModel, resolution, duration };
+    if (method === "GET") {
+      for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
+    }
+    const response = await this.tool.fetch(url, {
+      method, headers: authHeaders(this, method === "POST"),
+      body: method === "POST" ? JSON.stringify(params) : undefined, signal: this.signal, redirect: "error",
+    });
+    if (response.status === 404 || response.status === 204) return null;
+    return priceOf(await readModelJson(response));
+  }
+
+  const pricing = catalog?.pricing;
+  if (!pricing?.currency) return null;
+  const rates = object(pricing.rates);
+  const rateKey = resolution && Object.keys(rates ?? {}).find(key => key.toLowerCase() === resolution.toLowerCase());
+  // ACT: 声明了分辨率价目表时，只使用所选档位。缺档、缺时长或缺计价单位时不推算金额。
+  const amount = nonnegativeAmount(rates ? rateKey ? rates[rateKey] : undefined : pricing.amount);
+  if (amount === undefined) return null;
+  if (pricing.unit === "request" || pricing.unit === "per_request" || pricing.unit === "task") return priceOf({ amount, currency: pricing.currency });
+  if ((pricing.unit === "second" || pricing.unit === "per_second") && duration !== undefined) {
+    return priceOf({ amount: Number((amount * duration).toPrecision(12)), currency: pricing.currency, tips: `按源视频 ${duration.toFixed(2)} 秒预估，以实际结算为准` });
+  }
+  return null;
 }
 
 export default {
@@ -2089,39 +2186,9 @@ export default {
       },
       {
         "id": "mf-video-upscale",
-        "label": "mf-video-upscale",
+        "label": "视频超分",
         "type": "video",
-        "mode": [
-          "text",
-          "singleImage",
-          "startEndRequired",
-          "endFrameOptional"
-        ],
-        "audio": "optional",
-        "durationResolutionMap": [
-          {
-            "duration": [
-              4,
-              5,
-              6,
-              8,
-              10,
-              12,
-              15
-            ],
-            "resolution": [
-              "720p"
-            ],
-            "ratio": [
-              "16:9",
-              "9:16",
-              "1:1",
-              "4:3",
-              "3:4",
-              "21:9"
-            ]
-          }
-        ]
+        "referenceLimits": { "video": 1, "image": 0, "audio": 0, "total": 1 }
       },
       {
         "id": "ad-indextts-2",
@@ -2153,5 +2220,6 @@ export default {
   generateImage,
   generateVideo,
   generateAudio,
+  getPrice,
   resumeTask,
 };

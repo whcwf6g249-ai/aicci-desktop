@@ -18,6 +18,7 @@ export type CatalogField = {
   min?: number;
   max?: number;
   max_items?: number;
+  format?: string;
 };
 
 export type ModelContract = {
@@ -27,7 +28,11 @@ export type ModelContract = {
     submit?: { method?: string; path?: string; content_type?: string };
     poll?: { method?: string; path?: string };
     content?: { method?: string; path?: string };
+    upload?: { method?: string; path?: string };
+    quote?: { method?: string; path?: string };
+    price?: { method?: string; path?: string };
   };
+  pricing?: { currency?: string; unit?: string; amount?: number; rates?: Record<string, number> };
   request?: {
     model_field?: string;
     content_type?: string;
@@ -49,6 +54,7 @@ export type ModelContract = {
   capabilities?: {
     durations?: number[]; resolutions?: string[]; aspect_ratios?: string[];
     max_images?: number; max_videos?: number; max_audios?: number; max_references?: number;
+    min_input_duration?: number; max_input_duration?: number;
     duration_resolution_map?: unknown;
     durationResolutionMap?: unknown;
     mode?: unknown;
