@@ -219,14 +219,20 @@ if (args.dryRun) {
   process.exit(0);
 }
 
-function run(command: string, commandArgs: string[], options: { input?: string; cwd?: string } = {}) {
+function run(command: string, commandArgs: string[], options: { input?: string; cwd?: string; timeoutMs?: number } = {}) {
   const result = spawnSync(command, commandArgs, {
     input: options.input,
     cwd: options.cwd,
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
+    timeout: options.timeoutMs,
+    killSignal: "SIGTERM",
   });
-  if (result.error) throw new Error(`${command} 执行失败：${result.error.message}`);
+  if (result.error) {
+    if (result.error.message.includes("ETIMEDOUT")) throw new Error(`${command} 超过 ${Math.round((options.timeoutMs ?? 0) / 60000)} 分钟未完成，已终止`);
+    throw new Error(`${command} 执行失败：${result.error.message}`);
+  }
+  if (result.signal) throw new Error(`${command} 超过 ${Math.round((options.timeoutMs ?? 0) / 60000)} 分钟未完成，已终止（signal ${result.signal}）`);
   if (result.status !== 0) {
     const detail = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
     throw new Error(`${command} 退出码 ${result.status}：${detail.slice(-1500)}`);
@@ -234,8 +240,23 @@ function run(command: string, commandArgs: string[], options: { input?: string; 
   return `${result.stdout ?? ""}`;
 }
 
-const sshOptions = ["-i", sshKey, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=20"];
-const ssh = (script: string) => run("ssh", [...sshOptions, args.host, "bash -s"], { input: script });
+// 跨境上传曾出现 scp 无响应、静默挂起到 Actions 90 分钟上限被取消的情况。
+// 服务端保活负责尽快发现死连接，命令级超时 + 重试负责把偶发卡住变成可恢复的失败。
+const uploadTimeoutMs = (() => {
+  const raw = Number(process.env.AICCI_UPLOAD_TIMEOUT_MS ?? "");
+  return Number.isFinite(raw) && raw > 0 ? raw : 40 * 60 * 1000;
+})();
+const uploadAttempts = 2;
+const sshOptions = [
+  "-i", sshKey,
+  "-o", "BatchMode=yes",
+  "-o", "StrictHostKeyChecking=accept-new",
+  "-o", "ConnectTimeout=20",
+  "-o", "ServerAliveInterval=15",
+  "-o", "ServerAliveCountMax=8",
+  "-o", "TCPKeepAlive=yes",
+];
+const ssh = (script: string, timeoutMs = 5 * 60 * 1000) => run("ssh", [...sshOptions, args.host, "bash -s"], { input: script, timeoutMs });
 const rollbackManifest = () => ssh([
   "set -euo pipefail",
   `if [ -f ${sshQuote(`${backupDir}/${manifestName}`)} ]; then cp -p ${sshQuote(`${backupDir}/${manifestName}`)} ${sshQuote(`${args.remoteDir}/${manifestName}`)}; else rm -f ${sshQuote(`${args.remoteDir}/${manifestName}`)}; fi`,
@@ -244,7 +265,18 @@ const rollbackManifest = () => ssh([
 
 console.log(`==> 1/5 上传到 ${args.host}:${stagingDir}`);
 ssh(`set -euo pipefail\nmkdir -p '${stagingDir}'`);
-run("scp", ["-q", ...sshOptions, ...payload, manifestName, `${args.host}:${stagingDir}/`], { cwd: artifactDir });
+for (let attempt = 1; ; attempt++) {
+  const started = Date.now();
+  try {
+    run("scp", ["-q", ...sshOptions, ...payload, manifestName, `${args.host}:${stagingDir}/`], { cwd: artifactDir, timeoutMs: uploadTimeoutMs });
+    console.log(`    上传完成（第 ${attempt} 次尝试，用时 ${Math.round((Date.now() - started) / 1000)} 秒）`);
+    break;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    if (attempt >= uploadAttempts) throw new Error(`上传连续 ${uploadAttempts} 次失败：${detail}`);
+    console.warn(`    上传失败（第 ${attempt}/${uploadAttempts} 次，用时 ${Math.round((Date.now() - started) / 1000)} 秒），重试：${detail}`);
+  }
+}
 
 // 远程复核摘要，确认落盘后与本地一致（scp 不保证内容校验）。
 const expected = payload.map(name => `${digests.get(name)}  ${name}`).join("\n");
@@ -256,7 +288,7 @@ const remoteVerify = [
   expected,
   "AICCI_DIGEST",
 ].join("\n");
-ssh(remoteVerify);
+ssh(remoteVerify, 10 * 60 * 1000);
 console.log("    摘要校验通过");
 
 console.log(`==> 2/5 备份旧清单到 ${backupDir}`);
