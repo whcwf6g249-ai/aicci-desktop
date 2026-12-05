@@ -94,15 +94,19 @@
           v-if="!updateError && !snapshot?.installFailure && (action === 'download' || updateProgress || (snapshot?.updateReady && !updateInProgress))"
           class="updateProgress">
           <div v-if="updateInProgress" class="progressHeader">
-            <span>{{ updateProgress?.phase === "preparing" ? (snapshot?.usesSystemInstaller ? "正在校验" : "正在解压并校验更新包") : "下载进度" }}</span>
+            <span>{{ progressLabel }}</span>
             <span v-if="updateProgress && (updateProgress.received > 0 || updateProgress.total)">
               {{ formatBytes(updateProgress.received) }}<template v-if="updateProgress.total"> / {{ formatBytes(updateProgress.total) }}</template>
             </span>
           </div>
           <el-progress
-            v-if="updateProgress?.total || (!updateInProgress && snapshot?.updateReady)"
+            v-if="updateInProgress || snapshot?.updateReady"
             :percentage="updatePercentage"
+            :indeterminate="updateInProgress && (!updateProgress?.total || updateProgress?.phase === 'preparing')"
             :status="!updateInProgress && snapshot?.updateReady ? 'success' : undefined" />
+          <p v-if="updateInProgress && updateProgress?.phase === 'preparing'" class="progressHint">
+            {{ snapshot?.usesSystemInstaller ? "下载已完成，正在校验安装包，请稍候。" : "下载已完成，正在解压并校验更新包，较大更新包可能需要几分钟，请不要关闭客户端。" }}
+          </p>
         </div>
         <div v-if="!checking && !updateError && snapshot?.updateAvailable" class="releaseInfo">
           <div class="versionComparison">
@@ -187,6 +191,12 @@ const updateInProgress = computed(() => working.value || !!snapshot.value?.updat
 const updateProgress = computed(() => snapshot.value?.updateProgress);
 const updatePercentage = computed(() => !updateInProgress.value && snapshot.value?.updateReady ? 100
   : updateProgress.value?.total ? Math.min(100, Math.floor(updateProgress.value.received / updateProgress.value.total * 100)) : 0);
+// ACT: 下载与解压阶段都要有可见反馈，缺少总大小时用不确定进度条，避免看起来卡住。
+const progressLabel = computed(() => {
+  if (updateProgress.value?.phase === "preparing")
+    return snapshot.value?.usesSystemInstaller ? "正在校验安装包" : "正在解压并校验更新包";
+  return updateProgress.value ? "下载进度" : "正在准备下载";
+});
 const resultVisible = ref(false);
 const privacyVisible = ref(false);
 const controller = new AbortController();
@@ -498,6 +508,13 @@ async function runUpdate(nextAction: "read" | "check" | "download" | "apply") {
       margin-bottom: 8px;
       color: var(--el-text-color-secondary);
       font-size: 12px;
+    }
+
+    .progressHint {
+      margin: 8px 0 0;
+      color: var(--el-text-color-secondary);
+      font-size: 12px;
+      line-height: 1.6;
     }
   }
 

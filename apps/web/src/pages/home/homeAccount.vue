@@ -27,6 +27,10 @@
       </el-button>
       <el-button v-else class="updateButton" type="primary" plain size="small" :icon="IconDownload" title="发现新版本" aria-label="发现新版本" @click="emit('openUpdate')"><span class="updateLabel">新版</span></el-button>
     </el-badge>
+    <!-- ACT: 后台下载时始终显示进度条，不依赖用户打开关于面板。 -->
+    <div v-if="updateDownloading" class="updateProgressBar" role="status" aria-live="polite" :title="updateStatusText">
+      <el-progress :percentage="updatePercentage ?? 0" :indeterminate="updatePercentage === undefined" :show-text="false" :stroke-width="4" />
+    </div>
   </div>
 </template>
 
@@ -49,6 +53,7 @@ const updatePercentage = computed(() => {
   const progress = desktopUpdateSnapshot.value?.updateProgress;
   return progress?.total ? Math.min(100, Math.floor(progress.received / progress.total * 100)) : undefined;
 });
+const updateStatusText = computed(() => updatePercentage.value === undefined ? "正在下载更新" : `正在下载更新 ${updatePercentage.value}%`);
 
 function handleCommand(command: string) {
   if (command === "credential") emit("openAccount");
@@ -62,11 +67,18 @@ function handleCommand(command: string) {
 <style lang="scss" scoped>
 .homeAccount {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-width: 0;
 
   .accountDropdown { flex: 1; min-width: 0; }
+
+  .updateProgressBar {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
 
   .accountTrigger {
     display: flex;
