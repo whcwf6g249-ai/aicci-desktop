@@ -146,8 +146,9 @@ jobs:
             echo "上传 $(basename "$f")（$(( $(stat -f%z "$f") / 1048576 )) MB）"
             scp -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$f" "${remote}:/root/aicci-update/public/"
           done
+          # 用 find 逐模式设置权限，避免某个模式（如 *.patch）无匹配时 chmod 报错导致整步失败。
           ssh -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$remote" \
-            "chmod 644 /root/aicci-update/public/*.pkg /root/aicci-update/public/*.tar.zst /root/aicci-update/public/*checksum.json /root/aicci-update/public/*.patch /root/aicci-update/public/*update.json"
+            "find /root/aicci-update/public -maxdepth 1 -type f \( -name '*.pkg' -o -name '*.tar.zst' -o -name '*checksum.json' -o -name '*.patch' -o -name '*update.json' \) -exec chmod 644 {} +"
 
       - name: 写入构建摘要
         run: |
