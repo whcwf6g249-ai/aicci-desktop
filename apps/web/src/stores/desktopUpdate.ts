@@ -4,8 +4,8 @@ import type { updateSnapshot } from "@toonflow/server/desktop";
 import { settings } from "@/stores/settings";
 import { actualPlatform } from "@/lib/platform";
 
-// ACT: 纯本地版没有官方更新通道，默认关闭自动更新，避免请求远端失败。
-export const desktopAutoUpdate = computed(() => settings.value.desktopAutoUpdate === true);
+// ACT: 官方更新通道已恢复，默认开启自动检查与下载（安装仍需用户确认）；显式关闭才停用。
+export const desktopAutoUpdate = computed(() => settings.value.desktopAutoUpdate !== false);
 export const desktopUpdateCustomUrl = computed(() => typeof settings.value.desktopUpdateCustomUrl === "string" ? settings.value.desktopUpdateCustomUrl : "");
 export const desktopUpdateSource = computed(() => settings.value.desktopUpdateSource === "custom" && desktopUpdateCustomUrl.value ? "custom"
   : settings.value.desktopUpdateSource === "github" ? "github" : "official");

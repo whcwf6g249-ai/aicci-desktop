@@ -18,6 +18,10 @@
             <icon-refresh :size="18" aria-hidden="true" />
             <span>版本更新</span>
           </div>
+          <p class="cardHint">
+            <template v-if="hasDesktopUpdate">发现新版本 v{{ snapshot?.latestVersion }}，点击右侧按钮下载并更新。</template>
+            <template v-else>点击「检查更新」获取最新版本；下载完成后重启即可完成更新。</template>
+          </p>
         </div>
         <div class="updateActions">
           <el-button v-if="isMobile" tag="a" size="small" type="primary" plain :href="downloadPageUrl" target="_blank" rel="noopener noreferrer">
@@ -377,6 +381,13 @@ async function runUpdate(nextAction: "read" | "check" | "download" | "apply") {
         .updateCopy {
           flex: 1;
           min-width: 120px;
+
+          .cardHint {
+            margin: 6px 0 0;
+            color: var(--el-text-color-secondary);
+            font-size: 12px;
+            line-height: 1.6;
+          }
 
           .cardDescription {
             margin-top: 4px;

@@ -14,6 +14,9 @@
           <el-dropdown-item v-if="!publicWeb" class="accountMenuItem" :class="{ connected: deviceHubEnabled || mobileConnection.online === true }" command="deviceLink" :icon="deviceHubEnabled || mobileConnection.mode === 'remote' ? IconDeviceDesktop : IconQrcode">
             <span>{{ mobileConnectionLabel }}</span>
           </el-dropdown-item>
+          <el-dropdown-item v-if="!publicWeb" class="accountMenuItem" :icon="IconRefresh" command="checkUpdate">
+            {{ hasDesktopUpdate ? "发现新版本" : "检查更新" }}
+          </el-dropdown-item>
           <el-dropdown-item class="accountMenuItem" :icon="IconInfoCircle" command="about">关于</el-dropdown-item>
         </el-dropdown-menu>
       </template>
@@ -29,14 +32,14 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { IconDeviceDesktop, IconDownload, IconInfoCircle, IconKey, IconQrcode, IconSettings } from "@tabler/icons-vue";
+import { IconDeviceDesktop, IconDownload, IconInfoCircle, IconKey, IconQrcode, IconRefresh, IconSettings } from "@tabler/icons-vue";
 import { settings } from "@/stores/settings";
 import { publicWeb } from "@/stores/multiTenant";
 import { desktopUpdateAction, desktopUpdateSnapshot, hasDesktopUpdate } from "@/stores/desktopUpdate";
 import { deviceHubEnabled, mobileConnection, mobileConnectionLabel } from "@/lib/mobile";
 
 defineProps<{ collapsed: boolean }>();
-const emit = defineEmits<{ openSettings: []; openAccount: []; openUpdate: []; openDeviceLink: [] }>();
+const emit = defineEmits<{ openSettings: []; openAccount: []; openUpdate: []; checkUpdate: []; openDeviceLink: [] }>();
 
 // ACT: 纯本地版没有账号体系，入口只反映统一密钥是否就绪。
 const keyConfigured = computed(() => typeof settings.value.aicciApiKey === "string" && settings.value.aicciApiKey.trim().length > 0);
@@ -51,6 +54,7 @@ function handleCommand(command: string) {
   if (command === "credential") emit("openAccount");
   if (command === "settings") emit("openSettings");
   if (command === "deviceLink") emit("openDeviceLink");
+  if (command === "checkUpdate") emit("checkUpdate");
   if (command === "about") emit("openUpdate");
 }
 </script>

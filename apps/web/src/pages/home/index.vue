@@ -50,7 +50,7 @@
       </nav>
       <div class="sidebarFooter">
         <homeAdvertisementCarousel class="sidebarPromotion" :advertisements="advertisements.sidebar" @activate="activateAdvertisement" />
-        <homeAccount :collapsed="sidebarCollapsed" @openSettings="settingsVisible = true" @openAccount="settingsDialog?.openPanel('credential')" @openUpdate="settingsDialog?.openPanel('about')" @openDeviceLink="mobileConnectVisible = true" />
+        <homeAccount :collapsed="sidebarCollapsed" @openSettings="settingsVisible = true" @openAccount="settingsDialog?.openPanel('credential')" @openUpdate="openUpdatePanel()" @checkUpdate="openUpdatePanel(true)" @openDeviceLink="mobileConnectVisible = true" />
       </div>
     </aside>
     <el-scrollbar v-show="activeSection !== 'assets'" ref="pageScroll" class="pageScroll" @scroll="backgroundScrollTop = $event.scrollTop">
@@ -82,6 +82,8 @@ import type { HomeAdvertisement, HomeAdvertisements } from "@toonflow/server/cha
 import logoUrl from "@toonflow/assets/logo.svg";
 import { useWorkspaceStore, type Project } from "@/stores/workspace";
 import { currentUser, publicWeb } from "@/stores/multiTenant";
+import { runDesktopUpdate } from "@/stores/desktopUpdate";
+import { actualPlatform } from "@/lib/platform";
 import useWorkspaceFiles from "@/lib/workspaceFiles";
 import http from "@/lib/http";
 import { waitForControlValue } from "@/lib/mcpControl";
@@ -99,6 +101,11 @@ import trumanMapPage from "./pages/trumanMap/index.vue";
 const settingsVisible = ref(false);
 const settingsDialog = ref<InstanceType<typeof settings>>();
 provide("openSettingsPanel", (id: string) => settingsDialog.value?.openPanel(id));
+// ACT: 账号菜单的「检查更新」直接打开关于面板并发起检查，避免用户再找一次按钮。
+function openUpdatePanel(check = false) {
+  settingsDialog.value?.openPanel("about");
+  if (check && actualPlatform.isLocalDesktop) void runDesktopUpdate("check").catch(() => {});
+}
 const advertisements = ref<HomeAdvertisements>({ banner: null, banners: [], bannerMode: "carousel", bannerInterval: 5, sidebar: [] });
 const mobileConnectVisible = ref(false);
 const sidebarCollapsed = ref(false);
