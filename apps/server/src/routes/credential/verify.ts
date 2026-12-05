@@ -16,12 +16,13 @@ export default Router().post("/", validateFields({ apiKey: z.string().max(500).o
     applyAicciCatalog(catalog, apiKey);
     const models = [...catalog.models.values()];
     if (!models.length) return res.status(400).json(error("密钥已验证，但所在分组没有可用模型", null, 400));
+    const audioVideoImage = models.map(model => aicciMediaType(model.category, model.endpoints?.submit?.path));
     const summary = {
       total: models.length,
-      chat: models.filter(model => model.category === "chat").length,
-      image: models.filter(model => model.category === "image").length,
-      video: models.filter(model => model.category === "video").length,
-      music: models.filter(model => aicciMediaType(model.category) === "audio").length,
+      chat: models.filter((model, index) => model.category === "chat" && !audioVideoImage[index]).length,
+      image: audioVideoImage.filter(type => type === "image").length,
+      video: audioVideoImage.filter(type => type === "video").length,
+      music: audioVideoImage.filter(type => type === "audio").length,
     };
     const synced = apiKey === currentKey;
     res.json(success({ count: summary.total, summary, applied: synced ? summary.total : 0, synced }, synced ? "密钥可用，模型目录已同步" : "密钥可用"));

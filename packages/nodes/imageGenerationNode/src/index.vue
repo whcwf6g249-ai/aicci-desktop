@@ -2,7 +2,7 @@
   <nodeSkeleton
     v-bind="nodeProps"
     :titleDetail="resolution"
-    :processing="running || uploading"
+    :processing="relayProcessing ?? (running || uploading)"
     v-model:bottomVisible="node.selected"
     :topVisible="node.selected"
     topWidth="max-content"
@@ -252,7 +252,7 @@ const generationState = useNodeGeneration(outputs, () => generationController?.a
     return generateInpaint(recovery.input, recovery.inpaint, signal, results.filter(result => result.mediaType === "image"));
   },
 });
-const { generating, running, costBlocked, pendingRecovery, cancelling } = generationState;
+const { generating, running, costBlocked, pendingRecovery, cancelling, relayProcessing } = generationState;
 watch(generating, value => { if (!value && !disposed && !deleting.value && !models.value.length) void loadModels().catch(error => showNodeError(error, "模型读取失败")); });
 const outputFile = computed(() => outputs.value.image?.dataType === "IMAGE" ? outputs.value.image.value : undefined);
 const inpaintGuideUrl = files.useFileUrl(

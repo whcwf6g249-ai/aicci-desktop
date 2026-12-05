@@ -49,6 +49,7 @@ async function fetchCatalog(apiKey: string, modelId?: string, signal?: AbortSign
 
 export async function readAicciCatalog(apiKey: string, signal?: AbortSignal) {
   const requestRevision = ++revision;
+  const key = cacheKey(apiKey);
   const body = record(await fetchCatalog(apiKey, undefined, signal).catch(cause => {
     if ([400, 404, 422].includes((cause as { status?: number }).status ?? 0)) {
       return fetchCatalog(apiKey, undefined, signal, "1");
@@ -63,11 +64,11 @@ export async function readAicciCatalog(apiKey: string, signal?: AbortSignal) {
     if (model) entries.set(model.id, model);
   }
   if (models.length && !entries.size) throw new Error("上游模型目录中的模型记录格式无效");
-  return { key: cacheKey(apiKey), models: entries, fetchedAt: Date.now(), revision: requestRevision };
+  return { key, models: entries, fetchedAt: Date.now(), revision: requestRevision };
 }
 
 export function applyAicciCatalog(result: Snapshot, apiKey: string) {
-  if (apiKey !== getAicciMediaKey() && apiKey !== getAicciApiKey()) return;
+  if ((apiKey !== getAicciMediaKey() && apiKey !== getAicciApiKey()) || result.key !== cacheKey(apiKey)) return;
   if (snapshot?.key === result.key && snapshot.revision > result.revision) return;
   snapshot = result;
   details.clear();
@@ -103,12 +104,15 @@ export async function ensureAicciCatalog() {
 export function getAicciCatalogModels() {
   const apiKey = getAicciApiKey();
   if (!apiKey || snapshot?.key !== cacheKey(apiKey)) return;
-  return [...snapshot.models.values()].filter(model => model.category === "chat")
+  return [...snapshot.models.values()].filter(model => model.category === "chat" && !aicciMediaType(model.category, model.endpoints?.submit?.path))
     .map(model => ({ id: model.id, label: catalogLabel(model) }));
 }
 
-export function aicciMediaType(category: unknown) {
-  if (category === "image" || category === "video") return category;
+export function aicciMediaType(category: unknown, submitPath?: string) {
+  // ACT: 目录将部分 TTS 列在 chat 下。提交端点和实际音频范式决定它走媒体生成还是对话。
+  if (typeof submitPath === "string" && /\/(?:v1\/(?:audio|audios)(?:\/|[?#]|$)|suno\/submit\/)/i.test(submitPath)) return "audio";
+  if (category === "video" || category === "upscale") return "video";
+  if (category === "image") return "image";
   if (category === "music" || category === "audio" || category === "speech" || category === "tts") return "audio";
 }
 
@@ -123,7 +127,7 @@ function currentMediaCatalog() {
 
 export function getAicciMediaModels() {
   const models = currentMediaCatalog();
-  return models && [...models.values()].filter(model => aicciMediaType(model.category));
+  return models && [...models.values()].filter(model => aicciMediaType(model.category, model.endpoints?.submit?.path));
 }
 
 // undefined 表示本次还没有可读取的目录，null 表示目录确认该模型不可用。
@@ -131,7 +135,7 @@ export function findAicciMediaModel(modelId: string) {
   const catalog = currentMediaCatalog();
   if (!catalog) return;
   const model = catalog.get(modelId);
-  return model && aicciMediaType(model.category) ? model : null;
+  return model && aicciMediaType(model.category, model.endpoints?.submit?.path) ? model : null;
 }
 
 export function hasAicciContract(model: ModelContract | undefined) {
@@ -152,7 +156,7 @@ export async function getAicciMediaContract(modelId: string) {
     const body = record(raw);
     const payload = record(body?.data) ?? body;
     const model = catalogEntry(payload?.model ?? payload);
-    if (getAicciMediaKey() !== apiKey || model?.id !== modelId) return;
+    if (getAicciMediaKey() !== apiKey || cacheKey(apiKey) !== key || model?.id !== modelId) return;
     return { ...listed, ...model, capabilities: { ...listed?.capabilities, ...model.capabilities } };
   }).catch(() => undefined);
   const lookup = { pending, expires: Date.now() + refreshInterval };
@@ -163,8 +167,9 @@ export async function getAicciMediaContract(modelId: string) {
 
 export function startAicciCatalogSync() {
   if (timer) return;
-  void ensureAicciCatalog();
-  timer = setInterval(() => void ensureAicciCatalog(), refreshInterval);
+  const refreshInBackground = () => void ensureAicciCatalog().catch(() => {});
+  refreshInBackground();
+  timer = setInterval(refreshInBackground, refreshInterval);
   timer.unref?.();
 }
 

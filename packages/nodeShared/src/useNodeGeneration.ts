@@ -18,6 +18,7 @@ export type NodeGenerationTask = {
   state: "submitting" | NonNullable<NodeMediaTaskStatus["state"]>;
   resumable?: boolean;
   providerData?: unknown;
+  upstreamTaskIds?: string[];
   recoveryData?: unknown;
   applied?: boolean;
 };
@@ -56,10 +57,16 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
   const error = ref("");
   const cancelling = ref(false);
   const running = computed(() => status.value === "running");
+  const upstreamTaskIds = computed(() => [...new Set(savedTasks().flatMap(task => task.upstreamTaskIds ?? []))]);
+  const relayProcessing = computed(() => running.value && savedTasks()[0]?.providerId.toLowerCase() === "aicci" ? {
+    text: upstreamTaskIds.value.length ? "中转站已接单，等待生成结果…" : "等待中转站接单…",
+    cancelling: cancelling.value,
+    cancel: () => void cancelGeneration().catch(error => showNodeError(error, "停止生成失败")),
+  } : undefined);
   const generating = computed(() => status.value === "preparing" || running.value);
   const pendingRecovery = computed(() => !generating.value && needsRecovery());
   const costBlocked = computed(() => status.value === "preparing" || (!generating.value && !pendingRecovery.value && options?.quote?.blocked.value === true));
-  const taskStatus = (task: NodeGenerationTask) => ({ taskId: task.taskId, state: task.state, resumable: task.resumable });
+  const taskStatus = (task: NodeGenerationTask) => ({ taskId: task.taskId, state: task.state, resumable: task.resumable, upstreamTaskIds: task.upstreamTaskIds });
   const getStatus = () => {
     const tasks = savedTasks();
     return { status: generating.value ? "running" : status.value, outputs: outputs.value, ...(error.value ? { error: error.value } : {}),
@@ -128,11 +135,12 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
         checkTask(task, context);
         if (value.nodeId && value.nodeId !== id) throw new Error("生成任务不属于当前节点");
         if (value.canvasPath && value.canvasPath !== task.canvasPath) throw new Error("生成任务的原画布归属不一致");
-        const before = JSON.stringify([task.state, task.resumable, task.providerData]);
+        const before = JSON.stringify([task.state, task.resumable, task.providerData, task.upstreamTaskIds]);
         if (value.state) task.state = value.state;
         if (value.resumable !== undefined) task.resumable = value.resumable;
         if (value.providerData !== undefined) task.providerData = value.providerData;
-        if (before !== JSON.stringify([task.state, task.resumable, task.providerData])) {
+        if (value.upstreamTaskIds !== undefined) task.upstreamTaskIds = value.upstreamTaskIds;
+        if (before !== JSON.stringify([task.state, task.resumable, task.providerData, task.upstreamTaskIds])) {
           const current = getPersistence?.();
           if (!current) throw new Error("画布已关闭，无法保存任务状态");
           await current.save(signal);
@@ -253,7 +261,7 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
         return;
       }
       const tasks = savedTasks();
-      const canRecheck = needsRecovery() && tasks.some(task => task.mediaType === "video" && task.providerId === "aicci"
+      const canRecheck = needsRecovery() && tasks.some(task => task.providerId === "aicci"
         && task.state === "interrupted" && task.resumable === true);
       if (active.taskId && active.taskId === tasks[0]?.taskId && !canRecheck) await release();
       status.value = "failed";
@@ -343,5 +351,5 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
   }, { deep: true, flush: "sync" });
   onScopeDispose(() => lifetime.abort());
 
-  return { generating, running, costBlocked, pendingRecovery, cancelling, error, run, generate, generateBatch, resume, cancel: cancelGeneration };
+  return { generating, running, costBlocked, pendingRecovery, cancelling, error, upstreamTaskIds, relayProcessing, run, generate, generateBatch, resume, cancel: cancelGeneration };
 }

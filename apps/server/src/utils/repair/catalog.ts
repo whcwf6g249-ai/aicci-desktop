@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { getAicciApiKey, isAicciProvider } from "@/utils/credential";
+import { getAicciBaseUrl, getAicciMediaKey, isAicciProvider } from "@/utils/credential";
 import { getConfiguredProviders } from "@/utils/ai/provider";
 
 // ACT: 模型接入契约（catalog）拉取。
@@ -74,8 +74,8 @@ export type RepairAuth = { baseUrl: string; apiKey: string };
 export function resolveProviderAuth(providerId?: string): RepairAuth | undefined {
   const wanted = providerId?.trim().toLowerCase();
   if (!wanted || isAicciProvider(wanted)) {
-    const apiKey = getAicciApiKey();
-    if (apiKey) return { baseUrl: process.env.TOONFLOW_AICCI_BASE_URL ?? "https://api.lolol1010.icu", apiKey };
+    const apiKey = getAicciMediaKey();
+    if (apiKey) return { baseUrl: getAicciBaseUrl(), apiKey };
   }
   const configured = getConfiguredProviders().find(item => typeof item?.id === "string" && item.id.toLowerCase() === wanted);
   if (configured) {

@@ -82,6 +82,7 @@
         </div>
         <promptInput v-if="!data.retake || (sourceFile && trackClips.length)" v-model="editorModel" :text="data.retake ? combinedPromptText : data.prompt" @update:text="value => { if (!data.retake) data.prompt = value; }" :references="promptReferences" :materials="materialMentions" :selectMaterial="selectMaterialReference" :selectAsset="selectAssetReference" expandable />
         <p v-if="generationError" class="generationError" role="status">{{ generationError }}</p>
+        <p v-if="upstreamTaskIds.length" class="referenceHint relayReceipt">中转站任务 ID <code>{{ upstreamTaskIds.join('、') }}</code></p>
         <div class="promptFooter">
           <modelSelect
             :empty="!models.length"
@@ -546,11 +547,11 @@ const generationState = useNodeGeneration(outputs, () => generationController?.a
     return clips.every(clip => typeof clip?.source === "string") ? applyRetake(results, clips as RetakeRecovery[], signal) : Promise.resolve(results[0] ?? []);
   },
 });
-const { generating, running, costBlocked, pendingRecovery, cancelling, error: generationError } = generationState;
+const { generating, running, costBlocked, pendingRecovery, cancelling, upstreamTaskIds, relayProcessing, error: generationError } = generationState;
 // 重拍从点击开始到拼接完成都遮罩节点并说明当前阶段；遮罩时底部面板隐藏，改由标题栏停止。
 const retakeStage = ref("");
 watch(generating, value => { if (!value) retakeStage.value = ""; });
-const nodeProcessing = computed(() => !data.value.retake || !generating.value ? running.value || uploading.value : {
+const nodeProcessing = computed(() => !data.value.retake || !generating.value ? relayProcessing.value ?? (running.value || uploading.value) : {
   text: retakeStage.value || "正在重拍片段…",
   cancelling: cancelling.value,
   cancel: () => void generationState.cancel().catch(error => showNodeError(error, "停止生成失败")),
@@ -1040,6 +1041,8 @@ nodeTools.register({
     color: var(--el-text-color-secondary);
     font-size: 12px;
   }
+
+  .relayReceipt { overflow-wrap: anywhere; user-select: text; }
 
   .generationError {
     margin: 8px 0 0;

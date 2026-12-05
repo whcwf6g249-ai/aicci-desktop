@@ -1,5 +1,5 @@
 <template>
-  <nodeSkeleton v-bind="nodeProps" :titleDetail="data.resolution" :processing="running"
+  <nodeSkeleton v-bind="nodeProps" :titleDetail="data.resolution" :processing="relayProcessing ?? running"
     :bottomVisible="node.selected" :bottomWidth="460" :mediaAspect="aspect"
     :downloadUrl="outputUrl" :downloadName="outputFile?.url.split('/').at(-1)"
     :fullscreenVisible="!!displayUrl" @fullscreen="player?.enterFullscreen()">
@@ -36,6 +36,7 @@
           <modelForm v-model="data.other" :rules="selectedModel.rules" :disabled="generating" />
           <p v-if="durationLimit" class="hint">{{ durationLimit }}</p>
         </template>
+        <p v-if="upstreamTaskIds.length" class="hint relayReceipt">中转站任务 ID <code>{{ upstreamTaskIds.join('、') }}</code></p>
         <div class="submitRow">
           <mediaPrice v-if="input" :quote="quote" unavailableText="暂无报价" />
           <span v-else class="hint">{{ source ? "报价随有效参数显示" : "等待源视频" }}</span>
@@ -126,7 +127,7 @@ const quote = useMediaPrice(ai, "video", () => input.value, () => !!selectedMode
 let controller: AbortController | undefined;
 let generation: Promise<void> | undefined;
 const state = useNodeGeneration(outputs, () => controller?.abort(), { ai, models, quote });
-const { generating, running, pendingRecovery, cancelling, costBlocked } = state;
+const { generating, running, pendingRecovery, cancelling, costBlocked, upstreamTaskIds, relayProcessing } = state;
 const outputFile = computed(() => outputs.value.video?.dataType === "VIDEO" ? outputs.value.video.value : undefined);
 const inputUrl = files.useFileUrl(source, error => showNodeError(error, "源视频读取失败"));
 const outputUrl = files.useFileUrl(outputFile, error => showNodeError(error, "超分结果读取失败"));
@@ -223,6 +224,7 @@ nodeTools.register({
 </script>
 
 <style scoped lang="scss">
+.relayReceipt { overflow-wrap: anywhere; user-select: text; }
 .upscalePreview {
   display: grid; position: relative; min-height: 160px; min-width: 270px; height: 100%;
   overflow: hidden; background: var(--el-fill-color-darker);

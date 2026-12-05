@@ -2,7 +2,7 @@ import { computed, inject, onScopeDispose, toValue, watch, type MaybeRefOrGetter
 import { runAgentLoop, type AgentTool, type AgentToolResult } from "@earendil-works/pi-agent-core";
 import { createAssistantMessageEventStream, type AssistantMessage, type Context, type Message, type Model } from "@earendil-works/pi-ai";
 import { EventSourceParserStream } from "eventsource-parser/stream";
-import type { MediaGenerationRequest, MediaModel } from "@toonflow/tools-scaffold/runtime";
+import type { GeneratedMedia, MediaGenerationRequest, MediaModel } from "@toonflow/tools-scaffold/runtime";
 import type { NodeOutput } from "./values";
 import { readNodeModels, subscribeNodeModels } from "./modelCatalog";
 export { invalidateNodeModels, readNodeModels, subscribeNodeModels } from "./modelCatalog";
@@ -123,7 +123,7 @@ export function getMediaPriceKey(input: NodeMediaPriceRequest) {
       ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
 }
 export type NodeAudioRequest = Pick<MediaGenerationRequest, "providerId" | "modelId" | "prompt" | "images" | "audios" | "voice" | "speed" | "volume" | "pitch" | "language" | "format" | "sampleRate" | "other"> & { directory: string; outputDirectory: string };
-export type NodeAudioResult = { path: string; mimeType: string; mediaType: "audio" };
+export type NodeAudioResult = { path: string; mimeType: string; mediaType: "audio"; music?: GeneratedMedia["music"] };
 export type NodeAiRequest = {
   providerId: string;
   modelId: string;
@@ -175,6 +175,7 @@ export type NodeMediaTaskStatus = {
   taskId: string;
   state?: "running" | "interrupted" | "succeeded" | "failed" | "cancelled";
   resumable?: boolean;
+  upstreamTaskIds?: string[];
   providerData?: unknown;
   nodeId?: string;
   canvasPath?: string;

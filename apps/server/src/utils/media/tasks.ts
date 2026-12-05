@@ -13,6 +13,7 @@ import { generateMedia, isMediaNotSubmitted, type MediaGenerationCheckpoint } fr
 import { lockWorkspaceFiles, resolveWorkspacePath } from "@/utils/workspace/files";
 import { modelGateway } from "@/utils/multiTenant/gateway";
 import { readPriceReference } from "@/utils/media/priceReference";
+import { isAicciProvider } from "@/utils/credential";
 
 const maxRecordSize = 16 * 1024 * 1024;
 const maxBlobSize = 140 * 1024 * 1024;
@@ -262,8 +263,14 @@ function publicData(task: MediaTask) {
 
 async function snapshot(task: MediaTask, owner?: AuthIdentity | null) {
   const { taskId, state, nodeId, canvasPath, result } = task.record;
+  const data = owner?.role === "user" ? undefined : publicData(task);
+  const upstreamTaskIds = !task.record.modelRouteCipher && isAicciProvider(task.record.request?.providerId)
+    && ["aicciImage", "aicciVideo", "aicciSuno"].includes(String(data?.kind))
+    ? [...new Set([data?.taskId, ...(Array.isArray(data?.taskIds) ? data.taskIds : [])].filter((value): value is string =>
+      typeof value === "string" && /^[A-Za-z0-9_.:-]{1,256}$/.test(value)))].slice(0, 64) : [];
   return { taskId, state, resumable: await resumable(task), nodeId, canvasPath,
-    ...(owner?.role === "user" ? {} : { providerData: publicData(task) }), ...(result ? { result } : {}) };
+    ...(owner?.role === "user" ? {} : { providerData: data }), ...(upstreamTaskIds.length ? { upstreamTaskIds } : {}),
+    ...(result ? { result } : {}) };
 }
 
 async function finalizeCharge(task: MediaTask, outcome: ModelOutcome) {

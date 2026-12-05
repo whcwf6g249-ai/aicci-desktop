@@ -7,7 +7,14 @@ export function getAicciApiKey() {
 }
 
 export function getAicciBaseUrl() {
-  return (process.env.TOONFLOW_AICCI_BASE_URL?.trim() || "https://api.lolol1010.icu").replace(/\/+$/, "").replace(/\/v1$/, "");
+  const providers = conf.get("settings", {}).customProviders;
+  const configured = Array.isArray(providers) ? providers.find(item => isAicciProvider(item?.id))?.apiUrl : undefined;
+  const savedUrl = typeof configured === "string" ? configured.trim() : "";
+  const url = new URL(process.env.TOONFLOW_AICCI_BASE_URL?.trim() || savedUrl || "https://api.lolol1010.icu");
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error("AICCI Base URL 须使用 HTTP 或 HTTPS，且不能包含认证信息、查询参数或片段");
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, "").replace(/\/v1$/i, "")}`;
 }
 
 export function getAicciMediaKey() {

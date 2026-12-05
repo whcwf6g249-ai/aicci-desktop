@@ -282,11 +282,14 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     }
     if (!Array.isArray(contract?.request?.fields)) invalid("尚未读取到超分模型的接入参数，请先同步上游模型目录");
     const caps = contract.capabilities;
+    const sourceVideo = request.videos[0]!;
     const durationField = contract.request.fields.find(field => field && ["duration", "seconds", "duration_seconds"].includes(field.name));
-    const useSourceDuration = durationField && durationField.const === undefined && durationField.default === undefined;
+    // ACT: 超分保持原片时长与画幅；只有中转站确实要求显式提交时长才探测并填入。
+    const useSourceDuration = durationField?.required && durationField.const === undefined && durationField.default === undefined;
+    request = { ...request, ratio: undefined, duration: undefined };
     if (directory && (useSourceDuration || caps?.min_input_duration || caps?.max_input_duration)) {
-      const source = await readPriceReference(directory, request.videos[0]!, "video", signal);
-      if (source.duration === undefined && useSourceDuration && durationField.required) invalid("未能读取源视频的时长，无法提交超分");
+      const source = await readPriceReference(directory, sourceVideo, "video", signal);
+      if (source.duration === undefined && useSourceDuration) invalid("未能读取源视频的时长，无法提交超分");
       if (source.duration !== undefined && ((caps?.min_input_duration && source.duration < caps.min_input_duration)
         || (caps?.max_input_duration && source.duration > caps.max_input_duration))) invalid("源视频时长超出当前超分模型允许的范围");
       if (useSourceDuration && source.duration !== undefined) request = { ...request, duration: source.duration };
@@ -354,10 +357,11 @@ export async function generateMedia(
   try {
     return await executeMedia(cwd, mediaType, request, signal, task, () => { submitted = true; });
   } catch (cause) {
-    // ACT: 桌面端内置 AICCI 的素材准备错误还未提交视频。网关扣费仍只接受宿主确认的未提交状态。
-    const aicciVideoPreparationFailed = !task?.modelRouteCipher && mediaType === "video" && isAicciProvider(request.providerId)
-      && (cause as { code?: unknown } | null)?.code === "AICCI_VIDEO_NOT_SUBMITTED";
-    if (submitted && !aicciVideoPreparationFailed) throw cause;
+    // ACT: 桌面端的内置 AICCI 可以确认未接单。网关扣费仍只接受宿主确认的未提交状态。
+    const failureCode = (cause as { code?: unknown } | null)?.code;
+    const aicciRejected = !task?.modelRouteCipher && isAicciProvider(request.providerId)
+      && (failureCode === "AICCI_MEDIA_NOT_SUBMITTED" || failureCode === "AICCI_VIDEO_NOT_SUBMITTED");
+    if (submitted && !aicciRejected) throw cause;
     const failure = cause && typeof cause === "object" ? cause : new Error(String(cause));
     notSubmittedFailures.add(failure);
     throw failure;
@@ -380,7 +384,9 @@ async function executeMedia(
   await resolveWorkspacePath(directory, outputDirectory, true);
   const checkpoint = task?.checkpoint;
   const saved = new Map<number, GeneratedMedia>();
-  const lyricsOnly = mediaType === "audio" && isAicciProvider(request.providerId) && request.modelId.toLowerCase().startsWith("suno") && request.other?.action === "LYRICS";
+  const sunoModel = request.modelId.toLowerCase();
+  const lyricsOnly = mediaType === "audio" && isAicciProvider(request.providerId) && sunoModel.startsWith("suno")
+    && (request.other?.action === "LYRICS" || sunoModel === "suno_lyrics");
   for (const file of checkpoint?.files ?? []) {
     const expected = join(outputDirectory, `${mediaType}${task!.taskId.replaceAll("-", "")}${file.index}.${mediaExtensions[file.mimeType]}`).replace(/\\/g, "/");
     if (file.path !== expected || file.mediaType !== mediaType) invalid("任务结果文件记录与原生成请求不匹配");
