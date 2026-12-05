@@ -2,7 +2,7 @@ import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/pro
 import { getSupportedThinkingLevels, type KnownApi, type Model, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { defaultThinkingLevels, thinkingLevels, type ThinkingLevel } from "@/lib/modelReasoning";
 import conf from "@/utils/conf";
-import { applyAicciApiKey, isAicciProvider } from "@/utils/credential";
+import { applyAicciApiKey, getAicciApiKey, isAicciProvider, normalizeAicciApiKey } from "@/utils/credential";
 import { getAicciCatalogModels } from "@/utils/ai/aicciCatalog";
 import { findModelContextLimits } from "@/utils/ai/modelContextLimits";
 import { validateHeaderName, validateHeaderValue } from "node:http";
@@ -66,33 +66,21 @@ export function getAccountProvider() {
   return accountToken && parsed.success && parsed.data.token ? { ...parsed.data, apiKey: parsed.data.token } : undefined;
 }
 
-// ACT: AICCI 统一密钥模式下，把网站目录里的最新文本模型增量合并进内置供应商。
-// 保留本地已有模型及其能力配置（reasoningEfforts/contextWindow 等），只新增目录里的模型，不删除任何模型。
-function mergeAicciCatalog<T extends { id?: unknown; models?: unknown }>(provider: T): T {
-  if (!isAicciProvider(provider.id)) return provider;
+// ACT: 统一密钥的文本模型以该密钥可用的目录为准；同名模型保留已设置的上下文与推理配置。
+function mergeAicciCatalog<T extends { id?: unknown; apiKey?: unknown; models?: unknown }>(provider: T): T {
+  if (!isAicciProvider(provider?.id) || normalizeAicciApiKey(provider.apiKey) !== getAicciApiKey()) return provider;
   const catalog = getAicciCatalogModels();
-  if (!catalog.length || !Array.isArray(provider.models)) return provider;
-  const existing = new Set<string>();
-  for (const model of provider.models) {
-    if (model && typeof model === "object" && typeof (model as { id?: unknown }).id === "string") {
-      existing.add((model as { id: string }).id);
-    }
-  }
-  const additions: { id: string; label: string }[] = [];
-  for (const model of catalog) {
-    if (existing.has(model.id)) continue;
-    // ACT: 只增补目录里本地尚不存在的模型；已有模型及其能力配置保持本地优先。
-    additions.push({ id: model.id, label: model.label });
-  }
-  if (!additions.length) return provider;
-  return { ...provider, models: [...provider.models, ...additions] } as T;
+  if (!catalog || !Array.isArray(provider.models)) return provider;
+  const previous = new Map(provider.models.flatMap(model => typeof model?.id === "string" ? [[model.id, model]] : []));
+  return { ...provider, models: catalog.map(model => ({ ...previous.get(model.id), ...model })) };
 }
 
 export function getConfiguredProviders() {
   const providers = conf.get("settings", {}).customProviders;
   const account = getAccountProvider();
-  const resolved = [...(account ? [account] : []), ...(Array.isArray(providers) ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow").map(applyAicciApiKey) : [])];
-  return resolved.map(item => mergeAicciCatalog(item));
+  const custom = Array.isArray(providers)
+    ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow").map(applyAicciApiKey).map(mergeAicciCatalog) : [];
+  return [...(account ? [account] : []), ...custom];
 }
 
 // ACT: pi-ai 的内置模型库有数百条记录，原先在模块加载时就展开，拖慢服务启动；

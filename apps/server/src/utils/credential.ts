@@ -6,6 +6,14 @@ export function getAicciApiKey() {
   return normalizeAicciApiKey(conf.get("settings.aicciApiKey"));
 }
 
+export function getAicciBaseUrl() {
+  return (process.env.TOONFLOW_AICCI_BASE_URL?.trim() || "https://api.lolol1010.icu").replace(/\/+$/, "").replace(/\/v1$/, "");
+}
+
+export function getAicciMediaKey() {
+  return getAicciApiKey() || normalizeAicciApiKey(conf.get("settings.mediaProviderConfigs.aicci.apiKey"));
+}
+
 export function normalizeAicciApiKey(value: unknown) {
   return typeof value === "string" ? value.trim().replace(/^Bearer(?:\s+|$)/i, "").trim() : "";
 }
@@ -24,8 +32,7 @@ export function applyAicciApiKey<T extends { id?: unknown; apiKey?: unknown }>(p
 // ACT: 媒体供应商配置同样回落到统一密钥；单独填写的 Key 保留优先权。
 export function applyAicciMediaConfig<T extends Record<string, unknown>>(id: string, config: T): T {
   if (!isAicciProvider(id)) return config;
-  if (typeof config.apiKey === "string" && config.apiKey.trim()) return config;
-  const apiKey = getAicciApiKey();
+  const apiKey = getAicciMediaKey();
   return (apiKey ? { ...config, apiKey } : config) as T;
 }
 

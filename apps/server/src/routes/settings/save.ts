@@ -65,7 +65,7 @@ export default router.put("/", validateFields({ expectedRevision: z.number().int
     u.conf.set("settings", settings);
     if (apiKeyChanged && nextApiKey) {
       const { refreshAicciCatalog } = await import("@/utils/ai/aicciCatalog");
-      await refreshAicciCatalog();
+      await refreshAicciCatalog().catch(() => undefined);
     }
     await u.mcpRuntime.reloadMcpRuntime();
     return { customProviders: settings.customProviders ?? [], mediaProviderConfigs: settings.mediaProviderConfigs ?? {}, toonflowProvider: settings.toonflowProvider ?? null,

@@ -18,14 +18,14 @@
           <div class="providerMeta">
             <el-tag v-if="item.version" size="small" type="info" effect="plain">v{{ item.version }}</el-tag>
             <el-tag v-if="upgradeVersion(item)" size="small" type="warning" effect="plain">可升级至 v{{ upgradeVersion(item) }}</el-tag>
-            <el-text size="small" type="info">{{ item.models.length }} 个模型</el-text>
+            <el-text size="small" type="info">{{ item.id === "aicci" ? "本地声明 " : "" }}{{ item.models.length }} 个模型</el-text>
           </div>
           <el-space class="itemActions" wrap>
             <providerCostSettings v-if="!item.loadError" :key="item.id" :providerId="item.id" :providerLabel="item.label" />
             <el-popconfirm v-if="upgradeVersion(item)" title="升级会用新版代码覆盖此供应商，自行修改的代码和模型不会保留，连接配置保留。确定升级？" width="280" confirmButtonText="升级" cancelButtonText="取消" @confirm="upgradeProvider(item)">
               <template #reference><el-button text type="warning" :icon="IconArrowUp" :loading="upgradingFile === item.fileName" :disabled="busy || !item.revision">升级</el-button></template>
             </el-popconfirm>
-            <el-button v-if="item.modelsUrl" text :icon="IconDownload" :loading="fetchingFile === item.fileName" :disabled="busy || !!item.loadError || !item.revision" @click="fetchModels(item)">获取模型</el-button>
+            <el-button v-if="item.modelsUrl || item.id === 'aicci'" text :icon="IconDownload" :loading="fetchingFile === item.fileName" :disabled="busy || !!item.loadError || !item.revision" @click="fetchModels(item)">{{ item.id === "aicci" ? "同步上游" : "获取模型" }}</el-button>
             <el-button text type="primary" :icon="IconStethoscope" :disabled="busy" @click="openRepair(item)">体检</el-button>
             <el-button text :icon="IconEdit" :disabled="busy || !!item.loadError" @click="editProvider(item)">编辑模型</el-button>
             <el-button text :icon="IconCode" :disabled="busy || !item.revision" @click="editProviderCode(item)">编辑代码</el-button>
@@ -52,7 +52,7 @@ import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, shallo
 import { ElMessage } from "element-plus";
 import { IconPlus, IconEdit, IconTrash, IconDownload, IconCode, IconArrowUp, IconStethoscope } from "@tabler/icons-vue";
 import type { MediaProvider } from "@toonflow/provider-web/types";
-import { saveSettings } from "@/stores/settings";
+import { resyncAicciModels, saveSettings } from "@/stores/settings";
 import { invalidateNodeModels } from "@toonflow/nodes-scaffold/nodeAi";
 import { getBuiltinSource, useBuiltinUpgrades } from "@/lib/builtinProviders";
 import { withTerminalConfirm } from "@/lib/pluginInstallConfirmation";
@@ -134,9 +134,14 @@ function openRepair(provider: MediaProvider) {
 }
 
 async function fetchModels(provider: MediaProvider) {
-  if (provider.id === "toonflow" || busy.value || !provider.modelsUrl || !provider.revision || provider.loadError) return;
+  if (provider.id === "toonflow" || busy.value || !provider.revision || provider.loadError || !provider.modelsUrl && provider.id !== "aicci") return;
   fetchingFile.value = provider.fileName;
   try {
+    if (provider.id === "aicci") {
+      const result = await resyncAicciModels();
+      ElMessage.success(`已同步 ${result.media} 个上游媒体模型`);
+      return;
+    }
     const { data } = await axios.post<{ code: number; data: MediaProvider; message: string }>("/api/providers/media/models", {
       fileName: provider.fileName, revision: provider.revision,
     }, { timeout: 35000 });

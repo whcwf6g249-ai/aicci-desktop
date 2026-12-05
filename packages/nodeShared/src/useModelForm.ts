@@ -9,7 +9,7 @@ export function useModelForm(data: Ref<{ model: string; other: Record<string, un
     const sameModel = selectedModel && findNodeModel([selectedModel], previousModel);
     const values = modelKey === previousModel || sameModel ? data.value.other : {};
     previousModel = modelKey;
-    if (!selectedModel) {
+    if (!selectedModel || selectedModel.catalogManaged && !selectedModel.catalogDetails && !selectedModel.rules) {
       if (values !== data.value.other) data.value.other = values;
       return;
     }
@@ -24,21 +24,37 @@ export function getModelFormValues(model: NodeMediaModel, values: Record<string,
     if (!fields.has(field)) throw new Error(`当前模型不支持自定义配置 ${field}，请查看 getConfig 返回的模型 rules`);
   }
   const nextValues = { ...values, ...updates };
-  return Object.fromEntries([...fields].map(([field, value]) => [field, Object.hasOwn(nextValues, field) ? nextValues[field] : value]));
+  return Object.fromEntries([...fields].map(([field, value]) => {
+    const choice = Object.hasOwn(nextValues, field) ? nextValues[field] : value;
+    const options = model.catalogManaged ? model.rules?.find(rule => rule.field === field)?.options : undefined;
+    if (Array.isArray(options) && !options.some(option => option && typeof option === "object" && "value" in option && option.value === choice)) {
+      if (Object.hasOwn(updates, field)) throw new Error(`当前模型不支持 ${field} 的值 ${String(choice)}`);
+      return [field, value];
+    }
+    return [field, choice];
+  }));
+}
+
+export function getImageModelOptions(model: NodeMediaModel | undefined) {
+  return {
+    sizes: model?.imageSizes?.length ? model.imageSizes : model?.catalogManaged ? [] : ["2K"],
+    ratios: model?.imageRatios?.length ? model.imageRatios : model?.catalogManaged ? [] : ["16:9"],
+  };
 }
 
 export function useImageModelForm(data: Ref<{ model: string; other: Record<string, unknown>; size: string; ratio: string }>, model: Ref<NodeMediaModel | undefined>) {
   useModelForm(data, model);
-  const sizeOptions = computed(() => model.value?.imageSizes?.length ? model.value.imageSizes : ["2K"]);
-  const ratioOptions = computed(() => model.value?.imageRatios?.length ? model.value.imageRatios : ["16:9"]);
+  const sizeOptions = computed(() => getImageModelOptions(model.value).sizes);
+  const ratioOptions = computed(() => getImageModelOptions(model.value).ratios);
   watch(model, choice => {
     if (!choice) return;
-    // ACT: 现有分辨率使用 K 单位；出现其他单位时再统一换算，未知名称排在数值选项之后。
-    if (!sizeOptions.value.includes(data.value.size)) data.value.size = sizeOptions.value.toSorted((left, right) =>
-      (Number.parseFloat(left) || Infinity) - (Number.parseFloat(right) || Infinity)
-    )[0]!;
-    if (!ratioOptions.value.includes(data.value.ratio)) data.value.ratio = ratioOptions.value.includes("16:9") ? "16:9" : ratioOptions.value[0]!;
-  }, { flush: "sync" });
+    if (!sizeOptions.value.includes(data.value.size) && (sizeOptions.value.length || choice.catalogDetails)) {
+      data.value.size = sizeOptions.value[0] ?? "";
+    }
+    if (!ratioOptions.value.includes(data.value.ratio) && (ratioOptions.value.length || choice.catalogDetails)) {
+      data.value.ratio = ratioOptions.value.includes("16:9") ? "16:9" : ratioOptions.value[0] ?? "";
+    }
+  }, { immediate: true, flush: "sync" });
   return { sizeOptions, ratioOptions };
 }
 

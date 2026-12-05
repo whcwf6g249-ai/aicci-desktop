@@ -2,11 +2,12 @@ import { t, translateMessage } from "@/lib/i18n";
 import { mkdir, readFile, realpath, stat, unlink } from "@toonflow/file";
 import { join, relative } from "node:path";
 import { createHash } from "node:crypto";
-import { aspectRatioPattern, getQuoteTotal, type Provider, type ProviderTaskData } from "@toonflow/providers";
+import { getMediaReferenceError, getQuoteTotal, getVideoRatios, getVideoResolutions, mediaAspectRatioPattern, type Provider, type ProviderTaskData } from "@toonflow/providers";
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
-import { applyAicciMediaConfig, isAicciProvider } from "@/utils/credential";
-import { getAicciMediaModels } from "@/utils/ai/aicciCatalog";
+import { applyAicciMediaConfig, getAicciBaseUrl, isAicciProvider } from "@/utils/credential";
+import { ensureAicciCatalog, findAicciMediaModel, getAicciMediaContract, getAicciMediaModels } from "@/utils/ai/aicciCatalog";
+import { projectAicciModel } from "@/utils/media/aicciModel";
 import { getAccountProvider } from "@/utils/ai/provider";
 import { getMediaProvider, listMediaProviders, loadMediaProviderSource } from "@/utils/media/provider";
 import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/utils/workspace/files";
@@ -52,22 +53,42 @@ function invalid(message: string): never {
   throw Object.assign(new Error(message), { status: 400 });
 }
 
-// ACT: AICCI 统一密钥模式下，把网站目录里的新媒体模型增量并入内置供应商。
-// 只增补本地尚不存在的模型，已有模型及其能力配置保持本地优先；能力字段取自目录 capabilities，
-// 生成时再由媒体适配器的 loadCatalog 按模型精确校正。
-function effectiveAicciModels<T>(provider: { id: string; models: T[] }): T[] {
-  const own = Array.isArray(provider.models) ? provider.models : [];
-  if (!isAicciProvider(provider.id)) return own;
+type ProviderModelEntry = Awaited<ReturnType<typeof getMediaProvider>>["models"][number];
+type CatalogModelEntry = NonNullable<ReturnType<typeof projectAicciModel>>;
+type EffectiveModel = ProviderModelEntry | CatalogModelEntry;
+
+function effectiveModels(provider: { id: string; models: ProviderModelEntry[] }): EffectiveModel[] {
+  if (!isAicciProvider(provider.id)) return provider.models;
   const catalog = getAicciMediaModels();
-  if (!catalog.length) return own;
-  const existing = new Set<string>();
-  for (const model of own) {
-    if (model && typeof model === "object" && typeof (model as unknown as { id?: unknown }).id === "string") {
-      existing.add((model as unknown as { id: string }).id);
+  if (!catalog) return provider.models;
+  // ACT: 有上游快照后按当前密钥的可用模型列出；列表和请求使用同一原始模型 ID。
+  return catalog.flatMap(model => projectAicciModel(model) ?? []);
+}
+
+function validateCatalogSelection(model: CatalogModelEntry, request: MediaGenerationRequest) {
+  const references = getMediaReferenceError(model.referenceLimits, {
+    image: (request.images?.length ?? 0) + Number(!!request.firstFrame) + Number(!!request.lastFrame),
+    video: request.videos?.length ?? 0, audio: request.audios?.length ?? 0,
+  });
+  if (references) invalid(references);
+  const check = <T extends string | number>(value: T | undefined, options: T[] | undefined, label: string) => {
+    if (value !== undefined && options?.length && !options.includes(value)) {
+      invalid(`当前模型此组合不支持${label} ${value}，可选：${options.join("、")}`);
     }
+  };
+  if (model.type === "image") {
+    check(request.size, model.imageSizes, "尺寸");
+    check(request.ratio, model.imageRatios, "比例");
+  } else if (model.type === "video") {
+    const map = model.durationResolutionMap;
+    check(request.duration, map?.flatMap(row => row.duration), "时长");
+    check(request.resolution, getVideoResolutions(map, request.duration), "分辨率");
+    check(request.ratio, getVideoRatios(map, request.duration, request.resolution, false), "比例");
+  } else {
+    check(request.language, model.audioOptions?.languages, "语种");
+    check(request.sampleRate, model.audioOptions?.sampleRates, "采样率");
+    check(request.format, model.audioOptions?.formats, "输出格式");
   }
-  const additions = catalog.filter(model => !existing.has(model.id));
-  return additions.length ? [...own, ...additions as unknown as T[]] : own;
 }
 
 function requireGenerationMode(task?: MediaGenerationTask) {
@@ -86,25 +107,34 @@ function imageOptions(value: unknown, pattern: RegExp) {
   return Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === "string" && item.length <= 64 && item === item.trim() && pattern.test(item)))] : undefined;
 }
 
-export async function listMediaModels(): Promise<MediaModel[]> {
+export async function listMediaModels(selection?: { providerId: string; modelId: string }): Promise<MediaModel[]> {
   if (modelGateway.enabled()) return modelGateway.catalog(["image", "video", "audio"]);
-  const installedProviders = await listMediaProviders();
-  installedProviders.sort((left, right) => Number(right.id === "toonflow") - Number(left.id === "toonflow"));
-  // ACT: 模型能力以已安装源码为准，读取目录不请求在线预设；旧源码需更新后才能获得新增能力。
-  return installedProviders.filter(provider => provider.id !== "toonflow" || !!getAccountProvider()).flatMap(provider => effectiveAicciModels(provider).flatMap(model => {
-    if (model.type !== "image" && model.type !== "video" && model.type !== "audio") return [];
-    return [{
-      providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: brandModelLabel(model.label), type: model.type,
-      supportsPrice: "supportsPrice" in provider && provider.supportsPrice === true,
-      rules: model.rules,
-      mode: model.mode, durationResolutionMap: model.durationResolutionMap, audio: model.audio,
-      ...(model.type === "audio" ? { voices: model.voices } : {}),
-      ...(model.type === "image" ? {
-        imageSizes: imageOptions(model.imageSizes, /^[^\u0000-\u001f\u007f]+$/),
-        imageRatios: imageOptions(model.imageRatios, aspectRatioPattern),
-      } : {}),
-    } as MediaModel];
-  }));
+  await ensureAicciCatalog();
+  const providers = await listMediaProviders();
+  providers.sort((left, right) => Number(right.id === "toonflow") - Number(left.id === "toonflow"));
+  const result: MediaModel[] = [];
+  for (const provider of providers) {
+    if (selection && provider.id !== selection.providerId || provider.id === "toonflow" && !getAccountProvider()) continue;
+    for (const item of effectiveModels(provider)) {
+      if (selection && item.id !== selection.modelId) continue;
+      const contract = selection && isAicciProvider(provider.id) ? await getAicciMediaContract(item.id) : undefined;
+      const model = (contract && projectAicciModel({ ...contract, category: contract.category ?? item.type }) || item) as ProviderModelEntry & Partial<CatalogModelEntry>;
+      if (model.type !== "image" && model.type !== "video" && model.type !== "audio") continue;
+      result.push({
+        providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: brandModelLabel(model.label), type: model.type,
+        supportsPrice: "supportsPrice" in provider && provider.supportsPrice === true,
+        rules: model.rules, catalogManaged: model.catalogManaged, catalogDetails: model.catalogDetails,
+        mode: model.mode, durationResolutionMap: model.durationResolutionMap, audio: model.audio,
+        referenceLimits: model.referenceLimits, audioOptions: model.audioOptions,
+        ...(model.type === "audio" ? { voices: model.voices } : {}),
+        ...(model.type === "image" ? {
+          imageSizes: imageOptions(model.imageSizes, /^[^\u0000-\u001f\u007f]+$/),
+          imageRatios: imageOptions(model.imageRatios, mediaAspectRatioPattern),
+        } : {}),
+      } as MediaModel);
+    }
+  }
+  return result;
 }
 
 export async function readReference(cwd: string, reference: MediaReference, mediaType: string, signal?: AbortSignal): Promise<Extract<MediaInput, { type: "base64" }>> {
@@ -191,7 +221,7 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
   read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
   // ACT: 仅向已适配引用映射的内置供应商传递，其他第三方适配器仍接收原有公共参数。
-  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId) ? request.referenceOrder : undefined;
+  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare", "aicci"].includes(request.providerId) ? request.referenceOrder : undefined;
   if (referenceOrder) {
     const media = { image: request.images, video: request.videos, audio: request.audios };
     for (const [index, reference] of referenceOrder.entries()) {
@@ -235,13 +265,29 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     const provider = await loadMediaProviderSource(upstream.source, upstream.config, signal, undefined, directory, saveTaskData, upstream.cloud);
     return { provider, request: { ...request, providerId: provider.id, modelId: upstream.upstreamModelId } };
   }
+  const aicci = isAicciProvider(request.providerId);
+  if (aicci && !resume) await ensureAicciCatalog();
   const info = await getMediaProvider(request.providerId);
-  // ACT: 校验必须基于「内置模型 + 网站目录增补模型」的合并结果。目录新增的模型只在列表侧合并时，
-  // 会出现「能选中、一提交就报不存在」的死角，上游扩充模型后必然复现。
-  const allowedModels = effectiveAicciModels(info) as unknown as { id: string; type: string }[];
-  if (!resume && !allowedModels.some(model => model.id === request.modelId && model.type === mediaType)) invalid("所选媒体模型不存在或类型不匹配，请重新选择");
+  const entry = aicci ? findAicciMediaModel(request.modelId) : undefined;
+  const allowed = entry === undefined ? info.models.find(model => model.id === request.modelId && model.type === mediaType)
+    : entry ? projectAicciModel(entry) : undefined;
+  if (!resume && (!allowed || allowed.type !== mediaType)) invalid("所选媒体模型不存在或当前密钥没有使用权限，请同步目录后重选");
+  const contract = aicci ? await getAicciMediaContract(request.modelId) : undefined;
+  const projected = contract ? projectAicciModel({ ...contract, category: contract.category ?? mediaType }) : undefined;
+  const capabilities = projected ?? (allowed && "catalogManaged" in allowed ? allowed as CatalogModelEntry : undefined);
+  if (!resume && capabilities) validateCatalogSelection(capabilities, request);
+  if (!resume && !capabilities && allowed && "referenceLimits" in allowed) {
+    const message = getMediaReferenceError(allowed.referenceLimits as MediaModel["referenceLimits"], {
+      image: (request.images?.length ?? 0) + Number(!!request.firstFrame) + Number(!!request.lastFrame),
+      video: request.videos?.length ?? 0, audio: request.audios?.length ?? 0,
+    });
+    if (message) invalid(message);
+  }
   const configurations = record(conf.get("settings", {}).mediaProviderConfigs);
-  const provider = await loadMediaProviderSource(info.source, applyAicciMediaConfig(info.id, record(configurations[info.id])), signal, undefined, directory, saveTaskData);
+  const config = applyAicciMediaConfig(info.id, record(configurations[info.id]));
+  const provider = await loadMediaProviderSource(info.source, aicci ? { ...config, gatewayUrl: getAicciBaseUrl(), catalogContract: contract ?? entry ?? null } : config,
+    signal, undefined, directory, saveTaskData);
+
   return { provider, request };
 }
 

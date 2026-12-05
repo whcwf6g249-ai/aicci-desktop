@@ -28,11 +28,21 @@ const providerIdSchema = z.string().max(96).regex(/^[a-z][a-zA-Z0-9]*$/)
   .refine(value => !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(value), "供应商 ID 不能是系统保留文件名");
 export const mediaProviderFileSchema = z.string().refine(value => value.endsWith(".ts") && providerIdSchema.safeParse(value.slice(0, -3)).success, "供应商文件名无效");
 const providerRulesSchema = z.array(z.record(z.string(), z.json()));
+const referenceLimit = z.number().int().min(0).max(64);
+const referenceLimitsSchema = z.object({
+  image: referenceLimit.optional(), video: referenceLimit.optional(), audio: referenceLimit.optional(), total: referenceLimit.optional(),
+});
+const audioOptionsSchema = z.object({
+  languages: z.array(z.string().min(1)).optional(), sampleRates: z.array(z.number().int().positive()).optional(),
+  formats: z.array(z.string().min(1)).optional(),
+});
 export const mediaModelsSchema = z.array(z.object({
   id: z.string().min(1).max(200).refine(value => !!value.trim()),
   label: z.string().min(1).max(200).refine(value => !!value.trim()),
   type: z.enum(["text", "image", "video", "audio"]),
   rules: providerRulesSchema.optional(),
+  referenceLimits: referenceLimitsSchema.optional(),
+  audioOptions: audioOptionsSchema.optional(),
   imageSizes: z.array(z.string()).optional(),
   imageRatios: z.array(z.string()).optional(),
   durationResolutionMap: z.array(z.object({
@@ -589,6 +599,8 @@ export async function refreshMediaProviderModels(fileName: string, revision: str
         resolution: z.array(z.string().min(1)),
         ratio: z.array(z.string()).optional(),
       })).optional(),
+      referenceLimits: referenceLimitsSchema.optional(),
+      audioOptions: audioOptionsSchema.optional(),
       imageSizes: z.array(z.string().min(1)).optional(),
       imageRatios: z.array(z.string().min(1)).optional(),
     }).catchall(z.json()).optional(),
@@ -651,7 +663,8 @@ export async function loadMediaProviderSource(source: string, config: Record<str
   }
   // ACT: VM 只隔离可信供应商的全局上下文；不可信代码需要独立进程等更强隔离。
   const context = createContext({
-    Buffer, atob, btoa, URL, URLSearchParams, TextEncoder, TextDecoder, Blob,
+    Buffer, atob, btoa, URL, URLSearchParams, TextEncoder, TextDecoder, Blob, FormData,
+    ...(isAicciProvider(id) && typeof config.gatewayUrl === "string" ? { aicciGateway: config.gatewayUrl } : {}),
     AbortController, AbortSignal, setTimeout, clearTimeout,
   }, { codeGeneration: { strings: false, wasm: false } });
   const rejectImport = () => { throw new Error("供应商不能导入模块，请使用 this.tool 中的宿主工具"); };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aspectRatioPattern } from "@toonflow/providers";
+import { mediaAspectRatioPattern } from "@toonflow/providers";
 
 const relativePath = z.string().min(1).max(2048).refine(
   path => !/^[\\/]|[:\u0000-\u001f]/.test(path) && path.split(/[\\/]/).every(part => part && part !== "." && part !== ".."),
@@ -8,7 +8,7 @@ const relativePath = z.string().min(1).max(2048).refine(
 const imageReference = z.strictObject({ path: relativePath, mimeType: z.string().regex(/^image\/[a-z0-9.+-]+$/i) });
 const videoReference = z.strictObject({ path: relativePath, mimeType: z.string().regex(/^video\/[a-z0-9.+-]+$/i) });
 const audioReference = z.strictObject({ path: relativePath, mimeType: z.string().regex(/^audio\/[a-z0-9.+-]+$/i) });
-export const imageRatioSchema = z.string().regex(aspectRatioPattern);
+export const imageRatioSchema = z.string().regex(mediaAspectRatioPattern);
 const sharedFields = {
   providerId: z.string().regex(/^[a-z][a-zA-Z0-9]{0,95}$/),
   modelId: z.string().trim().min(1).max(256),

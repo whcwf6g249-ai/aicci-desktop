@@ -92,6 +92,10 @@ export interface MediaModel {
   label: string;
   type: "image" | "video" | "audio";
   mode?: unknown;
+  catalogManaged?: boolean;
+  catalogDetails?: boolean;
+  referenceLimits?: MediaReferenceLimits;
+  audioOptions?: MediaAudioOptions;
   imageSizes?: string[];
   imageRatios?: string[];
   durationResolutionMap?: { duration: number[]; resolution: string[]; ratio?: string[] }[];

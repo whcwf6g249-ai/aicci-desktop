@@ -6,6 +6,20 @@ import { getConfiguredProviders } from "@/utils/ai/provider";
 // 这是纯 GET 查询，不提交生成任务、不消耗额度；仅在用户主动修复时按需调用。
 // 目录随上游数据库更新，因此接入文档必须实时读取，不能写死在发行包里。
 
+export type CatalogField = {
+  name: string;
+  type?: string;
+  required?: boolean;
+  description?: string;
+  default?: unknown;
+  const?: unknown;
+  enum?: unknown[];
+  aliases?: string[];
+  min?: number;
+  max?: number;
+  max_items?: number;
+};
+
 export type ModelContract = {
   id: string;
   category?: string;
@@ -17,7 +31,7 @@ export type ModelContract = {
   request?: {
     model_field?: string;
     content_type?: string;
-    fields?: { name?: string; type?: string; required?: boolean; description?: string; default?: unknown; enum?: unknown[] }[];
+    fields?: CatalogField[];
     sample?: Record<string, unknown>;
   };
   response?: {
@@ -34,7 +48,12 @@ export type ModelContract = {
   };
   capabilities?: {
     durations?: number[]; resolutions?: string[]; aspect_ratios?: string[];
-    max_images?: number; max_videos?: number; max_audios?: number;
+    max_images?: number; max_videos?: number; max_audios?: number; max_references?: number;
+    duration_resolution_map?: unknown;
+    durationResolutionMap?: unknown;
+    mode?: unknown;
+    modes?: unknown;
+    audio?: boolean | "optional";
   };
 };
 

@@ -8,12 +8,13 @@ const rules = [
   },
 ] as const;
 
-const version = "2.1.1";
-const baseUrl = "https://api.lolol1010.icu";
+const version = "2.2.0";
+declare const aicciGateway: string | undefined;
+const baseUrl = typeof aicciGateway === "string" ? aicciGateway : "https://api.lolol1010.icu";
 const catalogTtl = 60_000;
 
 type Context = {
-  config: { apiKey?: string };
+  config: { apiKey?: string; catalogContract?: CatalogModel | null };
   signal?: AbortSignal;
   saveTaskData?: (data: Record<string, unknown>) => Promise<void>;
   tool: { fetch: typeof fetch };
@@ -23,10 +24,13 @@ type Field = {
   name: string;
   type?: string;
   required?: boolean;
+  description?: string;
   default?: unknown;
   enum?: unknown[];
   const?: unknown;
   aliases?: string[];
+  min?: number;
+  max?: number;
   max_items?: number;
 };
 
@@ -139,6 +143,9 @@ async function requestJson(context: Context, method: string, path: string, body?
 }
 
 async function loadCatalog(context: Context, model: string): Promise<CatalogModel | undefined> {
+  if (Object.hasOwn(context.config, "catalogContract")) {
+    return context.config.catalogContract?.id === model ? context.config.catalogContract : undefined;
+  }
   const hit = catalogCache.get(model);
   if (hit && Date.now() - hit.at < catalogTtl) return hit.value;
   try {
@@ -152,31 +159,106 @@ async function loadCatalog(context: Context, model: string): Promise<CatalogMode
   }
 }
 
+function findField(fields: Field[], ...names: string[]) {
+  for (const name of names) {
+    const found = fields.find(field => field?.name === name || Array.isArray(field?.aliases) && field.aliases.includes(name));
+    if (found) return found;
+  }
+}
+
 function fieldName(fields: Field[], ...names: string[]) {
+  return findField(fields, ...names)?.name;
+}
+
+function requestFields(catalog: CatalogModel | undefined) {
+  return Array.isArray(catalog?.request?.fields) ? catalog.request.fields.filter(field => typeof field?.name === "string") : [];
+}
+
+function validWireName(name: string) {
+  return /^[a-z][a-z0-9_]{0,100}$/i.test(name) && !/key|token|authorization|secret|password|endpoint|callback|webhook/i.test(name);
+}
+
+function fieldValue(field: Field, value: unknown) {
+  if (value === undefined || value === null || value === "") return;
+  if (Array.isArray(field.enum) && field.enum.length && !field.enum.includes(value)) {
+    const wire = field.enum.find(item => typeof item === "string" && (
+      typeof value === "number" && /^\d+(?:\.\d+)?$/.test(item) && Number(item) === value
+      || typeof value === "boolean" && item.toLowerCase() === String(value)));
+    if (wire === undefined) fail(`模型参数 ${field.name} 不支持 ${String(value)}`);
+    return wire;
+  }
+  if (typeof value === "number" && ((typeof field.min === "number" && value < field.min) || (typeof field.max === "number" && value > field.max))) {
+    fail(`模型参数 ${field.name} 超出允许范围`);
+  }
+  return value;
+}
+
+function setField(body: Record<string, unknown>, field: Field | undefined, value: unknown) {
+  if (!field || !validWireName(field.name) || field.const !== undefined) return;
+  const checked = fieldValue(field, value);
+  if (checked !== undefined) body[field.name] = checked;
+}
+
+function createBody(catalog: CatalogModel | undefined, request: Record<string, unknown>, promptNames = ["prompt", "text", "input"]) {
+  const fields = requestFields(catalog);
+  const body: Record<string, unknown> = {};
+  const other = object(request.other);
+  const modelField = catalog?.request?.model_field;
+  const modelName = typeof modelField === "string" && validWireName(modelField) ? modelField : "model";
+  const promptName = fieldName(fields, ...promptNames) ?? promptNames[0]!;
   for (const field of fields) {
-    if (names.includes(field.name)) return field.name;
-    if (Array.isArray(field.aliases) && field.aliases.some(alias => names.includes(alias))) return field.name;
+    if (!validWireName(field.name) || field.name === modelName || field.name === promptName) continue;
+    const candidate = field.const ?? other?.[field.name] ?? field.default;
+    const safe = typeof candidate === "string" || typeof candidate === "number" || typeof candidate === "boolean"
+      || candidate && typeof candidate === "object" && /^(object|array|json)/i.test(field.type ?? "");
+    if (safe) {
+      const value = fieldValue(field, candidate);
+      if (value !== undefined) body[field.name] = value;
+    }
   }
-  return undefined;
+  body[modelName] = request.model;
+  body[promptName] = request.prompt ?? request.text;
+  return { body, fields };
 }
 
-function pickNumber(values: number[] | undefined, requested: number | undefined) {
-  if (!Array.isArray(values) || !values.length) return requested;
-  const allowed = values.filter(value => typeof value === "number" && Number.isFinite(value)).sort((a, b) => a - b);
-  if (!allowed.length) return requested;
-  if (requested === undefined) return allowed[0];
-  return allowed.reduce((best, value) => Math.abs(value - requested) < Math.abs(best - requested) ? value : best, allowed[0]!);
+function multipart(catalog: CatalogModel | undefined) {
+  return /multipart\/form-data/i.test(catalog?.endpoints?.submit?.content_type ?? catalog?.request?.content_type ?? "");
 }
 
-function pickText(values: string[] | undefined, requested: string | undefined) {
-  if (!Array.isArray(values) || !values.length) return requested;
-  if (requested && values.includes(requested)) return requested;
-  if (requested) {
-    const normalized = requested.toLowerCase();
-    const matched = values.find(value => value.toLowerCase() === normalized || value.toLowerCase().includes(normalized) || normalized.includes(value.toLowerCase()));
-    if (matched) return matched;
+function submitOptions(catalog: CatalogModel | undefined, fallback: string) {
+  const method = (catalog?.endpoints?.submit?.method ?? "POST").toUpperCase();
+  if (!["POST", "PUT", "PATCH"].includes(method)) fail(`此模型声明了不支持的提交方法 ${method}`);
+  return { method, path: catalog?.endpoints?.submit?.path || fallback };
+}
+
+function encodeBody(body: Record<string, unknown>, catalog: CatalogModel | undefined) {
+  if (!multipart(catalog)) return JSON.stringify(body);
+  const form = new FormData();
+  for (const [name, value] of Object.entries(body)) {
+    if (value instanceof Blob) form.append(name, value, `reference.${extension(value.type)}`);
+    else if (Array.isArray(value) && value.every(item => item instanceof Blob)) {
+      for (const file of value) form.append(name, file, `reference.${extension(file.type)}`);
+    } else if (value !== undefined && value !== null) {
+      form.append(name, typeof value === "object" ? JSON.stringify(value) : String(value));
+    }
   }
-  return values[0];
+  return form;
+}
+
+async function sendModelRequest(context: Context, catalog: CatalogModel | undefined, body: Record<string, unknown>, fallback: string) {
+  const { method, path } = submitOptions(catalog, fallback);
+  const payload = encodeBody(body, catalog);
+  return context.tool.fetch(providerUrl(path), {
+    method, headers: authHeaders(context, typeof payload === "string"), body: payload, signal: context.signal, redirect: "error",
+  });
+}
+
+async function readModelJson(response: Response) {
+  if (!response.ok) fail(`AICCI 请求失败（HTTP ${response.status}）：${await errorMessage(response)}`);
+  const value = await response.json().catch(() => undefined);
+  const detail = object(object(value)?.error)?.message;
+  if (typeof detail === "string") fail(`AICCI 请求失败：${detail.slice(0, 500)}`);
+  return value;
 }
 
 function mediaUrl(input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }) {
@@ -440,6 +522,8 @@ async function pollVideo(context: Context, task: VideoTaskData) {
     const info = object(await requestJson(context, "GET", task.pollPath, undefined, context.signal));
     const status = String(getPath(info, task.statusPath) ?? "").toLowerCase();
     if (task.success.includes(status)) {
+      const assets = resultAssets(info, undefined, "video", task.resultPath);
+      if (assets.length) return materializeAssets(context, assets);
       const response = await context.tool.fetch(providerUrl(task.contentPath), { headers: authHeaders(context), signal: context.signal, redirect: "follow" });
       if (!response.ok) fail(`视频下载失败（HTTP ${response.status}）：${await errorMessage(response)}`);
       const bytes = new Uint8Array(await response.arrayBuffer());
@@ -453,72 +537,107 @@ async function pollVideo(context: Context, task: VideoTaskData) {
   }
 }
 
-function buildVideoBody(context: Context, request: Record<string, unknown>, catalog: CatalogModel | undefined) {
-  const fields = catalog?.request?.fields ?? [];
-  const sample = object(catalog?.request?.sample);
-  const body: Record<string, unknown> = sample ? JSON.parse(JSON.stringify(sample)) : {};
-  body.model = request.model;
-  body.prompt = request.prompt;
-  const capabilities = catalog?.capabilities;
-  const durationName = fieldName(fields, "seconds", "duration");
-  const duration = pickNumber(capabilities?.durations, typeof request.duration === "number" ? request.duration : undefined);
-  if (durationName && duration !== undefined) body[durationName] = duration;
-  const ratioName = fieldName(fields, "ratio", "aspect_ratio");
-  const ratio = pickText(capabilities?.aspect_ratios, typeof request.ratio === "string" ? request.ratio : undefined);
-  if (ratioName && ratio) body[ratioName] = ratio;
-  const resolutionName = fieldName(fields, "resolution", "size");
-  const resolution = pickText(capabilities?.resolutions, typeof request.resolution === "string" ? request.resolution : undefined);
-  if (resolutionName && resolution) body[resolutionName] = resolution;
-  if (fieldName(fields, "generate_audio") && typeof request.generateAudio === "boolean") body.generate_audio = request.generateAudio;
-  if (fieldName(fields, "watermark") && typeof request.watermark === "boolean") body.watermark = request.watermark;
-  return { body, fields };
+type ReferenceKind = "image" | "video" | "audio" | "firstFrame" | "lastFrame";
+const referenceFields: Record<ReferenceKind, string[]> = {
+  image: ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference"],
+  video: ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video"],
+  audio: ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio"],
+  firstFrame: ["first_frame", "start_frame", "first_frame_url", "start_image", "first_image", "first_image_url"],
+  lastFrame: ["last_frame", "end_frame", "last_frame_url", "end_image", "last_image", "last_image_url"],
+};
+
+function mediaList(value: unknown) {
+  return Array.isArray(value) ? value as MediaInput[] : [];
 }
 
-async function attachVideoReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, model: string) {
-  const images = Array.isArray(request.images) ? request.images as MediaInput[] : [];
-  const videos = Array.isArray(request.videos) ? request.videos as MediaInput[] : [];
-  const audios = Array.isArray(request.audios) ? request.audios as MediaInput[] : [];
-  const first = request.firstFrame as MediaInput | undefined;
-  const last = request.lastFrame as MediaInput | undefined;
-  const ordered: { type: "image" | "video" | "audio"; input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string } }[] = [];
-  if (first) ordered.push({ type: "image", input: { ...first, mimeType: first.mimeType || "image/png" } });
-  if (last) ordered.push({ type: "image", input: { ...last, mimeType: last.mimeType || "image/png" } });
-  for (const image of images) ordered.push({ type: "image", input: image });
-  for (const video of videos) ordered.push({ type: "video", input: video });
-  for (const audio of audios) ordered.push({ type: "audio", input: audio });
-  if (!ordered.length) return;
-  const imagesField = fieldName(fields, "images", "image");
-  const referencesField = fieldName(fields, "references");
-  if (referencesField) {
-    const references: { upload_id: string; index: number }[] = [];
-    for (let index = 0; index < ordered.length; index++) {
-      references.push({ upload_id: await uploadReference(context, ordered[index]!.input, model), index });
+async function attachReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, catalog?: CatalogModel) {
+  const images = mediaList(request.images);
+  const videos = mediaList(request.videos);
+  const audios = mediaList(request.audios);
+  const firstFrame = request.firstFrame as MediaInput | undefined;
+  const lastFrame = request.lastFrame as MediaInput | undefined;
+  const lists = { image: images, video: videos, audio: audios, firstFrame: firstFrame ? [firstFrame] : [], lastFrame: lastFrame ? [lastFrame] : [] };
+  if (!Object.values(lists).some(list => list.length)) return;
+  for (const [type, count, limit] of [
+    ["参考图", images.length + Number(!!firstFrame) + Number(!!lastFrame), catalog?.capabilities?.max_images],
+    ["参考视频", videos.length, catalog?.capabilities?.max_videos],
+    ["参考音频", audios.length, catalog?.capabilities?.max_audios],
+  ] as const) if (typeof limit === "number" && count > limit) fail(`${type}超过当前模型的上限（${limit}）`);
+
+  const mediaFields = fields.filter(field => !/^(?:bool(?:ean)?|number|integer|float)$/i.test(field.type ?? ""));
+  const binding = {
+    image: findField(mediaFields, ...referenceFields.image), video: findField(mediaFields, ...referenceFields.video),
+    audio: findField(mediaFields, ...referenceFields.audio), firstFrame: findField(mediaFields, ...referenceFields.firstFrame),
+    lastFrame: findField(mediaFields, ...referenceFields.lastFrame),
+  };
+  const mixed = findField(fields, "references", "reference_files");
+  // 单图模式也可由上游独立的首帧或尾帧字段接收。
+  if (!binding.image && images.length === 1 && !mixed) {
+    const frame = binding.firstFrame?.required || !binding.lastFrame?.required && binding.firstFrame ? "firstFrame" : "lastFrame";
+    if (binding[frame] && !lists[frame].length) { lists[frame] = lists.image; lists.image = []; }
+  }
+
+  const mixedSlots = new Map<string, MediaInput>();
+  for (const kind of Object.keys(lists) as ReferenceKind[]) {
+    const items = lists[kind];
+    if (!items.length) continue;
+    const bound = binding[kind];
+    const field = mixed?.required && kind !== "firstFrame" && kind !== "lastFrame" && !bound?.required ? undefined : bound;
+    if (!field) {
+      if (!mixed) fail(`当前模型未声明可接收此类参考素材的字段（${kind}）`);
+      items.forEach((item, index) => mixedSlots.set(`${kind}:${index}`, item));
+      continue;
     }
-    body[referencesField] = references;
-    return;
+    if (!validWireName(field.name)) fail("模型声明了无效的参考素材字段");
+    const single = kind === "firstFrame" || kind === "lastFrame" || !(typeof field.max_items === "number" && field.max_items > 1)
+      && (/^(string|url|image|video|audio|file)$/i.test(field.type ?? "") || !field.type && /(?:^|_)(?:image|video|audio)(?:_url)?$/.test(field.name));
+    const max = typeof field.max_items === "number" ? field.max_items : single ? 1 : Infinity;
+    if (items.length > max) fail(`字段 ${field.name} 最多支持 ${max} 个参考素材`);
+    const values = await Promise.all(items.map(async item => multipart(catalog)
+      ? new Blob([new Uint8Array(await fetchBytes(context, item))], { type: item.mimeType || "application/octet-stream" })
+      : mediaUrl(item)));
+    body[field.name] = single ? values[0] : values;
   }
-  if (imagesField) {
-    const imagesOnly = ordered.filter(item => item.type === "image").map(item => mediaUrl(item.input));
-    if (imagesOnly.length) body[imagesField] = imagesOnly;
-    const videosField = fieldName(fields, "videos", "video");
-    const audiosField = fieldName(fields, "audios", "audio");
-    const videoList = ordered.filter(item => item.type === "video").map(item => mediaUrl(item.input));
-    const audioList = ordered.filter(item => item.type === "audio").map(item => mediaUrl(item.input));
-    if (videosField && videoList.length) body[videosField] = videoList;
-    if (audiosField && audioList.length) body[audiosField] = audioList;
-    return;
+  if (!mixed || !mixedSlots.size) return;
+  if (!validWireName(mixed.name)) fail("模型声明了无效的混合参考字段");
+  if (typeof mixed.max_items === "number" && mixedSlots.size > mixed.max_items) fail(`模型最多支持 ${mixed.max_items} 个混合参考素材`);
+  const ordered: MediaInput[] = [];
+  for (const reference of Array.isArray(request.referenceOrder) ? request.referenceOrder : []) {
+    const key = `${reference?.type}:${reference?.index ?? 0}`;
+    const input = mixedSlots.get(key);
+    if (input) { ordered.push(input); mixedSlots.delete(key); }
   }
-  // 模型未声明参考素材字段时只提交文本生成，避免字段白名单拒绝整个请求。
+  ordered.push(...mixedSlots.values());
+  const references: { upload_id: string; index: number }[] = [];
+  for (const [index, item] of ordered.entries()) {
+    references.push({ upload_id: await uploadReference(context, item, String(request.model ?? "")), index });
+  }
+  body[mixed.name] = references;
+}
+
+function confirmRequiredFields(body: Record<string, unknown>, fields: Field[]) {
+  const missing = fields.find(field => field.required && validWireName(field.name)
+    && (body[field.name] === undefined || body[field.name] === null || body[field.name] === ""));
+  if (missing) fail(`当前模型需要填写 ${missing.description || missing.name}`);
 }
 
 async function generateVideo(this: Context, request: Record<string, unknown>) {
   const model = String(request.model ?? "");
   const catalog = await loadCatalog(this, model);
-  const { body, fields } = buildVideoBody(this, request, catalog);
-  await attachVideoReferences(this, body, fields, request, model);
-  const submitPath = catalog?.endpoints?.submit?.path || "/v1/videos";
-  const submit = object(await requestJson(this, "POST", submitPath, body, this.signal));
+  const { body, fields } = createBody(catalog, request);
+  setField(body, findField(fields, "duration", "seconds", "duration_seconds"), request.duration);
+  setField(body, findField(fields, "resolution", "size"), request.resolution);
+  setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
+  setField(body, findField(fields, "generate_audio"), request.generateAudio);
+  await attachReferences(this, body, fields, request, catalog);
+  confirmRequiredFields(body, fields);
+  const payload = await readModelJson(await sendModelRequest(this, catalog, body, "/v1/videos"));
+  const submit = object(payload);
+  const assets = resultAssets(payload, catalog, "video");
   const id = getPath(submit, catalog?.response?.submit?.id_path || "id") ?? submit?.task_id ?? submit?.id ?? object(submit?.data)?.id;
+  if (assets.length && (catalog?.response?.mode === "sync" || (typeof id !== "string" || !id.trim()))) {
+    return materializeAssets(this, assets);
+  }
   if (typeof id !== "string" || !id.trim()) fail("视频提交未返回任务 ID");
   const task: VideoTaskData = {
     kind: "aicciVideo",
@@ -566,44 +685,20 @@ async function pollImage(context: Context, catalog: CatalogModel | undefined, ta
 async function generateImage(this: Context, request: Record<string, unknown>) {
   const model = String(request.model ?? "");
   const catalog = await loadCatalog(this, model);
-  const fields = catalog?.request?.fields ?? [];
-  const sample = object(catalog?.request?.sample);
-  const body: Record<string, unknown> = sample ? JSON.parse(JSON.stringify(sample)) : {};
-  body.model = model;
-  body.prompt = request.prompt;
-  const capabilities = catalog?.capabilities;
-  const requestedSize = typeof request.size === "string" ? request.size : undefined;
-  const requestedRatio = typeof request.ratio === "string" ? request.ratio : undefined;
-  // ACT: 按目录能力校正枚举。上游把 2K 改名成 2048x2048 时，直传旧值会得到 400 而不是图片。
-  const size = pickText(capabilities?.resolutions, requestedSize);
-  const ratio = pickText(capabilities?.aspect_ratios, requestedRatio);
-  const sizeName = fieldName(fields, "size", "image_size");
-  const resolutionName = fieldName(fields, "resolution");
-  const ratioName = fieldName(fields, "aspect_ratio", "ratio");
-  // size 与 resolution 在不同模型上互为别名，只为实际声明的字段赋值，避免同一值写两遍。
-  if (sizeName && size) body[sizeName] = size;
-  if (resolutionName && size && resolutionName !== sizeName) body[resolutionName] = size;
-  if (ratioName && ratio) body[ratioName] = ratio;
-  const countField = fields.find(field => field.name === "n");
-  if (countField && typeof request.n === "number") {
-    const limit = Number(countField.max_items);
-    body[countField.name] = Number.isFinite(limit) && limit > 0 ? Math.min(request.n, limit) : request.n;
-  }
-  const responseFormat = fieldName(fields, "response_format");
-  const formatField = fields.find(field => field.name === responseFormat);
-  // sample 已声明时保持上游默认；仅在枚举允许 url 时显式要求地址。
-  if (responseFormat && body[responseFormat] === undefined
-    && (!Array.isArray(formatField?.enum) || formatField.enum.includes("url"))) body[responseFormat] = "url";
-  const images = Array.isArray(request.images) ? request.images as { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }[] : [];
-  const maxImages = Number(capabilities?.max_images);
-  const selected = Number.isFinite(maxImages) && maxImages > 0 ? images.slice(0, maxImages) : images;
-  const imagesField = fieldName(fields, "images", "image");
-  if (imagesField && selected.length) body[imagesField] = imagesField === "image" ? mediaUrl(selected[0]!) : selected.map(mediaUrl);
-  const mask = request.mask as { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string } | undefined;
-  const maskField = fieldName(fields, "mask", "mask_image");
-  if (maskField && mask) body[maskField] = mediaUrl(mask);
-  const submitPath = catalog?.endpoints?.submit?.path || "/v1/images/generations";
-  const payload = await requestJson(this, "POST", submitPath, body, this.signal);
+  const { body, fields } = createBody(catalog, request);
+  setField(body, findField(fields, "size", "image_size", "resolution"), request.size);
+  setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
+  if (!catalog && typeof request.size === "string") body.size = request.size;
+  const responseFormat = findField(fields, "response_format");
+  if (responseFormat && body[responseFormat.name] === undefined
+    && (!Array.isArray(responseFormat.enum) || responseFormat.enum.includes("url"))) setField(body, responseFormat, "url");
+  await attachReferences(this, body, fields, request, catalog);
+  const mask = request.mask as MediaInput | undefined;
+  const maskField = findField(fields, "mask", "mask_image");
+  if (mask && maskField && validWireName(maskField.name)) body[maskField.name] = multipart(catalog)
+    ? new Blob([new Uint8Array(await fetchBytes(this, mask))], { type: mask.mimeType || "image/png" }) : mediaUrl(mask);
+  confirmRequiredFields(body, fields);
+  const payload = await readModelJson(await sendModelRequest(this, catalog, body, "/v1/images/generations"));
   let assets = resultAssets(payload, catalog, "image");
   if (!assets.length && catalog?.endpoints?.poll?.path && catalog?.response?.mode !== "sync") {
     const data = object(object(payload)?.data);
@@ -798,6 +893,17 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
     } else {
       body = sunoMusicBody(request, model);
     }
+    const catalog = await loadCatalog(this, model);
+    const fields = requestFields(catalog);
+    const versionField = findField(fields, "mv", "version");
+    if (action !== "LYRICS" && Array.isArray(versionField?.enum) && versionField.enum.length) {
+      const value = other.version ?? versionField.default ?? versionField.enum[0];
+      const selected = versionField.enum.includes(value) ? value : body.mv;
+      if (!versionField.enum.includes(selected)) fail(`该音乐模型支持的版本：${versionField.enum.join("、")}`);
+      if (versionField.name !== "mv" && validWireName(versionField.name)) delete body.mv;
+      if (validWireName(versionField.name)) body[versionField.name] = selected;
+    }
+    await attachReferences(this, body, fields, request, catalog);
     const submit = await requestJson(this, "POST", submitPath, body, this.signal);
     const ids = submittedTaskIds(submit);
     if (!ids.length) fail("音乐生成未返回任务 ID");
@@ -806,17 +912,21 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
     return pollSuno.call(this, task);
   }
   if (!text.trim()) fail("语音合成需要提供文本内容");
-  const body: Record<string, unknown> = { model, input: text };
-  if (typeof request.voice === "string" && request.voice.trim()) body.voice = request.voice;
-  if (typeof request.format === "string" && request.format.trim()) body.response_format = request.format;
-  if (typeof request.speed === "number") body.speed = request.speed;
-  const response = await this.tool.fetch(`${baseUrl}/v1/audio/speech`, {
-    method: "POST",
-    headers: authHeaders(this, true),
-    body: JSON.stringify(body),
-    signal: this.signal,
-    redirect: "error",
-  });
+  const catalog = await loadCatalog(this, model);
+  const { body, fields } = createBody(catalog, request, ["input", "text", "prompt"]);
+  for (const [names, value] of [
+    [["voice"], request.voice], [["response_format", "format"], request.format], [["speed"], request.speed],
+    [["language", "lang"], request.language], [["sample_rate", "sampleRate"], request.sampleRate],
+    [["volume"], request.volume], [["pitch"], request.pitch],
+  ] as const) setField(body, findField(fields, ...names), value);
+  if (!catalog) {
+    if (typeof request.voice === "string" && request.voice.trim()) body.voice = request.voice;
+    if (typeof request.format === "string" && request.format.trim()) body.response_format = request.format;
+    if (typeof request.speed === "number") body.speed = request.speed;
+  }
+  await attachReferences(this, body, fields, request, catalog);
+  confirmRequiredFields(body, fields);
+  const response = await sendModelRequest(this, catalog, body, "/v1/audio/speech");
   if (!response.ok) fail(`语音合成失败（HTTP ${response.status}）：${await errorMessage(response)}`);
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {

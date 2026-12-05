@@ -75,9 +75,9 @@
           </div>
         </template>
 
-        <div class="versionRow">
+        <div v-if="versions.length && model.toLowerCase() !== 'suno_lyrics'" class="versionRow">
           <span>版本</span>
-          <el-select v-model="version" size="small" class="versionSelect" aria-label="模型版本">
+          <el-select v-model="version" placeholder="使用上游默认版本" clearable size="small" class="versionSelect" aria-label="模型版本">
             <el-option v-for="v in versions" :key="v" :label="versionLabel(v)" :value="v" />
           </el-select>
         </div>
@@ -159,22 +159,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from "vue";
+import { computed, onMounted, onScopeDispose, ref, shallowRef } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { IconArrowLeft, IconDownload, IconFolder, IconKey, IconMusic, IconPencil, IconSparkles, IconWaveSine } from "@tabler/icons-vue";
 import http from "@/lib/http";
 import useWorkspaceFiles from "@/lib/workspaceFiles";
 import type { GeneratedMedia } from "@toonflow/tools-scaffold/runtime";
+import { readNodeModels, subscribeNodeModels, useNodeMediaModelSelection, type NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import { saveSettings, settings } from "@/stores/settings";
 
 type Track = { path: string; id?: string; title?: string; audio?: string; lyric?: string; duration?: number; coverUrl?: string; showLyric?: boolean; downloadPending?: boolean };
 
 const router = useRouter();
-const model = ref("suno");
+const model = ref("");
 const custom = ref(false);
-const version = ref("suno-v6");
-const versions = ["suno-v6", "suno-v6-mini", "suno-v6-wild"];
+const version = ref("");
 const title = ref("");
 const style = ref("");
 const lyrics = ref("");
@@ -182,7 +182,16 @@ const instrumental = ref(false);
 const describe = ref("");
 const running = ref(false);
 const tracks = ref<Track[]>([]);
-const musicModels = shallowRef<{ modelId: string; label: string }[]>([{ modelId: "suno", label: "Suno v6 · 全能音乐" }]);
+const musicModels = shallowRef<NodeMediaModel[]>([]);
+const { selectedModel } = useNodeMediaModelSelection(musicModels, computed({
+  get: () => model.value ? JSON.stringify(["aicci", model.value]) : "",
+  set: value => { model.value = value ? (JSON.parse(value) as [string, string])[1] : ""; },
+}));
+const versions = computed(() => {
+  const options = selectedModel.value?.rules?.find(rule => rule.field === "mv" || rule.field === "version")?.options;
+  if (Array.isArray(options)) return options.flatMap(option => option && typeof option === "object" && "value" in option && typeof option.value === "string" ? [option.value] : []);
+  return selectedModel.value?.catalogManaged ? [] : ["suno-v6", "suno-v6-mini", "suno-v6-wild"];
+});
 // ACT: 创作型 Suno 模型白名单；音轨分离、裁剪、变速等工具模型不进生成页。
 const coreMusicModel = /^(suno|suno_custom|suno_music|suno_lyrics|suno_inspo|suno_prompts|suno_free2|suno_with_voice)$/;
 const apiKeyConfigured = computed(() => typeof settings.value.aicciApiKey === "string" && Boolean(settings.value.aicciApiKey.trim().replace(/^Bearer(?:\s+|$)/i, "").trim()));
@@ -202,12 +211,15 @@ const presets = [
 ];
 
 const canSubmit = computed(() => {
-  if (!apiKeyConfigured.value || running.value) return false;
+  if (!apiKeyConfigured.value || running.value || !selectedModel.value) return false;
   return custom.value ? Boolean(style.value.trim() || lyrics.value.trim()) : Boolean(describe.value.trim());
 });
 
 function versionLabel(v: string) {
-  return v === "suno-v6" ? "v6（标准）" : v === "suno-v6-mini" ? "v6 mini（快速）" : "v6 wild（实验）";
+  if (v === "suno-v6" || v === "chirp-hawk") return "v6（标准）";
+  if (v === "suno-v6-mini" || v === "chirp-goose") return "v6 mini（快速）";
+  if (v === "suno-v6-wild" || v === "chirp-hawk-wild") return "v6 wild（实验）";
+  return v;
 }
 
 function formatDuration(value: number) {
@@ -234,6 +246,7 @@ async function saveKey() {
   try {
     await saveSettings(current => ({ ...current, aicciApiKey: key }));
     keyDraft.value = "";
+    await loadMusicModels();
     ElMessage.success("密钥已保存");
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "保存失败");
@@ -266,12 +279,16 @@ async function parseTracks(files: GeneratedMedia[]): Promise<Track[]> {
 }
 
 async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<string, unknown>) {
-  if (running.value || !apiKeyConfigured.value || (action === "MUSIC" && !canSubmit.value)) return;
+  if (running.value || !apiKeyConfigured.value || !selectedModel.value || (action === "MUSIC" && !canSubmit.value)) return;
   running.value = true;
   try {
     const modelId = action === "EXTEND" ? musicModels.value.find(item => item.modelId.toLowerCase() === "suno")?.modelId ?? model.value : model.value;
     const operation = action === "MUSIC" && modelId.toLowerCase() === "suno_lyrics" ? "LYRICS" : action;
-    const other: Record<string, unknown> = { action: operation, version: version.value, ...(extra ?? {}) };
+    const other: Record<string, unknown> = {
+      action: operation,
+      ...(modelId === selectedModel.value.modelId && versions.value.includes(version.value) ? { version: version.value } : {}),
+      ...(extra ?? {}),
+    };
     if (action === "MUSIC") {
       other.custom = custom.value;
       if (custom.value) {
@@ -337,17 +354,23 @@ async function download(track: Track) {
   }
 }
 
-onMounted(async () => {
-  void ensureRootDirectory().catch(() => {});
+async function loadMusicModels() {
   try {
-    const models = await http<{ providerId: string; modelId: string; label: string; type: string }[]>({ method: "GET", url: "/api/ai/media/models" });
-    const music = models.filter(item => item.providerId.toLowerCase() === "aicci" && item.type === "audio" && /^suno/i.test(item.modelId));
-    // ACT: 上游 music 分类里既有创作模型（suno/suno_custom/extend/lyrics…），也有音轨分离、裁剪、变速等工具模型。
-    // 生成页只列创作模型，避免下拉框被 30 多个工具项淹没；找不到时退回全部，保证上游改名后仍可用。
+    const models = await readNodeModels<NodeMediaModel>("media");
+    const music = models.filter(item => item.providerId === "aicci" && item.type === "audio" && /^suno/i.test(item.modelId));
     const core = music.filter(item => coreMusicModel.test(item.modelId.toLowerCase()));
-    const picked = core.length ? core : music;
-    if (picked.length) musicModels.value = picked.map(item => ({ modelId: item.modelId, label: item.label }));
-  } catch { /* 保留默认模型 */ }
+    musicModels.value = core.length ? core : music;
+    if (!musicModels.value.some(item => item.modelId === model.value)) model.value = musicModels.value[0]?.modelId ?? "";
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "无法读取音乐模型");
+  }
+}
+
+const unsubscribeModels = subscribeNodeModels(type => { if (type === "media") void loadMusicModels(); });
+onScopeDispose(unsubscribeModels);
+onMounted(() => {
+  void ensureRootDirectory().catch(() => {});
+  void loadMusicModels();
 });
 </script>
 

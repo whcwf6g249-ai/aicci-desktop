@@ -70,7 +70,7 @@
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { ElButton, ElCard, ElOption, ElOptionGroup } from "element-plus";
 import { IconArrowUp, IconGauge, IconMusicBolt, IconPlayerStop, IconScissors, IconTransfer, IconTextRecognition } from "@tabler/icons-vue";
-import { findNodeModel, getNodeModelIdentity, getNodeModelKey, isTypeCompatible, nodeSkeleton, nodeTools, useNode, useNodeInputs, useNodeModelMemory, useNodeModelSelection, z, type NodeAudioRequest, type NodeHandle, type NodeInputValue, type NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
+import { findNodeModel, getNodeModelIdentity, getNodeModelKey, isTypeCompatible, nodeSkeleton, nodeTools, useNode, useNodeInputs, useNodeModelMemory, useNodeMediaModelSelection, z, type NodeAudioRequest, type NodeHandle, type NodeInputValue, type NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import { groupNodeModels } from "@toonflow/node-shared/groupNodeModels";
 import modelLabel from "@toonflow/node-shared/modelLabel";
 import modelSelect from "@toonflow/node-shared/modelSelect";
@@ -89,7 +89,8 @@ import referenceItem from "@toonflow/node-shared/referenceItem";
 import mediaPrice from "@toonflow/node-shared/mediaPrice";
 import { useMediaPrice } from "@toonflow/node-shared/useMediaPrice";
 import generationSettings from "./components/generationSettings.vue";
-import { formatOptions, languageOptions, sampleRateOptions } from "./audioSettings";
+import { getAudioModelOptions } from "./audioSettings";
+import { getMediaReferenceError } from "@toonflow/node-shared/mediaTypes";
 
 defineOptions({
   inheritAttrs: false,
@@ -101,7 +102,7 @@ defineOptions({
 });
 const { id, node, nodeProps, nodeEvent, outputs, files, ai, updateNodeInternals } = useNode({ label: "音频生成", onModelsChanged: () => void refreshProviderModels() });
 type PromptModel = NonNullable<InstanceType<typeof promptInput>["$props"]["modelValue"]>;
-const data = computed(() => node.data as { prompt: string; promptModel: PromptModel; model: string; language: string; sampleRate: number; format: string; other: Record<string, unknown> });
+const data = computed(() => node.data as { prompt: string; promptModel: PromptModel; model: string; language: string; sampleRate?: number; format: string; other: Record<string, unknown> });
 data.value.prompt ??= "";
 data.value.promptModel ??= [];
 data.value.model ??= "";
@@ -126,8 +127,16 @@ let generationController: AbortController | undefined;
 let generation: Promise<void> | undefined;
 let modelsRequest: Promise<void> | undefined;
 let modelsRefreshPending = false;
-const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
+const { selectedModel, hydrateModel } = useNodeMediaModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
 const modelMemory = useNodeModelMemory("audio");
+const audioOptions = computed(() => getAudioModelOptions(selectedModel.value));
+watch(selectedModel, choice => {
+  if (!choice || choice.catalogManaged && !choice.catalogDetails) return;
+  const { languages, sampleRates, formats } = audioOptions.value;
+  if (!languages.some(item => item.value === data.value.language)) data.value.language = languages[0]?.value ?? "";
+  if (!sampleRates.includes(data.value.sampleRate!)) data.value.sampleRate = sampleRates[0];
+  if (!formats.includes(data.value.format)) data.value.format = formats[0] ?? "";
+}, { immediate: true, flush: "sync" });
 useModelForm(data, selectedModel);
 const modelGroups = computed(() => groupNodeModels(models.value));
 const generationPrompt = computed(() => [data.value.prompt.trim(), ...refList.value.flatMap((item, index) =>
@@ -138,9 +147,9 @@ const generationInput = computed<Omit<NodeAudioRequest, "directory"> | undefined
   return {
     ...getNodeModelIdentity(choice),
     prompt: generationPrompt.value,
-    language: data.value.language,
-    sampleRate: data.value.sampleRate,
-    format: data.value.format,
+    language: audioOptions.value.languages.some(item => item.value === data.value.language) ? data.value.language : undefined,
+    sampleRate: audioOptions.value.sampleRates.includes(data.value.sampleRate!) ? data.value.sampleRate : undefined,
+    format: audioOptions.value.formats.includes(data.value.format) ? data.value.format : undefined,
     other: Object.keys(data.value.other).length ? { ...data.value.other } : undefined,
     outputDirectory: `assets/${id}`,
     images: refList.value.flatMap(item => item.dataType === "IMAGE" && item.value ? [{ path: item.value.url, mimeType: item.value.mimeType }] : []),
@@ -154,12 +163,15 @@ const busy = computed(() => generating.value || uploading.value || deleting.valu
 watch(busy, value => { if (!value && modelsRefreshPending) void refreshProviderModels(); });
 const previewUrl = files.useFileUrl(outputFile, error => showNodeError(error, "音频读取失败"));
 
-function referencesAllowed(values: NodeInputValue[]) {
-  return values.filter(item => isTypeCompatible(item.dataType, ["IMAGE", "AUDIO"])).length <= 1;
+function referenceError(values: NodeInputValue[]) {
+  const image = values.filter(item => isTypeCompatible(item.dataType, ["IMAGE"])).length;
+  const audio = values.filter(item => isTypeCompatible(item.dataType, ["AUDIO"])).length;
+  const limits = selectedModel.value?.referenceLimits;
+  return getMediaReferenceError(limits ?? (selectedModel.value?.catalogManaged ? undefined : { total: 1 }), { image, audio, video: 0 });
 }
 
 const inputs = useNodeInputs();
-nodeEvent.on("canConnect", (connection, context) => referencesAllowed(inputs.getConnectionValues("in", connection, context)));
+nodeEvent.on("canConnect", (connection, context) => !referenceError(inputs.getConnectionValues("in", connection, context)));
 
 onMounted(() => {
   window.addEventListener("toonflow:plugin-installed", refreshProviderModels);
@@ -224,9 +236,9 @@ async function startGeneration() {
   const input = generationInput.value;
   if (!input) throw new Error("请先选择音频模型");
   if (!generationPrompt.value) throw new Error("请输入生成提示词或待朗读文本");
-  if (!referencesAllowed(refList.value)) throw new Error("图片和音频不能同时引用，且合计最多引用一个；文本数量不限");
+  const referenceIssue = referenceError(refList.value);
+  if (referenceIssue) throw new Error(referenceIssue);
   if (refList.value.some(item => item.value === undefined)) throw new Error("引用节点暂无内容，请先补充引用内容");
-  if (!languageOptions.some(item => item.value === data.value.language) || !sampleRateOptions.includes(data.value.sampleRate) || !formatOptions.includes(data.value.format)) throw new Error("请重新选择有效的语种、采样率和输出格式");
   const controller = new AbortController();
   generationController = controller;
   generation = generationState.run(async directory => {
@@ -284,20 +296,19 @@ function getConfig() {
   return {
     config: { providerId: selectedModel.value?.providerId ?? "", modelId: selectedModel.value?.modelId ?? "", language: data.value.language, sampleRate: data.value.sampleRate, format: data.value.format, other: { ...data.value.other } },
     models: models.value,
-    languages: languageOptions,
-    sampleRates: sampleRateOptions,
-    formats: formatOptions,
-    inputLimits: { text: "unlimited", imageOrAudio: 1 },
+    ...audioOptions.value,
+    inputLimits: selectedModel.value?.referenceLimits ?? (selectedModel.value?.catalogManaged ? {} : { total: 1 }),
   };
 }
 
 nodeTools.register({
   name: "getConfig",
-  description: "读取此音频生成节点的配置、自定义配置 other、可选音频模型、语种、采样率、输出格式与输入数量限制，models 中的 rules 声明自定义字段，不含密钥；文本不限，图片与音频互斥且合计最多一个，具体模型能力由供应商校验",
+  description: "读取此音频生成节点的配置、自定义配置 other、可选音频模型、语种、采样率、输出格式与输入数量限制，models 中的 rules 声明自定义字段，不含密钥；图片及音频的数量限制由当前模型返回",
   parameters: z.strictObject({}),
   async execute(_args, { signal }) {
     signal?.throwIfAborted();
     await loadModels();
+    if (selectedModel.value) await hydrateModel(selectedModel.value);
     signal?.throwIfAborted();
     return getConfig();
   },
@@ -321,10 +332,11 @@ nodeTools.register({
     if (busy.value || disposed) throw new Error("音频正在处理或节点已关闭，请稍后修改配置");
     const choice = args.modelId === undefined ? selectedModel.value : findNodeModel(models.value, { providerId: args.providerId ?? "", modelId: args.modelId });
     if (!choice) throw new Error("请选择 getConfig 返回的有效音频模型");
-    if (args.language !== undefined && !languageOptions.some(item => item.value === args.language)) throw new Error("请选择 getConfig 返回的有效语种");
-    if (args.sampleRate !== undefined && !sampleRateOptions.includes(args.sampleRate)) throw new Error("请选择 getConfig 返回的有效采样率");
-    if (args.format !== undefined && !formatOptions.includes(args.format)) throw new Error("请选择 getConfig 返回的有效输出格式");
-    const other = getModelFormValues(choice, choice === selectedModel.value ? data.value.other : {}, args.other);
+    const { languages, sampleRates, formats } = getAudioModelOptions(choice);
+    if (args.language !== undefined && !languages.some(item => item.value === args.language)) throw new Error("请选择 getConfig 返回的有效语种");
+    if (args.sampleRate !== undefined && !sampleRates.includes(args.sampleRate)) throw new Error("请选择 getConfig 返回的有效采样率");
+    if (args.format !== undefined && !formats.includes(args.format)) throw new Error("请选择 getConfig 返回的有效输出格式");
+    const other = getModelFormValues(choice, selectedModel.value && getNodeModelKey(choice) === getNodeModelKey(selectedModel.value) ? data.value.other : {}, args.other);
     data.value.model = getNodeModelKey(choice);
     if (args.language !== undefined) data.value.language = args.language;
     if (args.sampleRate !== undefined) data.value.sampleRate = args.sampleRate;

@@ -141,9 +141,9 @@ import mediaNodePreview from "@toonflow/node-shared/mediaNodePreview";
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { ElButton, ElCard, ElOption, ElOptionGroup, ElDropdown, ElDropdownMenu, ElDropdownItem } from "element-plus";
 import { IconCameraAi, IconSparkles, IconArrowUp, IconPlayerStop, IconPlayerPlay, IconPlayerPause, IconTrash, IconTransfer, IconMusic, IconLayersSubtract, IconScissors, IconMovie, IconPhotoScan, IconPlayerSkipBack, IconPlayerSkipForward } from "@tabler/icons-vue";
-import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelMemory, useNodeModelSelection, z, type NodeMediaModel, type NodeMediaResult, type NodeVideoRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
+import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelMemory, useNodeMediaModelSelection, z, type NodeMediaModel, type NodeMediaResult, type NodeVideoRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
 import { groupNodeModels } from "@toonflow/node-shared/groupNodeModels";
-import { getVideoRatios } from "@toonflow/providers";
+import { getMediaReferenceError, getVideoRatios, getVideoResolutions } from "@toonflow/providers";
 import modelLabel from "@toonflow/node-shared/modelLabel";
 import modelSelect from "@toonflow/node-shared/modelSelect";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
@@ -416,8 +416,8 @@ function moveClip(start: number) {
 let generationController: AbortController | undefined;
 let generation: Promise<void> | undefined;
 let modelsRequest: Promise<void> | undefined;
-const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
-const ratioOptions = computed(() => getVideoRatios(selectedModel.value?.durationResolutionMap, data.value.duration, data.value.resolution));
+const { selectedModel, hydrateModel } = useNodeMediaModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
+const ratioOptions = computed(() => getVideoRatios(selectedModel.value?.durationResolutionMap, data.value.duration, data.value.resolution, !selectedModel.value?.catalogManaged));
 const modelMemory = useNodeModelMemory("video");
 useModelForm(data, selectedModel);
 const selectedMode = computed(() => selectedModel.value?.mode?.find((item) => JSON.stringify(item) === data.value.mode) as NodeVideoRequest["mode"]);
@@ -428,6 +428,7 @@ const mediaCounts = computed(() => ({
   audio: refList.value.filter((item) => item.dataType === "AUDIO").length,
 }));
 const matchingModes = computed(() => getMatchingModes(selectedModel.value));
+const referenceIssue = computed(() => getMediaReferenceError(selectedModel.value?.referenceLimits, mediaCounts.value));
 
 function getMatchingModes(choice?: NodeMediaModel) {
   return (choice?.mode ?? []).filter((mode) => {
@@ -457,7 +458,7 @@ const maxClipLength = computed(() => Math.min(30, (selectedModel.value && getDur
 
 function getResolutions(choice: NodeMediaModel, duration?: number) {
   // ACT: 当前视频分辨率使用 p 单位；出现其他单位时再统一换算。
-  return [...new Set((choice.durationResolutionMap ?? []).filter((item) => item.duration.includes(duration!)).flatMap((item) => item.resolution))]
+  return getVideoResolutions(choice.durationResolutionMap, duration)
     .sort((left, right) => (Number.parseFloat(left) || Infinity) - (Number.parseFloat(right) || Infinity));
 }
 
@@ -491,10 +492,12 @@ watch([selectedModel, () => data.value.duration, () => data.value.resolution, ()
   const durations = getDurations(choice);
   // 重拍的时长跟随当前片段，只用来筛选可选的分辨率和比例。
   if (data.value.retake) data.value.duration = requestDuration(clipLength.value, choice) ?? durations[0];
-  else if (!durations.includes(data.value.duration!)) data.value.duration = durations[0];
+  else if (!durations.includes(data.value.duration!) && (durations.length || choice.catalogDetails || !choice.catalogManaged)) data.value.duration = durations[0];
   const resolutions = getResolutions(choice, data.value.duration);
-  if (!resolutions.includes(data.value.resolution)) data.value.resolution = resolutions[0] ?? "";
-  data.value.ratio = (data.value.retake && sourceRatio(ratioOptions.value)) || selectRatio(ratioOptions.value, data.value.ratio);
+  if (!resolutions.includes(data.value.resolution) && (resolutions.length || choice.catalogDetails || !choice.catalogManaged)) data.value.resolution = resolutions[0] ?? "";
+  if (ratioOptions.value.length || choice.catalogDetails || !choice.catalogManaged) {
+    data.value.ratio = (data.value.retake && sourceRatio(ratioOptions.value)) || selectRatio(ratioOptions.value, data.value.ratio);
+  }
   if (choice.audio !== "optional") data.value.generateAudio = choice.audio === true;
 }, { flush: "sync" });
 const modelGroups = computed(() => groupNodeModels(models.value));
@@ -581,9 +584,9 @@ function getGenerationInput(prompt: string, duration = data.value.duration): Omi
     ...getNodeModelIdentity(choice),
     prompt: getGenerationPrompt(prompt, references),
     mode: selectedMode.value,
-    duration,
-    resolution: data.value.resolution || undefined,
-    ratio: data.value.ratio || undefined,
+    duration: getDurations(choice).length || !choice.catalogManaged ? duration : undefined,
+    resolution: getResolutions(choice, duration).includes(data.value.resolution) ? data.value.resolution : undefined,
+    ratio: ratioOptions.value.includes(data.value.ratio) ? data.value.ratio : undefined,
     generateAudio: choice.audio === "optional" ? data.value.generateAudio : choice.audio,
     other: Object.keys(data.value.other).length ? { ...data.value.other } : undefined,
     outputDirectory: `assets/${id}`,
@@ -730,6 +733,7 @@ async function startGeneration() {
     const reference = refList.value[Number(match[1]) - 1];
     if (reference?.dataType === "STRING" && !reference.value?.trim()) throw new Error(`参考 ${match[1]} 的文本为空，请补充内容或移除提示词中的引用`);
   }
+  if (referenceIssue.value) throw new Error(referenceIssue.value);
   if (choice.mode?.length && !matchingModes.value.length) throw new Error("当前模型没有适合这些参考素材的生成模式，请更换模型或调整引用");
   const controller = new AbortController();
   const retake = data.value.retake ? { source: sourceFile.value!.url, clips: trackClips.value.map(clip => ({ start: clip.start, end: clip.start + clip.length })) } : undefined;
@@ -831,6 +835,7 @@ nodeTools.register({
   async execute(_args, { signal }) {
     signal?.throwIfAborted();
     await loadModels();
+    if (selectedModel.value) await hydrateModel(selectedModel.value);
     signal?.throwIfAborted();
     return getConfig();
   },
@@ -855,8 +860,10 @@ nodeTools.register({
     await loadModels();
     signal?.throwIfAborted();
     if (generating.value || deleting.value) throw new Error("节点正在生成或删除，请稍后修改配置");
-    const choice = args.modelId === undefined ? selectedModel.value
+    const candidate = args.modelId === undefined ? selectedModel.value
       : findNodeModel(models.value, { providerId: args.providerId ?? "", modelId: args.modelId });
+    const choice = candidate && await hydrateModel(candidate);
+    signal?.throwIfAborted();
     if (!choice) throw new Error("请选择 getConfig 返回的有效视频模型");
     const durations = getDurations(choice);
     if (args.duration !== undefined && !durations.includes(args.duration)) throw new Error(`当前模型不支持时长 ${args.duration}，可选：${durations.join("、")}`);
@@ -864,12 +871,12 @@ nodeTools.register({
     const resolutions = getResolutions(choice, duration);
     if (args.resolution !== undefined && !resolutions.includes(args.resolution)) throw new Error(`当前时长不支持分辨率 ${args.resolution}，可选：${resolutions.join("、")}`);
     const resolution = args.resolution ?? (resolutions.includes(data.value.resolution) ? data.value.resolution : resolutions[0] ?? "");
-    const ratios = getVideoRatios(choice.durationResolutionMap, duration, resolution);
+    const ratios = getVideoRatios(choice.durationResolutionMap, duration, resolution, !choice.catalogManaged);
     if (args.ratio !== undefined && !ratios.includes(args.ratio)) throw new Error(`当前模型不支持比例 ${args.ratio}，可选：${ratios.join("、")}`);
     const ratio = args.ratio ?? selectRatio(ratios, data.value.ratio);
     if (args.mode !== undefined && !getMatchingModes(choice).some((item) => JSON.stringify(item) === JSON.stringify(args.mode))) throw new Error("所选模式不受当前模型支持或不适用于当前引用，请根据模型能力及已连接素材选择");
     if (args.generateAudio !== undefined && choice.audio !== "optional" && args.generateAudio !== (choice.audio === true)) throw new Error("当前模型不支持切换声音，请查看 getConfig 返回的 audio 能力");
-    const other = getModelFormValues(choice, choice === selectedModel.value ? data.value.other : {}, args.other);
+    const other = getModelFormValues(choice, selectedModel.value && getNodeModelKey(choice) === getNodeModelKey(selectedModel.value) ? data.value.other : {}, args.other);
     data.value.model = getNodeModelKey(choice);
     data.value.duration = duration;
     data.value.resolution = resolution;
