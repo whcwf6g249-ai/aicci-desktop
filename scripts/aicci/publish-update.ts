@@ -149,6 +149,15 @@ if (checksum.hash !== manifest.hash || typeof checksum.tarSha256 !== "string" ||
 const patches = names.filter(name => name.startsWith(prefix) && name.endsWith(".patch"));
 payload.push(artifactName, checksumName, ...patches);
 
+// Windows 的更新清单只引用 tar.zst 归档，安装包不在清单字段里，但下载页和手动安装都要用。
+// 把所有本版本的安装包一并纳入发布，避免安装包只留在 Actions 产物里、TOS 上缺 exe。
+const installerPattern = new RegExp(
+  `^aicci-${version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-[a-zA-Z0-9._-]+\\.(?:exe|pkg|deb|apk|dmg)$`,
+);
+for (const name of names) {
+  if (installerPattern.test(name) && !payload.includes(name)) payload.push(name);
+}
+
 async function sha256File(path: string) {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
