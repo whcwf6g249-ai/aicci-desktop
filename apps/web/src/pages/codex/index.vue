@@ -15,7 +15,9 @@
     </header>
 
     <div v-if="!status" class="banner">正在检查内置环境…</div>
-    <div v-else-if="!status.available" class="banner error">未找到内置 Codex，请重新安装应用。</div>
+    <div v-else-if="!status.available" class="banner error">
+      {{ publicWeb ? "Codex 编码台需要本地执行环境，请在桌面客户端中使用。" : "未找到内置 Codex，请重新安装应用。" }}
+    </div>
     <div v-else-if="!status.apiKeyConfigured" class="banner warn">
       <span>尚未配置 API 密钥，Codex 无法调用模型。</span>
       <div class="inlineKey">
@@ -73,6 +75,7 @@ import { ElMessage } from "element-plus";
 import { IconArrowLeft } from "@tabler/icons-vue";
 import http from "@/lib/http";
 import { saveSettings } from "@/stores/settings";
+import { publicWeb } from "@/stores/multiTenant";
 
 type CodexStatus = { available: boolean; version: string; apiKeyConfigured: boolean; baseUrl: string; defaultModel: string };
 type Message = { role: "user" | "assistant" | "system"; text: string; tools?: string[]; meta?: string; done?: boolean };
