@@ -1,0 +1,140 @@
+name: 构建 Android APK
+
+# 触发方式：
+#   1. Actions 页面手动运行，填版本号
+#   2. 推送 v2.0.3 这类 tag
+# Android 构建使用 Windows runner（SDK 工具链要求），APK 上传本站下载目录，不走 TOS。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（X.Y.Z）"
+        required: true
+        default: "2.0.4"
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: --experimental-strip-types
+      HAS_DEPLOY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: 解析版本号
+        id: version
+        shell: pwsh
+        run: |
+          $raw = "${{ inputs.version }}"
+          if (-not $raw) { $raw = "${{ github.ref_name }}" -replace '^v', '' }
+          $raw = $raw.Trim()
+          if ($raw -notmatch '^\d+\.\d+\.\d+$') { throw "版本号必须为 X.Y.Z，当前为：$raw" }
+          "value=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "构建版本：$raw"
+
+      - name: 恢复内置 Claude Code 运行时
+        shell: pwsh
+        run: bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
+
+      - name: 安装依赖
+        run: bun install --frozen-lockfile
+
+      - name: 确认并安装 Android SDK 组件与 JDK
+        shell: pwsh
+        run: |
+          if (!(Test-Path -LiteralPath "$env:JAVA_HOME_17_X64/bin/javac.exe")) { throw '找不到运行器 JDK 17' }
+          if (!$env:ANDROID_HOME -or !(Test-Path -LiteralPath $env:ANDROID_HOME -PathType Container)) { throw '找不到运行器 Android SDK 目录' }
+          "JAVA_HOME=$env:JAVA_HOME_17_X64" >> $env:GITHUB_ENV
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          Write-Host "ANDROID_HOME=$env:ANDROID_HOME"
+          # 按需安装构建脚本要求的精确版本（已存在则跳过）。
+          $sdk = $env:ANDROID_HOME
+          $needed = @("platforms/android-37.1", "build-tools/36.0.0")
+          $missing = $needed | Where-Object { -not (Test-Path -LiteralPath (Join-Path $sdk $_)) }
+          if ($missing) {
+            $mgr = Get-ChildItem -Path (Join-Path $sdk 'cmdline-tools') -Filter sdkmanager.bat -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $mgr) { throw "缺少 Android SDK 组件：$($missing -join ', ')，且找不到 sdkmanager.bat" }
+            $pkgs = @("platforms;android-37.1", "build-tools;36.0.0")
+            foreach ($pkg in $pkgs) { & $mgr.FullName $pkg }
+          } else {
+            Write-Host "Android SDK 组件已齐全。"
+          }
+
+      - name: 准备 Android Bun、GeckoView 与构建依赖
+        shell: pwsh
+        run: bun run --cwd apps/mobile setup
+
+      - name: 构建 Android APK
+        shell: pwsh
+        env:
+          appVersion: ${{ steps.version.outputs.value }}
+          androidRelease: "1"
+        run: |
+          bun run --cwd apps/mobile build
+          if ($LASTEXITCODE -ne 0) { throw "APK 构建失败" }
+
+      - name: 重命名 APK
+        shell: pwsh
+        env:
+          version: ${{ steps.version.outputs.value }}
+        run: |
+          $src = "build/mobile/toonflowMobile.apk"
+          if (-not (Test-Path $src)) { throw "找不到构建产物：$src" }
+          $dst = "build/mobile/aicci-$env:version-android-arm64.apk"
+          Copy-Item $src $dst -Force
+          Write-Host "APK：$dst（$([math]::Round((Get-Item $dst).Length/1MB,1)) MB）"
+          "apkName=aicci-$env:version-android-arm64.apk" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicci-android-arm64-${{ steps.version.outputs.value }}
+          path: build/mobile/aicci-*-android-arm64.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: 发布到更新服务器（本站）
+        if: env.HAS_DEPLOY == 'true'
+        shell: pwsh
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          version: ${{ steps.version.outputs.value }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sshDir = Join-Path $env:USERPROFILE ".ssh"
+          New-Item -ItemType Directory -Force -Path $sshDir | Out-Null
+          $keyPath = Join-Path $sshDir "aicci_deploy"
+          [System.IO.File]::WriteAllText($keyPath, $env:DEPLOY_KEY.Trim() + "`n")
+          icacls $keyPath /inheritance:r /grant:r "$($env:USERNAME):(R)" | Out-Null
+          $server = if ($env:DEPLOY_HOST) { $env:DEPLOY_HOST.Trim() } else { "47.83.157.89" }
+          $remote = "root@$server"
+          $apk = "build/mobile/aicci-$env:version-android-arm64.apk"
+          Write-Host "上传 $(Split-Path $apk -Leaf)（$([math]::Round((Get-Item $apk).Length/1MB,1)) MB）到本站"
+          scp -i $keyPath -o StrictHostKeyChecking=accept-new -o BatchMode=yes $apk "${remote}:/root/aicci-update/public/"
+          if ($LASTEXITCODE -ne 0) { throw "上传 APK 失败" }
+          # APK 固定本站分发，不上传 TOS。
+          ssh -i $keyPath -o StrictHostKeyChecking=accept-new -o BatchMode=yes $remote "chmod 644 /root/aicci-update/public/*.apk"
+          if ($LASTEXITCODE -ne 0) { throw "设置文件权限失败" }
+
+      - name: 写入构建摘要
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.value }}"
+          $apk = "build/mobile/aicci-$version-android-arm64.apk"
+          $size = if (Test-Path $apk) { [math]::Round((Get-Item $apk).Length/1MB,1) } else { 0 }
+          @("## Android ARM64 $version 构建完成", "", "APK：$([math]::Round($size,1)) MB", "", "APK 固定本站分发（不走 TOS）。") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

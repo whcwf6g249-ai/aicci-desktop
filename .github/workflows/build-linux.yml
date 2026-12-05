@@ -1,0 +1,154 @@
+name: 构建 Linux 安装包
+
+# 触发方式：
+#   1. Actions 页面手动运行，填版本号
+#   2. 推送 v2.0.3 这类 tag
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（X.Y.Z）"
+        required: true
+        default: "2.0.4"
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: build-linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --experimental-strip-types
+      HAS_DEPLOY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: 安装依赖
+        run: bun install --frozen-lockfile
+
+      - name: 恢复内置 Claude Code 运行时
+        run: bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
+
+      - name: 解析版本号
+        id: version
+        run: |
+          raw="${{ inputs.version }}"
+          if [ -z "$raw" ]; then raw="${GITHUB_REF_NAME#v}"; fi
+          if ! echo "$raw" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "版本号必须为 X.Y.Z，当前为：$raw" >&2; exit 1; fi
+          echo "value=$raw" >> "$GITHUB_OUTPUT"
+          echo "构建版本：$raw"
+
+      - name: 初始化 Hutch 运行时锁
+        run: |
+          mkdir -p .hutch
+          cat > .hutch/dependencies.lock <<'EOF'
+          {
+            "schemaVersion": 1,
+            "kind": "hutch-project-dependencies",
+            "objects": [
+              {
+                "type": "toolchain",
+                "toolchain": "bun",
+                "platform": "linux-x64",
+                "version": "1.4.5",
+                "relativeRoot": "toolchains/bun/1.4.5/linux-x64"
+              }
+            ]
+          }
+          EOF
+          cat .hutch/dependencies.lock
+
+      - name: 准备 Linux 桌面与打包依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2 \
+            zenity ffmpeg dpkg
+
+      - name: 准备 Electrobun SDK
+        run: bun apps/desktop/node_modules/electrobun/bin/electrobun.cjs prepare
+
+      - name: 构建 Linux 安装包及更新文件
+        env:
+          appVersion: ${{ steps.version.outputs.value }}
+          releaseMode: --initial
+        run: bun run release:desktop "$appVersion" "$releaseMode"
+
+      - name: 列出产物
+        run: |
+          dir="build/desktop/artifacts"
+          [ -d "$dir" ] || { echo "产物目录不存在：$dir" >&2; exit 1; }
+          ls -lh "$dir"
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicci-linux-x64-${{ steps.version.outputs.value }}
+          path: |
+            build/desktop/artifacts/*.deb
+            build/desktop/artifacts/*.tar.zst
+            build/desktop/artifacts/*checksum.json
+            build/desktop/artifacts/*-update.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: 发布到更新服务器
+        if: env.HAS_DEPLOY == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          key="$HOME/.ssh/aicci_deploy"
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          chmod 600 "$key"
+          server="${DEPLOY_HOST:-47.83.157.89}"
+          remote="root@$server"
+          dir="build/desktop/artifacts"
+          # 归档/校验先传，update.json 最后传，避免客户端先读到新清单却拿不到归档。
+          payload=()
+          for f in "$dir"/*.deb "$dir"/*.tar.zst "$dir"/*checksum.json "$dir"/*.patch; do
+            [ -f "$f" ] && payload+=("$f")
+          done
+          manifests=()
+          for f in "$dir"/*-update.json; do
+            [ -f "$f" ] && manifests+=("$f")
+          done
+          if [ "${#payload[@]}" -eq 0 ] || [ "${#manifests[@]}" -eq 0 ]; then echo "没有找到可发布的安装包或更新清单" >&2; exit 1; fi
+          for f in "${payload[@]}" "${manifests[@]}"; do
+            echo "上传 $(basename "$f")（$(( $(stat -c%s "$f") / 1048576 )) MB）"
+            scp -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$f" "${remote}:/root/aicci-update/public/"
+          done
+          # 用 find 逐模式设置权限，避免某个模式无匹配时 chmod 报错导致整步失败。
+          ssh -i "$key" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$remote" \
+            "find /root/aicci-update/public -maxdepth 1 -type f \( -name '*.deb' -o -name '*.tar.zst' -o -name '*checksum.json' -o -name '*.patch' -o -name '*update.json' \) -exec chmod 644 {} +"
+
+      - name: 写入构建摘要
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          {
+            echo "## Linux x64 $version 构建完成"
+            echo ""
+            echo "| 文件 | 大小 |"
+            echo "| --- | --- |"
+            for f in build/desktop/artifacts/*; do
+              [ -f "$f" ] || continue
+              echo "| $(basename "$f") | $(( $(stat -c%s "$f") / 1048576 )) MB |"
+            done
+            if [ "${{ env.HAS_DEPLOY }}" = "true" ]; then
+              echo ""
+              echo "已自动上传到更新服务器，下载页刷新即可见。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
