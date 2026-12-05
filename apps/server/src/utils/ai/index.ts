@@ -17,6 +17,10 @@ import { createBillingUsageTracker } from "@/utils/ai/billingUsage";
 export { fetchProviderModels } from "@/utils/ai/models";
 export { accountProviderSchema, getAccountProvider, getAccountToken, getConfiguredProviders, getModelLimits, getModelReasoning, providerSchema, reasoningEffortsSchema } from "@/utils/ai/provider";
 
+// 仅用于界面展示：模型 ID 保持原值，避免影响请求与计费。
+const brandModelLabel = (label: string) =>
+  label.replace(/seedance[\s-]?2\.5/gi, "造化 · GENESIS-2.5").replace(/seedance/gi, "造化 · GENESIS");
+
 export async function getConfiguredModel(providerId: string, modelId: string) {
   const execution = modelGateway.enabled() ? await modelGateway.resolve("text", providerId, modelId) : undefined;
   const resolved = execution?.upstream;
@@ -49,7 +53,7 @@ export async function listAiModels() {
     return provider.models.filter(model => model.id.trim()).map(model => {
       const limits = getModelLimits(provider.id, model);
       return {
-        providerId: provider.id, providerLabel: provider.label, protocol: provider.protocol, modelId: model.id, label: model.label,
+        providerId: provider.id, providerLabel: provider.label, protocol: provider.protocol, modelId: model.id, label: brandModelLabel(model.label),
         contextWindow: limits.contextWindow, maxOutputTokens: limits.maxTokens,
         reasoningLevels: getModelReasoning(provider.id, model, provider.protocol).reasoningLevels,
       };
