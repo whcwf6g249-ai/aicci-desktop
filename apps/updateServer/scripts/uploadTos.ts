@@ -116,7 +116,14 @@ async function main() {
   }
 
   const client = createTosClient({ accessKeyId: AK, secretAccessKey: SK, bucket: BUCKET, region: REGION, endpoint: ENDPOINT, acl: ACL });
+  let payloadFailed = false;
   for (const name of files) {
+    // 清单是客户端的开关：前序文件失败时绝不能上传新清单，否则会出现「新清单 + 缺归档」。
+    if (isManifest(name) && payloadFailed) {
+      console.error(`  ✗ 跳过 ${name}：前序文件未全部上传成功`);
+      process.exitCode = 1;
+      continue;
+    }
     const objectKey = PREFIX ? `${PREFIX}/${name}` : name;
     try {
       const result = await client.putObject(objectKey, readFileSync(join(PUBLIC_DIR, name)), {
@@ -127,6 +134,7 @@ async function main() {
       console.log(`  ✓ 已上传 ${name} -> ${objectKey} (${(result.size / 1024 / 1024).toFixed(1)} MB)`);
     } catch (err) {
       console.error(`  ✗ 上传失败 ${name}: ${err instanceof Error ? err.message : String(err)}`);
+      payloadFailed = true;
       process.exitCode = 1;
     }
   }

@@ -72,28 +72,40 @@ export function createTosClient(config: TosConfig) {
 
   async function putObject(objectKey: string, body: Uint8Array, options: TosPutOptions = {}): Promise<TosPutResult> {
     const bodyHash = sha256Hex(Buffer.from(body));
-    const { short, authorization } = signPut(objectKey, bodyHash, new Date());
-    const headers: Record<string, string> = {
-      Host: host,
-      "x-tos-acl": acl,
-      "x-tos-content-sha256": bodyHash,
-      "x-tos-date": short,
-      Authorization: authorization,
-      "Content-Type": options.contentType ?? "application/octet-stream",
-      "Content-Length": String(body.length),
-    };
-    if (options.cacheControl) headers["Cache-Control"] = options.cacheControl;
-    const response = await fetch(`https://${host}/${objectKey}`, {
-      method: "PUT",
-      headers,
-      body,
-      signal: AbortSignal.timeout(options.timeoutMs ?? 30 * 60_000),
-    });
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      throw new Error(`TOS PUT ${objectKey} 失败：HTTP ${response.status} ${text.slice(0, 300)}`);
+    let lastError: unknown;
+    // 大文件在慢速链路上偶发 ECONNRESET；重试三次，仍失败才向上抛。
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const { short, authorization } = signPut(objectKey, bodyHash, new Date());
+        const headers: Record<string, string> = {
+          Host: host,
+          "x-tos-acl": acl,
+          "x-tos-content-sha256": bodyHash,
+          "x-tos-date": short,
+          Authorization: authorization,
+          "Content-Type": options.contentType ?? "application/octet-stream",
+          "Content-Length": String(body.length),
+        };
+        if (options.cacheControl) headers["Cache-Control"] = options.cacheControl;
+        const response = await fetch(`https://${host}/${objectKey}`, {
+          method: "PUT",
+          headers,
+          body,
+          signal: AbortSignal.timeout(options.timeoutMs ?? 30 * 60_000),
+        });
+        if (!response.ok) {
+          const text = await response.text().catch(() => "");
+          throw new Error(`TOS PUT ${objectKey} 失败：HTTP ${response.status} ${text.slice(0, 300)}`);
+        }
+        return { key: objectKey, size: body.length, status: response.status };
+      } catch (error) {
+        lastError = error;
+        const cause = (error as { cause?: unknown }).cause;
+        console.warn(`  ! 上传失败（第 ${attempt}/3 次）：${objectKey} ${error instanceof Error ? error.message : String(error)}${cause ? ` / ${String(cause)}` : ""}`);
+        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
+      }
     }
-    return { key: objectKey, size: body.length, status: response.status };
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
   return { host, acl, putObject };
