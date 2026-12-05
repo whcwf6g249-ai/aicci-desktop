@@ -312,7 +312,9 @@ if (args.tos) {
       secretAccessKey: sk,
       bucket: (process.env.TOS_BUCKET ?? "6663").trim(),
       region: (process.env.TOS_REGION ?? "cn-shanghai").trim(),
-      endpoint: (process.env.TOS_ENDPOINT ?? "tos-cn-shanghai.volces.com").trim(),
+      // 默认走传输加速域名：实测服务器直连默认域名吞吐不稳定（曾卡住 10 分钟以上），
+      // 加速域名上传/下载可跑满带宽。
+      endpoint: (process.env.TOS_ENDPOINT ?? "tos-accelerate.volces.com").trim(),
     });
     const tosPrefix = (process.env.TOS_PREFIX ?? "").trim().replace(/^\/+|\/+$/g, "");
     const tosKey = (name: string) => tosPrefix ? `${tosPrefix}/${name}` : name;
