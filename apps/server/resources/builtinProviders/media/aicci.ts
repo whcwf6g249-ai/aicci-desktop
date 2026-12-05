@@ -8,8 +8,10 @@ const rules = [
   },
 ] as const;
 
-const version = "2.3.0";
+const version = "2.4.0";
 const videoUpscaleModel = "mf-video-upscale";
+// ACT: 这几款视频模型的公开接入文档只允许公网 HTTPS 链接。部分目录版本未在字段里标记格式。
+const httpsReferenceModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
 declare const aicciGateway: string | undefined;
 const baseUrl = typeof aicciGateway === "string" ? aicciGateway : "https://api.lolol1010.icu";
 const catalogTtl = 60_000;
@@ -79,6 +81,15 @@ const catalogCache = new Map<string, { at: number; value?: CatalogModel }>();
 
 function fail(message: string): never {
   throw new Error(message);
+}
+
+function requestDeadline(context: Context, duration: number) {
+  const timeout = AbortSignal.timeout(duration);
+  return { timeout, signal: context.signal ? AbortSignal.any([context.signal, timeout]) : timeout };
+}
+
+function videoNotSubmitted(message: string, status: number): never {
+  throw Object.assign(new Error(message), { code: "AICCI_VIDEO_NOT_SUBMITTED", status });
 }
 
 function apiKey(context: Context) {
@@ -251,11 +262,11 @@ function encodeBody(body: Record<string, unknown>, catalog: CatalogModel | undef
   return form;
 }
 
-async function sendModelRequest(context: Context, catalog: CatalogModel | undefined, body: Record<string, unknown>, fallback: string) {
+async function sendModelRequest(context: Context, catalog: CatalogModel | undefined, body: Record<string, unknown>, fallback: string, signal = context.signal) {
   const { method, path } = submitOptions(catalog, fallback);
   const payload = encodeBody(body, catalog);
   return context.tool.fetch(providerUrl(path), {
-    method, headers: authHeaders(context, typeof payload === "string"), body: payload, signal: context.signal, redirect: "error",
+    method, headers: authHeaders(context, typeof payload === "string"), body: payload, signal, redirect: "error",
   });
 }
 
@@ -309,7 +320,7 @@ async function uploadReference(context: Context, input: MediaInput, catalog?: Ca
   const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="reference.${extension(mimeType)}"\r\nContent-Type: ${mimeType}\r\n\r\n`;
   const tail = `\r\n--${boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nvision\r\n--${boundary}--\r\n`;
   const method = catalog?.endpoints?.upload?.method?.toUpperCase() ?? "POST";
-  if (method !== "POST") fail("超分素材上传接口需要支持 POST");
+  if (method !== "POST") fail("AICCI 素材上传接口需要支持 POST");
   const uploadUrl = providerUrl(catalog?.endpoints?.upload?.path ?? "/v1/files");
   if (catalog?.endpoints?.submit?.path && uploadUrl.href === providerUrl(catalog.endpoints.submit.path).href) fail("素材上传地址与生成地址冲突");
   const response = await context.tool.fetch(uploadUrl, {
@@ -320,12 +331,19 @@ async function uploadReference(context: Context, input: MediaInput, catalog?: Ca
   });
   if (!response.ok) fail(`参考素材上传失败（HTTP ${response.status}）：${await errorMessage(response)}`);
   const data = await response.json().catch(() => undefined);
+  context.signal?.throwIfAborted();
   const record = object(data);
-  const id = record?.id ?? object(record?.data)?.id ?? record?.file_id ?? record?.upload_id;
-  const url = record?.url ?? record?.file_url ?? object(record?.data)?.url ?? object(record?.data)?.file_url;
+  const nested = object(record?.data);
+  const list = [record?.data, record?.files, nested?.files].find(Array.isArray);
+  const file = object(list?.[0]) ?? object(nested?.file) ?? object(record?.file);
+  const values = [record, nested, file];
+  const id = ["upload_id", "file_id", "id"].flatMap(key => values.map(value => value?.[key]))
+    .find((value): value is string => typeof value === "string" && !!value.trim());
+  const url = ["public_url", "download_url", "file_url", "url"].flatMap(key => values.map(value => value?.[key]))
+    .find((value): value is string => typeof value === "string" && /^https:\/\//i.test(value.trim()));
   return {
-    id: typeof id === "string" && id.trim() ? id.trim() : undefined,
-    url: typeof url === "string" ? absoluteUrl(url) : undefined,
+    id: id?.trim(),
+    url: url?.trim(),
   };
 }
 
@@ -532,20 +550,30 @@ async function pollVideo(context: Context, task: VideoTaskData) {
     if (Date.now() > task.deadline) fail("视频生成超时，请稍后在平台查看任务结果");
     await delay(context, delayMs);
     delayMs = Math.min(Math.round(delayMs * 1.5), 20000);
-    const info = object(await requestJson(context, "GET", task.pollPath, undefined, context.signal));
-    const status = String(getPath(info, task.statusPath) ?? "").toLowerCase();
+    const query = requestDeadline(context, 20_000);
+    let info: Record<string, unknown> | undefined;
+    try {
+      info = object(await requestJson(context, "GET", task.pollPath, undefined, query.signal));
+      query.signal.throwIfAborted();
+    } catch (error) {
+      context.signal?.throwIfAborted();
+      if (query.timeout.aborted) fail("AICCI 视频任务已提交，但查询超时，请复查原任务");
+      throw error;
+    }
+    const status = String(getPath(info, task.statusPath) ?? getPath(info, `data.${task.statusPath}`) ?? "").toLowerCase();
     if (task.success.includes(status)) {
       const assets = resultAssets(info, undefined, "video", task.resultPath);
       if (assets.length) return materializeAssets(context, assets);
-      const response = await context.tool.fetch(providerUrl(task.contentPath), { headers: authHeaders(context), signal: context.signal, redirect: "follow" });
+      const response = await context.tool.fetch(providerUrl(task.contentPath), { headers: authHeaders(context), signal: requestDeadline(context, 120_000).signal, redirect: "follow" });
       if (!response.ok) fail(`视频下载失败（HTTP ${response.status}）：${await errorMessage(response)}`);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (!bytes.byteLength) fail("视频下载失败：服务器返回空文件");
       return [{ type: "binary" as const, data: bytes, mimeType: response.headers.get("content-type") || "video/mp4", mediaType: "video" as const }];
     }
     if (task.failure.includes(status)) {
-      const reason = getPath(info, task.errorPath);
-      fail(`视频生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`);
+      const reason = getPath(info, task.errorPath) ?? getPath(info, `data.${task.errorPath}`);
+      const message = `视频生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`;
+      throw Object.assign(new Error(message), { code: "MEDIA_TASK_FAILED" });
     }
   }
 }
@@ -563,7 +591,7 @@ function mediaList(value: unknown) {
   return Array.isArray(value) ? value as MediaInput[] : [];
 }
 
-async function attachReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, catalog?: CatalogModel) {
+async function attachReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, catalog?: CatalogModel, video = false) {
   const images = mediaList(request.images);
   const videos = mediaList(request.videos);
   const audios = mediaList(request.audios);
@@ -571,6 +599,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   const lastFrame = request.lastFrame as MediaInput | undefined;
   const lists = { image: images, video: videos, audio: audios, firstFrame: firstFrame ? [firstFrame] : [], lastFrame: lastFrame ? [lastFrame] : [] };
   if (!Object.values(lists).some(list => list.length)) return;
+  if (video && !fields.length) fail("没有读到当前模型的参考素材接入参数，请刷新模型目录后重试");
   for (const [type, count, limit] of [
     ["参考图", images.length + Number(!!firstFrame) + Number(!!lastFrame), catalog?.capabilities?.max_images],
     ["参考视频", videos.length, catalog?.capabilities?.max_videos],
@@ -593,14 +622,20 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   const mixedSlots = new Map<string, MediaInput>();
   const encode = async (item: MediaInput, field: Field) => {
     if (multipart(catalog)) return new Blob([new Uint8Array(await fetchBytes(context, item))], { type: item.mimeType || "application/octet-stream" });
-    if (request.model === videoUpscaleModel) {
+    if (video) {
       const sample = catalog?.request?.sample?.[field.name];
+      const sampleItem = Array.isArray(sample) ? sample[0] : sample;
       const idField = /(?:^|_)id$/i.test(field.name) || /^(?:file|upload)_id$/i.test(field.type ?? "");
-      const urlField = /^https?:\/\//i.test(typeof sample === "string" ? sample : "") || /^(?:url|uri|https_url)$/i.test(field.format ?? field.type ?? "");
-      if (idField || urlField && item.type !== "url") {
+      const format = field.format ?? field.type ?? "";
+      if (!idField && /^base64$/i.test(format)) return Buffer.from(await fetchBytes(context, item)).toString("base64");
+      const inline = /^data_url$/i.test(format) || typeof sampleItem === "string" && /^data:/i.test(sampleItem);
+      const urlField = !inline && (httpsReferenceModels.has(String(request.model)) || /\bHTTPS\b/i.test(field.description ?? "")
+        || /^(?:url|uri|https_url)$/i.test(format) || typeof sampleItem === "string" && /^https:\/\//i.test(sampleItem));
+      if (idField || urlField && (item.type !== "url" || !/^https:\/\//i.test(item.url ?? ""))) {
         const uploaded = await uploadReference(context, item, catalog);
         const value = idField ? uploaded.id : uploaded.url;
-        if (!value) fail(idField ? "素材上传接口未返回超分需要的文件 ID" : "素材上传接口未返回超分需要的视频 URL");
+        if (!value) fail(idField ? "AICCI 素材上传接口未返回文件 ID"
+          : "当前模型只收公网 HTTPS 参考链接，AICCI 素材接口未返回可用地址。请换用支持本地参考图的模型");
         return value;
       }
     }
@@ -655,19 +690,47 @@ function confirmRequiredFields(body: Record<string, unknown>, fields: Field[]) {
 
 async function generateVideo(this: Context, request: Record<string, unknown>) {
   const model = String(request.model ?? "");
-  const catalog = await loadCatalog(this, model);
-  const { body, fields } = createBody(catalog, request);
-  setField(body, findField(fields, "duration", "seconds", "duration_seconds"), request.duration);
-  setField(body, findField(fields, "resolution", "output_resolution", "target_resolution", "size"), request.resolution);
-  setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
-  setField(body, findField(fields, "generate_audio"), request.generateAudio);
-  if (model === videoUpscaleModel && mediaList(request.videos).length !== 1) fail("请提供一个待超分的视频");
-  await attachReferences(this, body, fields, request, catalog);
-  confirmRequiredFields(body, fields);
-  const payload = await readModelJson(await sendModelRequest(this, catalog, body, "/v1/videos"));
+  const prep = requestDeadline(this, 60_000);
+  const context = { ...this, signal: prep.signal };
+  let catalog: CatalogModel | undefined;
+  let body: Record<string, unknown>;
+  try {
+    catalog = await loadCatalog(context, model);
+    const prepared = createBody(catalog, request);
+    body = prepared.body;
+    const { fields } = prepared;
+    setField(body, findField(fields, "duration", "seconds", "duration_seconds"), request.duration);
+    setField(body, findField(fields, "resolution", "output_resolution", "target_resolution", "size"), request.resolution);
+    setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
+    setField(body, findField(fields, "generate_audio"), request.generateAudio);
+    if (model === videoUpscaleModel && mediaList(request.videos).length !== 1) fail("请提供一个待超分的视频");
+    await attachReferences(context, body, fields, request, catalog, true);
+    confirmRequiredFields(body, fields);
+    prep.signal.throwIfAborted();
+  } catch (error) {
+    this.signal?.throwIfAborted();
+    const message = (error as { message?: string } | undefined)?.message;
+    videoNotSubmitted(prep.timeout.aborted ? "准备视频参考素材超时，本次未提交视频任务" : message || "准备视频参考素材失败",
+      prep.timeout.aborted ? 504 : 400);
+  }
+  const submission = requestDeadline(this, 45_000);
+  let payload: unknown;
+  try {
+    const response = await sendModelRequest(this, catalog, body, "/v1/videos", submission.signal);
+    if ([400, 401, 403, 404, 405, 413, 415, 422, 429].includes(response.status)) {
+      videoNotSubmitted(`AICCI 拒绝视频请求（HTTP ${response.status}）：${await errorMessage(response)}`, response.status);
+    }
+    payload = await readModelJson(response);
+    submission.signal.throwIfAborted();
+  } catch (error) {
+    this.signal?.throwIfAborted();
+    if (submission.timeout.aborted) fail("等待 AICCI 确认接单超时，请先在后台核对任务后再重试");
+    throw error;
+  }
   const submit = object(payload);
   const assets = resultAssets(payload, catalog, "video");
-  const id = getPath(submit, catalog?.response?.submit?.id_path || "id") ?? submit?.task_id ?? submit?.id ?? object(submit?.data)?.id;
+  const data = object(submit?.data);
+  const id = getPath(submit, catalog?.response?.submit?.id_path || "id") ?? submit?.task_id ?? submit?.id ?? data?.task_id ?? data?.id;
   if (assets.length && (catalog?.response?.mode === "sync" || (typeof id !== "string" || !id.trim()))) {
     return materializeAssets(this, assets);
   }

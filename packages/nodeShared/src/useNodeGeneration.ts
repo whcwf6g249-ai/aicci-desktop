@@ -252,7 +252,10 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
         status.value = "idle";
         return;
       }
-      if (active.taskId && active.taskId === savedTasks()[0]?.taskId) await release();
+      const tasks = savedTasks();
+      const canRecheck = needsRecovery() && tasks.some(task => task.mediaType === "video" && task.providerId === "aicci"
+        && task.state === "interrupted" && task.resumable === true);
+      if (active.taskId && active.taskId === tasks[0]?.taskId && !canRecheck) await release();
       status.value = "failed";
       const message = (failure as { response?: { data?: { message?: string } } })?.response?.data?.message;
       error.value = failure instanceof Error && failure.name === "AbortError" ? "生成已取消"
@@ -340,5 +343,5 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
   }, { deep: true, flush: "sync" });
   onScopeDispose(() => lifetime.abort());
 
-  return { generating, running, costBlocked, pendingRecovery, cancelling, run, generate, generateBatch, resume, cancel: cancelGeneration };
+  return { generating, running, costBlocked, pendingRecovery, cancelling, error, run, generate, generateBatch, resume, cancel: cancelGeneration };
 }

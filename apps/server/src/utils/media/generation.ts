@@ -354,9 +354,11 @@ export async function generateMedia(
   try {
     return await executeMedia(cwd, mediaType, request, signal, task, () => { submitted = true; });
   } catch (cause) {
-    // ACT: 仅宿主确认尚未调用供应商的异常证明未提交；供应商错误码不能伪造此证据。
-    if (!task?.modelRouteCipher || submitted) throw cause;
-    const failure = cause instanceof Error ? cause : new Error(String(cause));
+    // ACT: 桌面端内置 AICCI 的素材准备错误还未提交视频。网关扣费仍只接受宿主确认的未提交状态。
+    const aicciVideoPreparationFailed = !task?.modelRouteCipher && mediaType === "video" && isAicciProvider(request.providerId)
+      && (cause as { code?: unknown } | null)?.code === "AICCI_VIDEO_NOT_SUBMITTED";
+    if (submitted && !aicciVideoPreparationFailed) throw cause;
+    const failure = cause && typeof cause === "object" ? cause : new Error(String(cause));
     notSubmittedFailures.add(failure);
     throw failure;
   }
