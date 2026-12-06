@@ -8,7 +8,7 @@ const rules = [
   },
 ] as const;
 
-const version = "2.6.3";
+const version = "2.6.4";
 const videoUpscaleModel = "mf-video-upscale";
 // ACT: 公开接入页声明了目录未标记的传输差异。优先使用目录明确声明的上传接口和内联格式。
 const httpsOnlyVideoModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
@@ -776,7 +776,7 @@ async function encodeReference(context: Context, item: MediaInput, field: Field,
   const inline = /^data[_-]?url$/i.test(format) || /\bdata[\s_-]+(?:url|uri)\b|data:[^\s]{0,100};base64/i.test(field.description ?? "")
     || /\bdata:(?:image|video|audio)\//i.test(field.description ?? "")
     || typeof sampleItem === "string" && /^data:/i.test(sampleItem);
-  const urlField = !inline && (catalog?.primary_protocol === "openai-video" || httpsOnlyVideoModels.has(model)
+  const urlField = !inline && (catalog?.endpoints?.upload?.path || catalog?.primary_protocol === "openai-video" || httpsOnlyVideoModels.has(model)
     || /\bHTTPS\b|公网.*(?:URL|链接|地址)/i.test(field.description ?? "")
     || /^(?:url|uri|https_url)$/i.test(format) || typeof sampleItem === "string" && /^https:\/\//i.test(sampleItem));
   if (!idField && (!urlField || item.type === "url" && /^https:\/\//i.test(item.url ?? ""))) return mediaUrl(item);

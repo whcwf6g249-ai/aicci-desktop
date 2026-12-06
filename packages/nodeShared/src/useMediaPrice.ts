@@ -26,8 +26,9 @@ export function useMediaPrice(
   mediaType: MaybeRefOrGetter<NodeMediaPriceRequest["mediaType"]>,
   getInput: () => MediaPriceInput | MediaPriceInput[] | undefined,
   isSupported: () => boolean,
+  workspaceDirectory?: () => string,
 ) {
-  const getDirectory = inject<(() => string) | undefined>("workspaceDirectory", undefined);
+  const getDirectory = workspaceDirectory ?? inject<(() => string) | undefined>("workspaceDirectory", undefined);
   const remindersEnabled = inject<(providerId: string) => boolean>("mediaCostReminderEnabled", () => true);
   const visible = ref(false);
   const revision = ref(0);

@@ -81,7 +81,10 @@
               <icon-loader-2 v-if="running" class="spinner" :size="19" /><icon-sparkles v-else :size="19" />
               {{ running ? '生成中…' : pendingJobs.length ? '复查生成任务' : lyricsOnly ? '生成歌词' : '生成音乐' }}
             </button>
-            <small><icon-folder :size="14" aria-hidden="true" />作品自动保存到当前工作区</small>
+            <div class="submitInfo">
+              <small><icon-folder :size="14" aria-hidden="true" />作品自动保存到当前工作区</small>
+              <mediaPrice v-if="musicPriceInput" :quote="musicPrice" unavailableText="暂无报价" />
+            </div>
           </div>
         </section>
 
@@ -192,6 +195,8 @@ import useWorkspaceFiles from "@/lib/workspaceFiles";
 import { readNodeModels, subscribeNodeModels, useNodeAi, useNodeMediaModelSelection,
   type NodeAudioResult, type NodeMediaModel, type NodeMediaTaskStatus } from "@toonflow/nodes-scaffold/runtime";
 import { saveSettings, settings } from "@/stores/settings";
+import mediaPrice from "@toonflow/node-shared/mediaPrice";
+import { useMediaPrice } from "@toonflow/node-shared/useMediaPrice";
 
 type Track = {
   path: string;
@@ -303,6 +308,8 @@ const keyDraft = ref("");
 const savingKey = ref(false);
 const canSubmit = computed(() => apiKeyConfigured.value && !loadingModels.value && selectedModel.value &&
   (showCustom.value ? instrumental.value || Boolean(lyrics.value.trim()) : Boolean(descriptionField.value.trim())));
+const musicPriceInput = computed(() => apiKeyConfigured.value && rootDirectory.value && !pendingJobs.value.length ? getMusicInput() : undefined);
+const musicPrice = useMediaPrice(mediaAi, "audio", () => musicPriceInput.value, () => selectedModel.value?.supportsPrice === true, () => rootDirectory.value);
 
 function versionLabel(value: string) {
   if (value === "suno-v6" || value === "chirp-hawk") return "v6 标准";
@@ -489,12 +496,10 @@ function updateMusicStatus(job: MusicJob, status: NodeMediaTaskStatus) {
     || status.state === "interrupted" && status.resumable === false) clearPending(job);
 }
 
-async function generate(source?: Track) {
+function getMusicInput(source?: Track) {
   const choice = selectedModel.value;
-  if (running.value || libraryLoading.value || pendingJobs.value.length || !apiKeyConfigured.value) return;
-  if (source ? !source.id || !extendModelId.value : !choice || !canSubmit.value) return;
-
-  const modelId = source ? extendModelId.value : choice!.modelId;
+  const modelId = source ? extendModelId.value : choice?.modelId;
+  if (!modelId || source && !source.id) return;
   const action = source ? "EXTEND" : lyricsOnly.value ? "LYRICS" : "MUSIC";
   const writingCustom = action === "MUSIC" && showCustom.value;
   const prompt = source ? "续写" : writingCustom
@@ -505,6 +510,13 @@ async function generate(source?: Track) {
     ...(source ? { audioId: source.id } : { custom: writingCustom }),
     ...(writingCustom ? { title: title.value.trim(), style: style.value.trim(), lyrics: instrumental.value ? "" : lyrics.value.trim(), instrumental: instrumental.value } : {}),
   };
+  return { providerId: "aicci", modelId, outputDirectory, prompt, other };
+}
+
+async function generate(source?: Track) {
+  if (running.value || libraryLoading.value || pendingJobs.value.length || !apiKeyConfigured.value || !source && !canSubmit.value) return;
+  const input = getMusicInput(source);
+  if (!input) return;
   const job = { taskId: crypto.randomUUID(), createdAt: Date.now() };
   await waitForMusic(job, async () => {
     const directory = await ensureRootDirectory();
@@ -522,7 +534,7 @@ async function generate(source?: Track) {
     });
     studioDirectoryReady = true;
     pendingJobs.value = [job, ...pendingJobs.value];
-    return mediaAi.generateAudio({ directory, providerId: "aicci", modelId, outputDirectory, prompt, other }, undefined, {
+    return mediaAi.generateAudio({ directory, ...input }, undefined, {
       taskId: job.taskId, onStatus: status => updateMusicStatus(job, status),
     });
   });
@@ -834,6 +846,7 @@ label :deep(.el-select) { width: 100%; }
 .instrumental { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .instrumental :deep(.el-switch) { --el-switch-on-color: #7b53a5; }
 .submitRow { display: grid; justify-items: center; gap: 9px; margin-top: 19px; margin-bottom: 17px; }
+.submitInfo { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; }
 .submitRow small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
 .generateButton {
   display: flex;

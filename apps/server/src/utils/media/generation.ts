@@ -8,6 +8,7 @@ import conf from "@/utils/conf";
 import { applyAicciMediaConfig, getAicciBaseUrl, isAicciProvider } from "@/utils/credential";
 import { ensureAicciCatalog, findAicciMediaModel, getAicciMediaContract, getAicciMediaModels } from "@/utils/ai/aicciCatalog";
 import { projectAicciModel } from "@/utils/media/aicciModel";
+import { getAicciPrice } from "@/utils/media/aicciPrice";
 import { getAccountProvider } from "@/utils/ai/provider";
 import { getMediaProvider, listMediaProviders, loadMediaProviderSource } from "@/utils/media/provider";
 import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/utils/workspace/files";
@@ -124,8 +125,7 @@ export async function listMediaModels(selection?: { providerId: string; modelId:
       if (model.type !== "image" && model.type !== "video" && model.type !== "audio") continue;
       result.push({
         providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: brandModelLabel(model.label), type: model.type,
-        supportsPrice: isAicciProvider(provider.id) ? model.id === aicciVideoUpscaleModel
-          : "supportsPrice" in provider && provider.supportsPrice === true,
+        supportsPrice: isAicciProvider(provider.id) || ("supportsPrice" in provider && provider.supportsPrice === true),
         rules: model.rules, operation: model.operation ?? (isAicciProvider(provider.id) && model.id === aicciVideoUpscaleModel ? "upscale" : undefined),
         catalogManaged: model.catalogManaged ?? (isAicciProvider(provider.id) && model.id === aicciVideoUpscaleModel), catalogDetails: model.catalogDetails, upscaleOptions: model.upscaleOptions,
         mode: model.mode, durationResolutionMap: model.durationResolutionMap, audio: model.audio,
@@ -361,12 +361,17 @@ export async function getMediaPrice(directory: string | undefined, mediaType: "i
     return { ...quote, price: `${quote.amount} ${quote.currency}`, tips: translateMessage("平台售价，按实际用量结算"), totalAmount: getQuoteTotal(quote.amount) };
   }
   const { provider, request: upstreamRequest, contract } = await configuredProvider(request, mediaType, signal, directory);
-  if (!provider.getPrice || isAicciProvider(request.providerId) && (!contract?.pricing && !contract?.endpoints?.price && !contract?.endpoints?.quote)) return null;
+  const aicci = isAicciProvider(request.providerId);
+  if (!aicci && !provider.getPrice) return null;
   const prepared = await preparePriceRequest(directory, mediaType, upstreamRequest, signal);
   signal?.throwIfAborted();
   // 参考视频提交前会被截取时，按截取后的时长估价，不超过文件实际时长。
   if (prepared.type === "video" && videoDurations) prepared.videos = prepared.videos?.map((video, index) => videoDurations[index] === undefined ? video
     : { ...video, duration: Math.min(video.duration ?? Infinity, videoDurations[index]) });
+  if (aicci) {
+    const price = await getAicciPrice(prepared, contract, signal, fresh);
+    if (price !== undefined) return price;
+  }
   return getProviderPrice(provider, prepared, fresh);
 }
 
