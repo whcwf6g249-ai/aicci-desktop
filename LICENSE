@@ -1,3 +1,167 @@
+AICCI Open Attribution License 1.0
+==================================
+
+Copyright (c) 2026 AICCI Project
+Original Project: https://github.com/whcwf6g249-ai/aicci-desktop
+Official Service: https://api.lolol1010.icu
+
+Portions of this software are derived from Toonflow
+(https://github.com/HBAI-Ltd/Toonflow-app), which is licensed under the MIT
+License reproduced in Appendix B. The MIT terms continue to apply to those
+portions. Everything else, and the combined work as distributed by the AICCI
+Project, is licensed under this License.
+
+1. DEFINITIONS
+--------------
+
+"Software" means the source code, documentation, assets and other files
+distributed in the Original Project, including any Modified Version.
+
+"Modified Version" means any work based on, derived from, or incorporating the
+Software, in whole or in part.
+
+"Distribute" means to copy, publish, sublicense, sell, transfer, make available
+to third parties, or provide to third parties as a hosted or network-accessible
+service.
+
+"Original Project" means https://github.com/whcwf6g249-ai/aicci-desktop
+
+"Official Service" means https://api.lolol1010.icu
+
+"Attribution Link" means a publicly reachable hyperlink to either the Original
+Project or the Official Service.
+
+"Corresponding Source" means the complete source code, build scripts,
+configuration and other materials necessary to build, install and run the
+Modified Version.
+
+2. GRANT OF RIGHTS
+------------------
+
+Subject to the conditions of this License, you are granted a worldwide,
+royalty-free, non-exclusive license to use, reproduce, modify, merge, publish,
+distribute, sublicense and sell copies of the Software, including for
+commercial purposes.
+
+3. CONDITIONS
+-------------
+
+3.1 Notices
+
+You must retain, in all copies and Modified Versions, all copyright notices,
+this License, and the notices in Appendix B.
+
+3.2 Attribution
+
+Any distribution of the Software or a Modified Version, in source or binary
+form, must include a clear, visible and publicly reachable Attribution Link,
+together with a statement that the work is based on AICCI. The attribution
+must appear in at least all of the following places:
+
+  (a) the README and documentation of the project;
+
+  (b) the application's user interface, at minimum on an "About" screen,
+      "Settings -> About" screen, or an equivalent screen that is reachable
+      without payment, login or other restrictions;
+
+  (c) any website, download page, product page or app store listing through
+      which the Modified Version is distributed or offered;
+
+  (d) source distributions: in the README/NOTICE file, and in source file
+      headers or an accompanying attribution file.
+
+The attribution must not be hidden, removed, made smaller than other credits,
+or placed behind links or menus unrelated to the product's credits. Removing or
+obscuring the attribution is a material breach of this License.
+
+3.3 Source Availability (Copyleft)
+
+If you Distribute a Modified Version, you must make the Corresponding Source of
+your Modified Version publicly available under this same License, at no charge,
+at a stable and publicly accessible location, and clearly identify the
+modifications you made. If you distribute only binaries, or provide the
+Modified Version as a hosted or network-accessible service, you must also
+provide a prominent and easily discoverable way for recipients and users to
+obtain the Corresponding Source.
+
+You may charge for the distribution of the Software or for services related to
+it, but you may not charge for access to the Corresponding Source beyond the
+reasonable cost of media or transmission.
+
+3.4 Same License, No Additional Restrictions
+
+Modified Versions must be licensed in their entirety under this License. You may
+not impose additional or different terms on the Software or on any portion of
+it, and you may not sublicense the Software under terms that conflict with this
+License.
+
+3.5 Third-Party Components
+
+Third-party libraries, runtimes, fonts, images and other components included in
+or required by the Software remain subject to their own licenses. This License
+does not alter or replace those licenses. You are responsible for complying
+with them.
+
+4. TRADEMARKS
+-------------
+
+This License does not grant any right to use the names, logos or trademarks of
+the AICCI Project, except for the factual attribution required by Section 3.2.
+Modified Versions must not suggest that they are official versions of, or
+endorsed by, the AICCI Project, and must clearly state that they have been
+modified.
+
+5. TERMINATION
+--------------
+
+Your rights under this License terminate automatically if you breach any of its
+terms. The termination is automatically revoked if you cure the breach within
+30 days after becoming aware of it. Upon termination you must stop all use,
+distribution and provision of the Software and Modified Versions. Sections 4,
+6, 7 and 8 survive termination.
+
+6. DISCLAIMER OF WARRANTY
+-------------------------
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. YOU BEAR THE
+ENTIRE RISK OF USING, MODIFYING AND DISTRIBUTING THE SOFTWARE.
+
+7. LIMITATION OF LIABILITY
+--------------------------
+
+IN NO EVENT SHALL THE AUTHORS, COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+8. LICENSE VERSIONS
+-------------------
+
+The AICCI Project may publish revised versions of this License. You may use the
+version under which you received the Software, or any later version published
+by the AICCI Project.
+
+APPENDIX A - ATTRIBUTION TEMPLATE
+---------------------------------
+
+Include the following text, with a working link, in the places required by
+Section 3.2:
+
+  English:
+  "This product is based on AICCI (https://github.com/whcwf6g249-ai/aicci-desktop)
+   and/or the AICCI API service (https://api.lolol1010.icu). Modified versions
+   are distributed under the AICCI Open Attribution License 1.0."
+
+  Chinese:
+  "本产品基于 AICCI 开源项目（https://github.com/whcwf6g249-ai/aicci-desktop）
+   和/或 AICCI API 服务（https://api.lolol1010.icu）开发，修改版本按 AICCI
+   Open Attribution License 1.0 分发。"
+
+APPENDIX B - UPSTREAM MIT LICENSE (TOONFLOW)
+--------------------------------------------
+
 MIT License
 
 Copyright (c) 2026 HBAI-Ltd
