@@ -79,7 +79,7 @@ internal static class updateHelper
         if (installerOutput) Console.Write("\uFEFF");
         if (args.Length > 0 && (args[0] == "--read-archive-info" || args[0] == "--extract-install"))
             return archiveCommand(args);
-        string root = null, transaction = null, version = null, hash = null, planPath = null;
+        string root = null, transaction = null, version = null, hash = null, planPath = null, handoffFailurePath = null;
         bool quiet = Array.IndexOf(args, "--quiet") >= 0;
         Mutex mutex = null;
         bool locked = false;
@@ -89,11 +89,6 @@ internal static class updateHelper
                 throw new InvalidOperationException("更新助手参数无效。");
             planPath = fullPath(args[1]);
             ensurePlainPath(planPath);
-            if (args[0] == "--spawn-update")
-            {
-                spawnScheduledUpdate(Process.GetCurrentProcess().MainModule.FileName, planPath, quiet);
-                return 0;
-            }
             var plan = readJson(planPath);
             if (plan.Count != 9 || number(plan, "schemaVersion") != 1)
                 throw new InvalidOperationException("更新计划格式不受支持。");
@@ -107,9 +102,10 @@ internal static class updateHelper
             ensurePlainPath(cache);
             if (!Directory.Exists(cache) || !Directory.Exists(Path.Combine(candidate, "app")))
                 throw new InvalidOperationException("安装目录不完整。");
+            handoffFailurePath = Path.Combine(cache, "update-" + transaction + ".failed.json");
             string identifier = text(plan, "identifier");
             string channel = text(plan, "channel");
-            if (identifier != "local.toonflow.desktop" || (channel != "stable" && channel != "canary"))
+            if (identifier != applicationBuildInfo.identifier || (channel != "stable" && channel != "canary"))
                 throw new InvalidOperationException("更新计划的应用标识或通道无效。");
             version = matching(plan, "version", "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$");
             hash = matching(plan, "hash", "^[a-zA-Z0-9]{1,128}$");
@@ -117,6 +113,12 @@ internal static class updateHelper
                 throw new InvalidOperationException("更新 hash 不能是 Windows 设备名称。");
             string expectedDigest = matching(plan, "archiveSha256", "^[a-fA-F0-9]{64}$");
             var oldInfo = verifyApp(Path.Combine(candidate, "app"), identifier, channel, null, null);
+            // ACT: 先校验计划与现有安装，再交给任务服务。预检查失败直接返回给仍在运行的客户端。
+            if (args[0] == "--spawn-update")
+            {
+                spawnScheduledUpdate(Process.GetCurrentProcess().MainModule.FileName, planPath, quiet);
+                return 0;
+            }
             string mutexName;
             using (var sha = SHA256.Create()) mutexName = BitConverter.ToString(sha.ComputeHash(utf8.GetBytes(candidate.ToUpperInvariant()))).Replace("-", "");
             mutex = new Mutex(false, "Local\\ToonflowUpdate-" + mutexName);
@@ -183,6 +185,12 @@ internal static class updateHelper
                 }
                 try { writeResult(root, transaction, false, error.Message, version, hash); }
                 catch (Exception stateError) { error = new Exception(error.Message + "\n更新结果无法写入：" + stateError.Message); }
+            }
+            else if (handoffFailurePath != null && args[0] != "--spawn-update")
+            {
+                // ACT: 未持有安装锁时只报告本事务的失败，避免覆盖另一个更新的结果或删除它的计划。
+                try { writeFile(handoffFailurePath, serializer.Serialize(new { transactionId = transaction, error = error.Message })); }
+                catch (Exception stateError) { error = new Exception(error.Message + "\n更新交接错误无法写入：" + stateError.Message); }
             }
             Console.Error.WriteLine(error.Message);
             if (!quiet) MessageBox.Show(error.Message, "Toonflow 更新失败", MessageBoxButtons.OK, MessageBoxIcon.Error);

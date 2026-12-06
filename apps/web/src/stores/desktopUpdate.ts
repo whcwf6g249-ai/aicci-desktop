@@ -61,13 +61,13 @@ async function readUpdate(source: string, signal: AbortSignal, attempts = 3, tim
   }
 }
 
-async function observeDownloadProgress(source: string, signal: AbortSignal) {
+async function observeUpdateProgress(source: string, signal: AbortSignal) {
   while (!signal.aborted) {
     try {
       await waitForUpdateRead(signal);
       await readUpdate(source, signal, 1);
     } catch {
-      // ACT: 下载请求负责最终结果；进度查询短暂失败只等下一次读取，不重发下载。
+      // ACT: 原请求负责最终结果；短暂断连只读回查，不重发下载或安装。
     }
   }
 }
@@ -142,10 +142,13 @@ export function runDesktopUpdate(nextAction: NonNullable<typeof desktopUpdateAct
       return observeUpdate(snapshot, source, controller.signal);
     }
     let snapshot: updateSnapshot;
-    if ((nextAction === "download" || nextAction === "apply") && desktopUpdateSnapshot.value)
-      desktopUpdateSnapshot.value = { ...desktopUpdateSnapshot.value, updating: true, updateProgress: undefined };
-    const progressController = nextAction === "download" ? new AbortController() : undefined;
-    const progressTask = progressController && observeDownloadProgress(source, AbortSignal.any([controller.signal, progressController.signal]));
+    const observesProgress = nextAction === "download" || nextAction === "apply";
+    if (observesProgress && desktopUpdateSnapshot.value) {
+      const updatePhase = nextAction === "apply" && !desktopUpdateSnapshot.value.usesSystemInstaller ? "preparingInstall" : undefined;
+      desktopUpdateSnapshot.value = { ...desktopUpdateSnapshot.value, updating: true, updatePhase, updateProgress: undefined };
+    }
+    const progressController = observesProgress ? new AbortController() : undefined;
+    const progressTask = progressController && observeUpdateProgress(source, AbortSignal.any([controller.signal, progressController.signal]));
     try {
       const { data } = await axios.post<{ data: updateSnapshot }>(`/api/desktop/update/${nextAction}`, null, {
         headers: { "x-toonflow-desktop": "1" }, signal: controller.signal,
