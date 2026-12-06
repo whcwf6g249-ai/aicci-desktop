@@ -138,7 +138,10 @@ export async function createApp({
   }));
   const { createA2aRouter } = await import("@/agent/a2a");
   app.use("/a2a", createA2aRouter());
-  app.use(express.static(webRoot));
+  const webVersionFile = resolve(webRoot, "webVersion.json");
+  app.use(express.static(webRoot, { setHeaders(response, file) {
+    if (file === webVersionFile) response.setHeader("Cache-Control", "no-store");
+  } }));
 
   // 错误处理
   app.use((err: Error & { status?: number }, request: Request, response: Response, next: NextFunction) => {

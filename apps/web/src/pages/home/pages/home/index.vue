@@ -1,5 +1,6 @@
 <template>
   <div class="homePanel">
+    <div class="communityFeature"><communitySupport featured /></div>
     <section class="creationPanel" aria-label="创建项目">
       <div class="brand">
         <el-image class="brandLogo" :src="logoUrl" fit="contain" alt="AICCI" />
@@ -64,6 +65,7 @@ import { getReadableFileMimeType, readableFileAccept } from "@toonflow/server/do
 import { getMediaMimeType } from "@toonflow/node-shared/mediaTypes";
 import type { ExplorePage, ExploreProject } from "@toonflow/server/channel";
 import { IconArrowUp, IconFolder, IconPaperclip } from "@tabler/icons-vue";
+import communitySupport from "@/components/communitySupport.vue";
 import modelPopover from "@/components/modelPopover.vue";
 import attachmentList from "@/components/agent/attachmentList.vue";
 import { createPastedTextFile, readTextAttachment } from "@/components/agent/textAttachments";
@@ -471,6 +473,8 @@ async function restoreAttachment(index: number) {
       }
     }
   }
+
+  .communityFeature { margin-bottom: 24px; }
 
   .previewSection {
     margin-bottom: 40px;

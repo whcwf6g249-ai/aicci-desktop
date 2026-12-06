@@ -2,9 +2,11 @@ import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import { lstatSync, withFileAccess } from "@toonflow/file";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import supportQr from "@toonflow/assets/communityQr.jpg" with { type: "file" };
 import { error } from "@/lib/responseFormat";
-import { findDownload, listDownloads, renderDownloadPage } from "@/downloads";
+import { findDownload, latestDownloadVersion, listDownloads, renderDownloadPage } from "@/downloads";
 
 // ACT: 设置 UPDATE_TOKEN 后所有更新文件都要求 Bearer 鉴权；未设置时保持公开，兼容本地测试。
 function readToken() {
@@ -98,13 +100,27 @@ export function createApp(publicDirectory: string) {
     res.json({ ok: true, auth: token ? "bearer" : verifyUrl ? "upstream" : "none" });
   });
 
+  const pageRevision = createHash("sha256").update(renderDownloadPage([])).digest("hex").slice(0, 16);
+  const qrFile = resolve(dirname(fileURLToPath(import.meta.url)), supportQr);
+  function downloadRelease(assets: ReturnType<typeof listDownloads>) {
+    const version = latestDownloadVersion(assets);
+    return { version, id: `${pageRevision}:${version}` };
+  }
+
+  app.get("/supportQr.jpg", async (req, res) => {
+    res.set("Cache-Control", "public, max-age=3600");
+    await serveFile(req, res, qrFile);
+  });
+
   // 客户端下载页公开访问，方便直接发给新用户；更新清单与增量补丁仍需密钥。
   app.get("/", (_req, res) => {
-    res.set("Cache-Control", "no-cache").type("html").send(renderDownloadPage(listDownloads(publicDir), mirrorBase));
+    const assets = listDownloads(publicDir);
+    res.set("Cache-Control", "no-cache").type("html").send(renderDownloadPage(assets, mirrorBase, downloadRelease(assets).id));
   });
 
   app.get("/downloads.json", (_req, res) => {
-    res.set("Cache-Control", "no-cache").json({ assets: listDownloads(publicDir), mirrorBase });
+    const assets = listDownloads(publicDir);
+    res.json({ assets, mirrorBase, release: downloadRelease(assets) });
   });
 
   app.get("/download/:name", async (req, res) => {

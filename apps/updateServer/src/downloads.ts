@@ -1,6 +1,7 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, lstatSync } from "@toonflow/file";
+import { communityGroupName, communityGroupNumber } from "@toonflow/assets/community";
+import { downloadNoticeScript } from "@/downloadNotice";
 import { join } from "node:path";
-import { lstatSync } from "@toonflow/file";
 
 export type DownloadPlatform = "windows" | "macos" | "linux" | "android";
 export type DownloadArch = "x64" | "arm64";
@@ -161,9 +162,13 @@ function renderPlatform(platform: DownloadPlatform, assets: DownloadAsset[], mir
       </section>`;
 }
 
-export function renderDownloadPage(assets: DownloadAsset[], mirrorBase = "") {
+export function latestDownloadVersion(assets: DownloadAsset[]) {
+  return assets.map(asset => asset.version).sort(compareVersion).at(-1) ?? "";
+}
+
+export function renderDownloadPage(assets: DownloadAsset[], mirrorBase = "", revision = "") {
   const mirror = mirrorBase.replace(/\/+$/, "");
-  const version = assets.map(asset => asset.version).sort(compareVersion).at(-1) ?? "";
+  const version = latestDownloadVersion(assets);
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -182,6 +187,29 @@ export function renderDownloadPage(assets: DownloadAsset[], mirrorBase = "") {
   .lead { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 15px; }
   .version { margin: 0 0 44px; text-align: center; color: var(--muted); font-size: 13px; }
   .grid { display: grid; gap: 16px; }
+  .supportCard { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 22px; padding: 18px 22px; border: 1px solid #3f5e8b; border-radius: 18px; background: linear-gradient(115deg, #172641, #151b27); }
+  .supportIcon { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 14px; color: #b2d4ff; background: #254671; }
+  .supportCopy { flex: 1 1 230px; }
+  .supportCopy h2 { margin: 0; font-size: 16px; }
+  .supportNumber { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: baseline; margin: 4px 0; }
+  .supportNumber strong { font-size: 27px; font-variant-numeric: tabular-nums; }
+  .supportCopy p, .supportNumber small { margin: 0; color: #b4c4db; font-size: 13px; }
+  .supportActions, .noticeActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .supportActions [role="status"] { width: 100%; color: var(--muted); font-size: 12px; }
+  .supportActions [role="status"]:empty { display: none; }
+  .control { color: var(--text); padding: 9px 13px; border: 1px solid #44638b; border-radius: 9px; background: #1e2b3e; font: inherit; font-size: 13px; cursor: pointer; }
+  .control:hover { background: #2a4262; }
+  .control.primary { color: #0c1830; background: #a8caff; border-color: transparent; font-weight: 650; }
+  .control:focus-visible { outline: 2px solid #a8caff; outline-offset: 2px; }
+  .supportDialog { max-width: min(388px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 18px; border: 1px solid #3f5e8b; border-radius: 16px; background: var(--panel); color: var(--text); text-align: center; }
+  .supportDialog::backdrop { background: #05090cbb; }
+  .supportDialog h2 { margin: 0 0 6px; font-size: 19px; }
+  .supportDialog p { margin: 8px 0; color: var(--muted); font-size: 13px; }
+  .supportDialog img { display: block; width: min(100%, 310px); height: auto; max-height: 65vh; object-fit: contain; background: #fff; border-radius: 8px; }
+  .supportDialog form { margin-top: 12px; }
+  .releaseNotice { position: fixed; inset-inline-end: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); padding: 16px; border: 1px solid #3f5e8b; border-radius: 12px; background: #182133; box-shadow: 0 8px 26px #05070c90; }
+  .releaseNotice p { margin: 6px 0 12px; color: #b4c4db; font-size: 13px; }
+  .noticeActions { justify-content: flex-end; }
   .card { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, rgba(255,255,255,.02), transparent), var(--panel); padding: 22px; }
   .card header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
   .platformIcon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: #20242c; font-size: 21px; }
@@ -205,21 +233,51 @@ export function renderDownloadPage(assets: DownloadAsset[], mirrorBase = "") {
   footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.9; }
   footer a { color: #a9c4ff; text-decoration: none; }
   footer a:hover { text-decoration: underline; }
-  @media (max-width: 560px) { main { padding-top: 48px; } .card { padding: 18px; } }
+  @media (max-width: 560px) { main { padding-top: 40px; } .card, .supportCard { padding: 15px; } .supportCopy { flex-basis: calc(100% - 64px); } }
 </style>
 </head>
-<body>
+<body data-release-revision="${escapeHtml(revision)}" data-release-version="${escapeHtml(version)}">
 <main>
   <div class="brand"><span class="dot"></span> AICCI</div>
   <h1>下载 AICCI 客户端</h1>
   <p class="lead">选择你的系统，安装后填入 AICCI API 密钥即可使用。</p>
   <p class="version">${version ? `最新版本 v${escapeHtml(version)}` : "安装包正在准备中"}</p>
-  <div class="grid">${platformOrder.map(platform => renderPlatform(platform, assets, mirror)).join("")}</div>
+  <section class="supportCard" aria-labelledby="communityTitle">
+    <span class="supportIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a7 7 0 0 1-7 7H8l-4 3v-6a6 6 0 0 1 6-11h3a7 7 0 0 1 7 7Z"/><path d="M8 9h8m-8 4h5"/></svg></span>
+    <div class="supportCopy">
+      <h2 id="communityTitle">AICCI 官方 QQ 群</h2>
+      <div class="supportNumber"><strong>${communityGroupNumber}</strong><small>${communityGroupName}</small></div>
+      <p>更新通知、安装答疑与客服支持</p>
+    </div>
+    <div class="supportActions">
+      <button class="control primary" type="button" data-open-support>扫码加群</button>
+      <button class="control" type="button" data-copy-group="${communityGroupNumber}">复制群号</button>
+      <span role="status" data-copy-status></span>
+    </div>
+  </section>
+  <div id="clientDownloads" class="grid">${platformOrder.map(platform => renderPlatform(platform, assets, mirror)).join("")}</div>
   <footer>
     安装包内已内置更新通道，后续版本可在客户端内直接升级。<br>
+    <button class="control" type="button" data-open-support>扫码找客服</button><br>
     接口文档：<a href="https://api.lolol1010.icu/docs/" rel="noopener">api.lolol1010.icu/docs</a>
   </footer>
 </main>
+<dialog class="supportDialog" data-support-dialog aria-labelledby="supportTitle">
+  <h2 id="supportTitle">扫码找客服</h2>
+  <p>${communityGroupName} · ${communityGroupNumber}</p>
+  <img src="supportQr.jpg" loading="lazy" alt="扫描二维码加入 AICCI 官方 QQ 群 ${communityGroupNumber}" width="1151" height="2048">
+  <p>打开 QQ 扫码或搜索群号，进群后可咨询客服。</p>
+  <form method="dialog"><button class="control" type="submit">关闭</button></form>
+</dialog>
+<section class="releaseNotice" data-release-notice aria-label="更新提醒" aria-live="polite" hidden>
+  <strong>有新版本</strong>
+  <p data-release-message></p>
+  <div class="noticeActions">
+    <button class="control" type="button" data-dismiss-update>稍后</button>
+    <button class="control primary" type="button" data-visit-update>查看下载</button>
+  </div>
+</section>
+<script>${downloadNoticeScript}</script>
 </body>
 </html>`;
 }

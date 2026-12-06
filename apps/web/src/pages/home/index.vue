@@ -72,6 +72,7 @@
     <settings ref="settingsDialog" v-model="settingsVisible" />
     <mobileConnect v-if="!publicWeb" v-model="mobileConnectVisible" />
     <workspacePicker ref="relocationPicker" hideTrigger />
+    <releaseReminder :active="activeSection === 'home' && !settingsVisible && !mobileConnectVisible && !creating && !opening" @desktopUpdate="openUpdatePanel()" />
   </div>
 </template>
 
@@ -95,6 +96,7 @@ import settings from "@/components/settings/index.vue";
 import bg from "./bg.vue";
 import workspacePicker from "./workspacePicker.vue";
 import homeAdvertisementCarousel from "./homeAdvertisementCarousel.vue";
+import releaseReminder from "@/components/releaseReminder.vue";
 import homeAccount from "./homeAccount.vue";
 import homePage from "./pages/home/index.vue";
 import projectsPage from "./pages/projects/index.vue";

@@ -107,6 +107,7 @@
     "apps/updateServer": {
       "name": "@toonflow/updateServer",
       "dependencies": {
+        "@toonflow/assets": "workspace:*",
         "@toonflow/file": "workspace:*",
         "express": "^5.2.1",
       },

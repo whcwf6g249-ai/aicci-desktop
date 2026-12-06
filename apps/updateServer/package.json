@@ -6,11 +6,12 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "build": "bun build src/index.ts --target=bun --minify --outdir build",
-    "build:node": "bun build src/index.ts --target=node --format=esm --outfile=build/node/index.js",
+    "build:node": "bun build src/index.ts --target=node --format=esm --outdir build/node",
     "publish": "bun scripts/publish.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@toonflow/assets": "workspace:*",
     "@toonflow/file": "workspace:*",
     "express": "^5.2.1"
   },

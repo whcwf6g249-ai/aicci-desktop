@@ -59,6 +59,17 @@
         <p>请从 AICCI 官网下载当前系统的完整安装包，关闭客户端后安装到原目录。</p>
         <el-button tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
         <el-button tag="a" size="small" href="https://api.lolol1010.icu" target="_blank" rel="noopener noreferrer">前往官网</el-button>
+        <communitySupport />
+      </div>
+    </el-card>
+
+    <el-card class="infoCard" shadow="never">
+      <div class="cardHeader">
+        <div class="cardLabel">
+          <icon-messages :size="20" aria-hidden="true" />
+          <span>QQ群与客服</span>
+        </div>
+        <communitySupport />
       </div>
     </el-card>
 
@@ -146,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import communitySupport from "@/components/communitySupport.vue";
 import { translate, t } from "@toonflow/i18n/vue";
 
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from "vue";

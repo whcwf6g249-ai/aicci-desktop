@@ -48,6 +48,7 @@
           <p class="failureHint">请从 AICCI 官网下载当前系统的完整安装包，关闭客户端后安装到原目录。</p>
         </div>
         <template #footer>
+          <communitySupport />
           <el-button @click="installFailureVisible = false">稍后</el-button>
           <el-button tag="a" href="https://api.lolol1010.icu" target="_blank" rel="noopener noreferrer">前往官网</el-button>
           <el-button tag="a" type="primary" :href="installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
@@ -86,6 +87,7 @@ import { useMediaCostReminder } from "@/lib/mediaCostReminder";
 import { useMcpControl } from "@/lib/mcpControl";
 import ffmpegRequired from "@/components/settings/ffmpegRequired.vue";
 import desktopQuit from "@/components/desktopQuit.vue";
+import communitySupport from "@/components/communitySupport.vue";
 import updateBox from "@/components/updateBox/index.vue";
 import { useUpdateBox } from "@/components/updateBox/useUpdateBox";
 import "element-plus/theme-chalk/dark/css-vars.css";

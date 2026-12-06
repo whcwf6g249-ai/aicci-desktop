@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "@/app";
 
-// ACT: Bun 提供 import.meta.dir，Node 只有 dirname(fileURLToPath(...))；打包成单文件后两者都要能用。
+// ACT: Bun 提供 import.meta.dir，Node 只有 dirname(fileURLToPath(...))；构建目录里的入口在两种运行时都要能用。
 const here = (import.meta as { dir?: string }).dir ?? dirname(fileURLToPath(import.meta.url));
 const publicDir = process.env.UPDATE_PUBLIC_DIR?.trim() || join(here, "..", "public");
 mkdirSync(publicDir, { recursive: true });
