@@ -38,6 +38,10 @@
           <icon-code :size="18" aria-hidden="true" />
           <span class="sidebarText">Codex 编码台</span>
         </button>
+        <button v-if="!publicWeb && !actualPlatform.isMobile && !actualPlatform.isRemoteConnection" class="sidebarItem" type="button" aria-label="互动剧导演工坊" title="互动剧导演工坊" @click="router.push('/idrama')">
+          <icon-movie :size="18" aria-hidden="true" />
+          <span class="sidebarText">互动剧导演工坊</span>
+        </button>
         <button class="sidebarItem" type="button" aria-label="音乐生成" title="音乐生成" @click="router.push('/music')">
           <icon-music :size="18" aria-hidden="true" />
           <span class="sidebarText">音乐生成</span>

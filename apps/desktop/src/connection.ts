@@ -161,6 +161,7 @@ export default async function createDesktopConnection(app: express.Express, dire
       closed = true;
       stopMobileLinkRuntime(app);
       await Promise.all([stopGateway(), stopMcpRuntime()]);
+      await app.locals.closeIdrama();
     },
   };
 }

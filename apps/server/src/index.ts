@@ -48,7 +48,7 @@ const server = app.listen(realPort, async (error?: Error) => {
 async function shutdown() {
   server.close();
   stopAicciCatalogSync();
-  await stopAutomations();
+  await Promise.all([stopAutomations(), app.locals.closeIdrama()]);
   process.exit(0);
 }
 process.once("SIGINT", shutdown);

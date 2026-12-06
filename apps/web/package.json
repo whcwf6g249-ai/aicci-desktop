@@ -6,8 +6,8 @@
     "./browserCapabilities": "./src/lib/browserCapabilities.ts"
   },
   "scripts": {
-    "dev": "vite --host",
-    "build": "vite build",
+    "dev": "bun run --cwd ../idrama build && vite --host",
+    "build": "vite build && bun run --cwd ../idrama build",
     "preview": "vite preview",
     "typecheck": "vue-tsc"
   },

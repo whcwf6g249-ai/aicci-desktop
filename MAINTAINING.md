@@ -234,3 +234,9 @@ curl -s localhost:3000/api/claudeCode                       # available: true
 - **联网搜索工具**：默认 DuckDuckGo（免密钥），可选 DeepSeek / Tavily，需要各自单独的 Key。
 - **Claude Code 权限**：以 `bypassPermissions` 运行，默认根目录限制在 `data/workspaces`；需要改源码时显式设置 `TOONFLOW_CLAUDE_CODE_ROOT`。
 - **匿名统计**：默认关闭（`privacy.dataCollectionEnabled` 为 false 才上报），保持关闭即可。
+
+### 互动剧导演工坊
+
+`apps/idrama` 保留原互动剧页面与故事工作流。AICCI 的 Web 构建同时生成 `build/web/idrama`，随桌面资源一起打包。桌面独立模式从主页打开「互动剧导演工坊」。项目、改编草稿和素材保存在用户数据目录的 `idrama` 下。旧独立版的工程可通过项目中心的备份导入迁移。
+
+剧本和视频复用 AICCI 的统一密钥。视频从当前模型目录选择参数并使用 AICCI 媒体任务；成片验证使用 AICCI 的 FFmpeg 设置。视频预算按可用的人民币报价估算，实际账单以中转站记录为准。
