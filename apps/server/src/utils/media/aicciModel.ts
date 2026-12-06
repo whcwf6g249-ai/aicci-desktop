@@ -1,4 +1,5 @@
 import { aicciVideoUpscaleModel, mediaAspectRatioPattern } from "@toonflow/providers";
+import type { MediaModel } from "@toonflow/tools-scaffold/runtime";
 import { aicciMediaType, catalogLabel, hasAicciContract } from "@/utils/ai/aicciCatalog";
 import type { CatalogField, ModelContract } from "@/utils/repair/catalog";
 
@@ -7,7 +8,7 @@ type MediaKind = "image" | "video" | "audio";
 type Scalar = string | number | boolean;
 type CatalogRule = { type: string; field: string; title: string; value: Scalar | null; props?: Record<string, number>; options?: { label: string; value: Scalar }[] };
 type ProjectedModel = Omit<ProviderModel, "type" | "rules"> & {
-  type: MediaKind; operation?: "upscale"; upscaleOptions?: { acceptsResolution: boolean; minInputDuration?: number; maxInputDuration?: number }; catalogManaged: true; catalogDetails: boolean; rules?: CatalogRule[];
+  type: MediaKind; operation?: "upscale"; upscaleOptions?: MediaModel["upscaleOptions"]; catalogManaged: true; catalogDetails: boolean; rules?: CatalogRule[];
 };
 
 const sizeNames = ["size", "image_size", "resolution"];
@@ -186,7 +187,14 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
       return {
         ...declaration,
         referenceLimits: { image: 0, audio: 0, video: 1, total: 1 },
-        upscaleOptions: { acceptsResolution: !!resolutionField && resolutionField.const === undefined, minInputDuration, maxInputDuration },
+        upscaleOptions: {
+          acceptsResolution: !!resolutionField && resolutionField.const === undefined,
+          defaultResolution: strings([resolutionField?.default])[0],
+          fixedResolution: strings([resolutionField?.const])[0],
+          resolutionRequired: resolutionField?.required === true,
+          minInputDuration,
+          maxInputDuration,
+        },
         durationResolutionMap: map,
       };
     }

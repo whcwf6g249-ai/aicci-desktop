@@ -8,7 +8,7 @@ const rules = [
   },
 ] as const;
 
-const version = "2.5.0";
+const version = "2.5.1";
 const videoUpscaleModel = "mf-video-upscale";
 // ACT: 这几款视频模型的公开接入文档只允许公网 HTTPS 链接。部分目录版本未在字段里标记格式。
 const httpsReferenceModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
@@ -363,21 +363,23 @@ async function fetchBytes(context: Context, input: { type: "url" | "base64" | "b
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function uploadReference(context: Context, input: MediaInput, catalog?: CatalogModel) {
-  const mimeType = input.mimeType || (input.type === "url" ? "application/octet-stream" : "image/png");
-  const bytes = await fetchBytes(context, input);
-  if (!bytes.byteLength) fail("参考素材内容为空，无法上传");
-  const boundary = `----aicci${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
-  const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="reference.${extension(mimeType)}"\r\nContent-Type: ${mimeType}\r\n\r\n`;
-  const tail = `\r\n--${boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nvision\r\n--${boundary}--\r\n`;
+async function uploadReference(context: Context, input: MediaInput, model: string, catalog?: CatalogModel) {
+  if (!model) fail("上传参考素材前需要指定模型名称");
   const method = catalog?.endpoints?.upload?.method?.toUpperCase() ?? "POST";
   if (method !== "POST") fail("AICCI 素材上传接口需要支持 POST");
   const uploadUrl = providerUrl(catalog?.endpoints?.upload?.path ?? "/v1/files");
   if (catalog?.endpoints?.submit?.path && uploadUrl.href === providerUrl(catalog.endpoints.submit.path).href) fail("素材上传地址与生成地址冲突");
+  const mimeType = input.mimeType || (input.type === "url" ? "application/octet-stream" : "image/png");
+  const bytes = await fetchBytes(context, input);
+  if (!bytes.byteLength) fail("参考素材内容为空，无法上传");
+  const form = new FormData();
+  form.append("model", model);
+  form.append("purpose", "vision");
+  form.append("file", new Blob([new Uint8Array(bytes)], { type: mimeType }), `reference.${extension(mimeType)}`);
   const response = await context.tool.fetch(uploadUrl, {
     method, redirect: "error",
-    headers: { Authorization: `Bearer ${apiKey(context)}`, Accept: "application/json", "Content-Type": `multipart/form-data; boundary=${boundary}` },
-    body: new Blob([head, new Uint8Array(bytes), tail]),
+    headers: authHeaders(context),
+    body: form,
     signal: context.signal,
   });
   if (!response.ok) fail(`参考素材上传失败（HTTP ${response.status}）：${await errorMessage(response)}`);
@@ -644,6 +646,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   const lastFrame = request.lastFrame as MediaInput | undefined;
   const lists = { image: images, video: videos, audio: audios, firstFrame: firstFrame ? [firstFrame] : [], lastFrame: lastFrame ? [lastFrame] : [] };
   if (!Object.values(lists).some(list => list.length)) return;
+  const model = String(request.model ?? "").trim();
   if (media && !fields.length) fail("没有读到当前模型的参考素材接入参数，请刷新模型目录后重试");
   for (const [type, count, limit] of [
     ["参考图", images.length + Number(!!firstFrame) + Number(!!lastFrame), catalog?.capabilities?.max_images],
@@ -653,7 +656,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
 
   const mediaFields = fields.filter(field => !/^(?:bool(?:ean)?|number|integer|float)$/i.test(field.type ?? ""));
   const binding = {
-    image: findField(mediaFields, ...referenceFields.image), video: findField(mediaFields, ...referenceFields.video, ...(request.model === videoUpscaleModel ? ["file", "input"] : [])),
+    image: findField(mediaFields, ...referenceFields.image), video: findField(mediaFields, ...referenceFields.video, ...(model === videoUpscaleModel ? ["file", "input"] : [])),
     audio: findField(mediaFields, ...referenceFields.audio), firstFrame: findField(mediaFields, ...referenceFields.firstFrame),
     lastFrame: findField(mediaFields, ...referenceFields.lastFrame),
   };
@@ -674,10 +677,10 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
       const format = field.format ?? field.type ?? "";
       if (!idField && /^base64$/i.test(format)) return Buffer.from(await fetchBytes(context, item)).toString("base64");
       const inline = /^data_url$/i.test(format) || typeof sampleItem === "string" && /^data:/i.test(sampleItem);
-      const urlField = !inline && (httpsReferenceModels.has(String(request.model)) || /\bHTTPS\b/i.test(field.description ?? "")
+      const urlField = !inline && (httpsReferenceModels.has(model) || /\bHTTPS\b/i.test(field.description ?? "")
         || /^(?:url|uri|https_url)$/i.test(format) || typeof sampleItem === "string" && /^https:\/\//i.test(sampleItem));
       if (idField || urlField && (item.type !== "url" || !/^https:\/\//i.test(item.url ?? ""))) {
-        const uploaded = await uploadReference(context, item, catalog);
+        const uploaded = await uploadReference(context, item, model, catalog);
         const value = idField ? uploaded.id : uploaded.url;
         if (!value) fail(idField ? "AICCI 素材上传接口未返回文件 ID"
           : "当前模型只收公网 HTTPS 参考链接，AICCI 素材接口未返回可用地址");
@@ -697,7 +700,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
       continue;
     }
     if (!validWireName(field.name)) fail("模型声明了无效的参考素材字段");
-    const upscaleVideo = request.model === videoUpscaleModel && kind === "video";
+    const upscaleVideo = model === videoUpscaleModel && kind === "video";
     const arrayField = /^(?:array|list)(?:$|[<\[])/i.test(field.type ?? "") || /\[\]$/.test(field.type ?? "")
       || Array.isArray(catalog?.request?.sample?.[field.name]);
     const single = kind === "firstFrame" || kind === "lastFrame" || !(typeof field.max_items === "number" && field.max_items > 1)
@@ -720,7 +723,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   ordered.push(...mixedSlots.values());
   const references: { upload_id: string; index: number }[] = [];
   for (const [index, item] of ordered.entries()) {
-    const upload = await uploadReference(context, item, catalog);
+    const upload = await uploadReference(context, item, model, catalog);
     if (!upload.id) fail("参考素材上传未返回文件标识");
     references.push({ upload_id: upload.id, index });
   }
