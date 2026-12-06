@@ -153,7 +153,9 @@ export async function readReference(cwd: string, reference: MediaReference, medi
 
 async function downloadAsset(url: string, signal?: AbortSignal) {
   if (!/^https?:\/\//i.test(url)) invalid("生成结果必须使用 HTTP 或 HTTPS 地址");
-  const response = await fetch(url, { signal });
+  const timeout = AbortSignal.timeout(120_000);
+  const downloadSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const response = await fetch(url, { signal: downloadSignal });
   if (!response.ok) {
     await response.body?.cancel();
     throw Object.assign(new Error(t`下载生成结果失败（HTTP ${response.status}）`), {
@@ -170,7 +172,7 @@ async function downloadAsset(url: string, signal?: AbortSignal) {
   let size = 0;
   try {
     while (true) {
-      signal?.throwIfAborted();
+      downloadSignal.throwIfAborted();
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
@@ -275,6 +277,7 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     : entry ? projectAicciModel(entry) : undefined;
   if (!resume && (!allowed || allowed.type !== mediaType)) invalid("所选媒体模型不存在或当前密钥没有使用权限，请同步目录后重选");
   const contract = aicci ? await getAicciMediaContract(request.modelId) : undefined;
+  if (!resume && entry && !Array.isArray(contract?.request?.fields)) invalid("暂时无法读取所选模型的接入参数，请刷新模型目录后重试");
   const upscaling = aicci && request.modelId === aicciVideoUpscaleModel;
   if (!resume && upscaling) {
     if (mediaType !== "video" || request.videos?.length !== 1 || request.images?.length || request.audios?.length || request.firstFrame || request.lastFrame) {
@@ -334,9 +337,9 @@ export async function getMediaPrice(directory: string | undefined, mediaType: "i
     const quote = await modelGateway.quoteRequest(mediaType, request.providerId, request.modelId, request);
     return { ...quote, price: `${quote.amount} ${quote.currency}`, tips: translateMessage("平台售价，按实际用量结算"), totalAmount: getQuoteTotal(quote.amount) };
   }
-  const { provider, contract } = await configuredProvider(request, mediaType, signal, directory);
+  const { provider, request: upstreamRequest, contract } = await configuredProvider(request, mediaType, signal, directory);
   if (!provider.getPrice || isAicciProvider(request.providerId) && (!contract?.pricing && !contract?.endpoints?.price && !contract?.endpoints?.quote)) return null;
-  const prepared = await preparePriceRequest(directory, mediaType, request, signal);
+  const prepared = await preparePriceRequest(directory, mediaType, upstreamRequest, signal);
   signal?.throwIfAborted();
   // 参考视频提交前会被截取时，按截取后的时长估价，不超过文件实际时长。
   if (prepared.type === "video" && videoDurations) prepared.videos = prepared.videos?.map((video, index) => videoDurations[index] === undefined ? video

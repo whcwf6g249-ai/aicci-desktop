@@ -13,9 +13,9 @@ type ProjectedModel = Omit<ProviderModel, "type" | "rules"> & {
 
 const sizeNames = ["size", "image_size", "resolution"];
 const ratioNames = ["aspect_ratio", "ratio"];
-const imageNames = ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference"];
+const imageNames = ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference", "image_id", "image_upload_id"];
 const videoNames = ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video", "source_video", "source_video_url", "input_video_url", "video_file", "video_id", "video_upload_id"];
-const audioNames = ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio"];
+const audioNames = ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio", "audio_id", "audio_upload_id"];
 const firstNames = ["first_frame", "start_frame", "first_frame_url", "start_image", "first_image", "first_image_url"];
 const lastNames = ["last_frame", "end_frame", "last_frame_url", "end_image", "last_image", "last_image_url"];
 const mixedNames = ["references", "reference_files"];
@@ -40,16 +40,22 @@ function numbers(value: unknown) {
 }
 
 function findField(fields: CatalogField[], names: string[]) {
-  return names.flatMap(name => fields.filter(field => field.name === name || field.aliases?.includes(name)))[0];
+  for (const name of names) {
+    const field = fields.find(field => field.name === name);
+    if (field) return field;
+  }
+  return fields.find(field => names.some(name => field.aliases?.includes(name)));
 }
 
 function limit(value: unknown) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 64) : undefined;
 }
 
-function slotLimit(field?: CatalogField) {
+function slotLimit(field?: CatalogField, sample?: Record<string, unknown>) {
   if (!field) return;
-  return limit(field.max_items) ?? (/^(string|url|image|video|audio)$/i.test(field.type ?? "") ? 1 : undefined);
+  const array = Array.isArray(sample?.[field.name]) || /^(?:array|list)(?:$|[<\[])/i.test(field.type ?? "") || /\[\]$/.test(field.type ?? "");
+  return limit(field.max_items) ?? (!array && (/^(?:string|url|uri|https_url|image|video|audio|file|file_id|upload_id|base64|data_url)$/i.test(field.type ?? "")
+    || /(?:^|_)(?:image|video|audio)(?:_url|_id|_upload_id)?$/i.test(field.name)) ? 1 : undefined);
 }
 
 function videoMode(capabilities: ModelContract["capabilities"], limits: MediaReferenceLimits, unknownLimit: boolean, first?: CatalogField, last?: CatalogField, mixed?: CatalogField) {
@@ -132,7 +138,7 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
   const mixed = findField(fields, mixedNames);
   const refLimit = (value: unknown, field: CatalogField | undefined, frames?: number) => {
     const declared = limit(value);
-    const fieldLimit = frames || slotLimit(field);
+    const fieldLimit = frames || slotLimit(field, entry.request?.sample);
     if (declared !== undefined && fieldLimit !== undefined) return Math.min(declared, fieldLimit);
     return declared ?? fieldLimit ?? (detailed && !mixed && !field ? 0 : undefined);
   };
@@ -140,7 +146,7 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
     image: refLimit(caps?.max_images, image, !image ? Number(Boolean(first)) + Number(Boolean(last)) : 0),
     video: refLimit(caps?.max_videos, video),
     audio: refLimit(caps?.max_audios, audio),
-    total: limit(caps?.max_references) ?? (!image && !video && !audio && !first && !last ? slotLimit(mixed) : undefined),
+    total: limit(caps?.max_references) ?? (!image && !video && !audio && !first && !last ? slotLimit(mixed, entry.request?.sample) : undefined),
   };
   const declaration: ProjectedModel = {
     id: entry.id, label: catalogLabel(entry), type, ...(upscale ? { operation: "upscale" } : {}), catalogManaged: true, catalogDetails: detailed,
