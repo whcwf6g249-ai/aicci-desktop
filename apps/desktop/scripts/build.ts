@@ -24,6 +24,9 @@ if (!["darwin", "win32", "linux"].includes(process.platform) || !["x64", "arm64"
   throw new Error("桌面构建需要 Windows、macOS 或 Linux 的 x64/arm64 环境。");
 }
 if (mode === "dev") process.env.TOONFLOW_DATA_DIR = resolve(projectDir, "data");
+if (isWindows && mode !== "dev" && !existsSync(resolve(projectDir, "apps/server/resources/claude-code/claude.exe"))) {
+  throw new Error("缺少 Windows 原生 Claude Code，请先运行 bun scripts/aicci/setup-claude-code.mjs。");
+}
 if (isMac) {
   const startupTarget = process.arch === "x64" ? "macX64" : "macArm64";
   for (const name of ["libthorvg.dylib", "nativeSplash.dylib"]) {
