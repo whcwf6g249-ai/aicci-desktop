@@ -102,10 +102,20 @@ export async function ensureAicciCatalog() {
   if (!cached) await updating;
 }
 
-export function getAicciCatalogModels() {
+function currentTextCatalog() {
   const apiKey = getAicciApiKey();
   if (!apiKey || snapshot?.key !== cacheKey(apiKey)) return;
-  return [...snapshot.models.values()].filter(model => model.category === "chat" && !aicciMediaType(model.category, model.endpoints?.submit?.path, model.id))
+  return [...snapshot.models.values()].filter(model => model.category === "chat" && !aicciMediaType(model.category, model.endpoints?.submit?.path, model.id));
+}
+
+export function getAicciCatalogModels() {
+  return currentTextCatalog()?.map(model => ({ id: model.id, label: catalogLabel(model) }));
+}
+
+export function getAicciChatModels() {
+  return currentTextCatalog()?.filter(model => model.primary_protocol === "openai-chat"
+    || Array.isArray(model.protocols) && model.protocols.includes("openai-chat")
+    || /\/chat\/completions\/?$/.test(model.endpoints?.submit?.path ?? ""))
     .map(model => ({ id: model.id, label: catalogLabel(model) }));
 }
 

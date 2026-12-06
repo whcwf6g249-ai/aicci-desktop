@@ -29,7 +29,7 @@ const STREAM_IDLE_MS = 60_000;
 
 export async function fetchLlmStatus(): Promise<LlmStatus> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const res = await studioFetch(`${serverBase()}/api/llm/status`, { signal: controller.signal });
     if (!res.ok) throw new Error(`status ${res.status}`);
@@ -46,6 +46,7 @@ interface LlmChatOptions {
   temperature?: number;
   maxTokens?: number;
   model?: string;
+  signal?: AbortSignal;
   onDelta?: (chunk: string) => void;
   onReasoning?: (chunk: string) => void;
 }
@@ -57,6 +58,7 @@ type ChatEvent =
 
 export async function llmChat(messages: LlmMessage[], options: LlmChatOptions = {}): Promise<LlmChatResult> {
   const controller = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const resetIdle = () => {
     clearTimeout(timer);
@@ -75,7 +77,7 @@ export async function llmChat(messages: LlmMessage[], options: LlmChatOptions = 
         model: options.model,
         stream: true,
       }),
-      signal: controller.signal,
+      signal,
     });
     resetIdle();
     if (!res.ok) {
@@ -92,7 +94,7 @@ export async function llmChat(messages: LlmMessage[], options: LlmChatOptions = 
     if (!res.body) throw new Error('LLM 代理没有返回流式响应体');
 
     const chunks: string[] = [];
-    for await (const frame of readSse(res.body, { signal: controller.signal, onBytes: resetIdle })) {
+    for await (const frame of readSse(res.body, { signal, onBytes: resetIdle })) {
       if (!frame.trim()) continue;
       let event: ChatEvent | null;
       try {
@@ -117,7 +119,7 @@ export async function llmChat(messages: LlmMessage[], options: LlmChatOptions = 
     }
     throw new Error('与 LLM 代理的连接在生成完成前中断');
   } catch (err) {
-    if (controller.signal.aborted) throw controller.signal.reason;
+    if (signal.aborted) throw signal.reason;
     if (err instanceof TypeError) throw new Error('与 LLM 代理的连接失败或中断');
     throw err;
   } finally {

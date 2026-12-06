@@ -15,11 +15,11 @@ import { uid } from './ids';
 import { generateCharacterDataUrl, generateKeyframeDataUrl, generatePosterDataUrl, generateSceneDataUrl } from './media';
 
 export const DEFAULT_MODELS = {
-  videoModel: 'seedance-2.5-fast',
-  imageModel: 'seedream-4',
-  chatModel: 'ak-gpt-6.2-sol',
-  ttsModel: 'indextts-2',
-  musicModel: 'suno-v5',
+  videoModel: '',
+  imageModel: '',
+  chatModel: '',
+  ttsModel: '',
+  musicModel: '',
 };
 
 export interface TemplateOption {

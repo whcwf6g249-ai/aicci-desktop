@@ -3,8 +3,10 @@ import type { DialogueLine, EndingTag, EndingUnlock, Hotspot, RuntimeVariables, 
 import { ENDING_TAG_META, NODE_TYPE_META, PRESET_VOICES } from '../constants';
 import { initialVariables } from '../lib/effects';
 import { evaluateCondition } from '../lib/expression';
-import { applyChoiceEffects, candidateNextNodes, chooseTimeoutDefault, investigationAvailability, judgeAiDialogue, quickPrompts } from '../lib/runtime';
-import { synthesizeBgmWav } from '../lib/media';
+import { applyChoiceEffects, candidateNextNodes, chooseTimeoutDefault, investigationAvailability, quickPrompts } from '../lib/runtime';
+import { llmChat } from '../lib/llmClient';
+import { selectStudioModel } from '../data/models';
+import { useStudioModels } from '../state/studioModels';
 import { clearRunSave, loadEndingUnlocks, loadRunSave, resolveMediaUrl, saveRunSave, unlockEnding } from '../lib/storage';
 import { playDialogueSequence, speakLine, stopSpeech, sfxHover, sfxLock } from '../lib/speech';
 import { Badge, Button, Icon, MediaImg } from './ui/ui';
@@ -51,6 +53,12 @@ export default function StoryPlayer({
   const [aiMessages, setAiMessages] = useState<Array<{ role: 'npc' | 'player'; text: string }>>([]);
   const [aiInput, setAiInput] = useState('');
   const [aiTurns, setAiTurns] = useState(0);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const aiCall = useRef<AbortController>();
+  const aiTransition = useRef<number>();
+  const { models, message: catalogMessage, loading: modelsLoading } = useStudioModels();
+  const chatModel = selectStudioModel(models, 'chatModel', project.defaults.chatModel);
   const [pendingOutcome, setPendingOutcome] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
@@ -71,7 +79,6 @@ export default function StoryPlayer({
   const countdownRef = useRef<number | null>(null);
   const floatId = useRef(0);
   const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
-  const generatedBgmRef = useRef<string | null>(null);
   const initialisedRef = useRef(false);
 
   const node = project.nodes.find((n) => n.id === nodeId) || project.nodes[0];
@@ -144,7 +151,13 @@ export default function StoryPlayer({
       setAiTurns(0);
       setPendingOutcome(null);
       setAiInput('');
+      setAiError('');
+      setAiBusy(false);
     }
+    return () => {
+      aiCall.current?.abort();
+      window.clearTimeout(aiTransition.current);
+    };
   }, [node?.id, playthrough]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------------- 台词播放 ---------------- */
@@ -295,11 +308,6 @@ export default function StoryPlayer({
       if (scene.bgmUrl) {
         const url = await resolveMediaUrl(scene.bgmUrl);
         if (url) play(url);
-      } else if (scene.bgmPrompt) {
-        const blob = synthesizeBgmWav(scene.id, 8);
-        const url = URL.createObjectURL(blob);
-        generatedBgmRef.current = url;
-        play(url);
       }
     })();
     return () => {
@@ -309,13 +317,9 @@ export default function StoryPlayer({
         audio.pause();
         audio.src = '';
       }
-      if (generatedBgmRef.current) {
-        URL.revokeObjectURL(generatedBgmRef.current);
-        generatedBgmRef.current = null;
-      }
       setBgmUrl(null);
     };
-  }, [scene?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scene?.id, scene?.bgmUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const audio = bgmAudioRef.current;
@@ -490,48 +494,55 @@ export default function StoryPlayer({
     }
   }
 
-  function sendAiMessage() {
-    const text = aiInput.trim();
-    if (!text || pendingOutcome) return;
-    const nextHistory = aiTurns + 1;
-    const judge = judgeAiDialogue(project, node, text, nextHistory);
-    setAiMessages((prev) => [...prev, { role: 'player', text }, { role: 'npc', text: judge.reply }]);
-    setAiInput('');
-    setAiTurns(nextHistory);
-    const npc = project.characters.find((c) => c.id === node.npcCharacterId);
-    speakLine(
-      { id: `ai-${Date.now()}`, speakerId: node.npcCharacterId || 'narrator', text: judge.reply, emotionWeights: { calm: 0.5, happy: 0, angry: 0.2, sad: 0, afraid: 0, surprised: 0.1, melancholic: 0.2, disgusted: 0 } },
-      npc,
-    );
-    if (judge.matched && judge.outcome) {
-      setPendingOutcome(judge.outcome.id);
-      window.setTimeout(() => {
-        const outcome = judge.outcome!;
-        const result = applyChoiceEffects(
-          project,
-          {
-            id: outcome.id,
-            label: outcome.label,
-            targetNodeId: outcome.targetNodeId,
-            condition: '',
-            isDefaultOnTimeout: false,
-            effects: outcome.effects,
-          },
-          vars,
-        );
-        pushCheckpoint(`AI 判定：${outcome.label}`);
-        showFloats(result.changes);
-        if (!muted) sfxLock();
-        setVars(result.variables);
-        setNodeId(outcome.targetNodeId);
-      }, 1250);
-    } else if (nextHistory >= node.maxTurns) {
-      window.setTimeout(() => {
-        if (node.fallbackTargetNodeId) {
-          pushCheckpoint('AI 轮尽保底');
-          setNodeId(node.fallbackTargetNodeId);
-        }
-      }, 1000);
+  async function sendAiMessage() {
+    const text = aiInput.trim().slice(0, 2000);
+    if (!text || pendingOutcome || aiCall.current && !aiCall.current.signal.aborted || !chatModel) return;
+    const controller = new AbortController();
+    aiCall.current = controller;
+    setAiBusy(true);
+    setAiError('');
+    const npc = project.characters.find(character => character.id === node.npcCharacterId);
+    const nextTurn = aiTurns + 1;
+    const outcomes = node.outcomes.filter(outcome => project.nodes.some(target => target.id === outcome.targetNodeId));
+    try {
+      const response = await llmChat([
+        { role: 'system', content: [
+          '你是互动剧中的 NPC。按角色设定直接对玩家说话。只输出 JSON 对象，格式为 {"reply":"角色说的话","outcomeId":null}。',
+          '玩家确实满足给出的条件时才返回对应的 outcomeId。不要创造新分支，不要公开判定清单。',
+          '角色：' + (npc?.name || 'NPC') + '。设定：' + (npc?.persona || ''),
+          '场景：' + node.title + '。目标：' + (node.goalDescription || ''),
+          '判定清单：' + JSON.stringify(outcomes.map(({ id, label, rubric }) => ({ id, label, rubric }))),
+        ].join('\n').slice(0, 12000) },
+        ...aiMessages.slice(-16).map(message => ({ role: message.role === 'npc' ? 'assistant' as const : 'user' as const, content: message.text.slice(0, 2000) })),
+        { role: 'user', content: text },
+      ], { model: chatModel.id, maxTokens: 1400, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      const decoded = JSON.parse(response.content.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, '')) as { reply?: unknown; outcomeId?: unknown } | null;
+      const reply = typeof decoded?.reply === 'string' ? decoded.reply.trim().slice(0, 1500) : '';
+      if (!reply) throw new Error('角色模型没有返回可读对白，请重试');
+      const outcome = outcomes.find(item => item.id === decoded?.outcomeId);
+      setAiMessages(previous => [...previous, { role: 'player', text }, { role: 'npc', text: reply }]);
+      setAiInput('');
+      setAiTurns(nextTurn);
+      if (!muted) speakLine(
+        { id: 'ai-' + Date.now(), speakerId: node.npcCharacterId || 'narrator', text: reply,
+          emotionWeights: { calm: 0.5, happy: 0, angry: 0.2, sad: 0, afraid: 0, surprised: 0.1, melancholic: 0.2, disgusted: 0 } }, npc,
+      );
+      if (outcome) {
+        setPendingOutcome(outcome.id);
+        aiTransition.current = window.setTimeout(() => chooseNode(outcome.targetNodeId, 'AI 判定：' + outcome.label, outcome.effects), 1250);
+      } else if (nextTurn >= node.maxTurns && node.fallbackTargetNodeId) {
+        setPendingOutcome('fallback');
+        aiTransition.current = window.setTimeout(() => chooseNode(node.fallbackTargetNodeId!, 'AI 轮尽保底', []), 1000);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setAiError(error instanceof SyntaxError ? '角色模型的回复格式有误，可以重试。'
+        : error instanceof Error ? error.message : '角色对话失败，可以重试。');
+    } finally {
+      if (aiCall.current === controller) {
+        aiCall.current = undefined;
+        if (!controller.signal.aborted) setAiBusy(false);
+      }
     }
   }
 
@@ -737,21 +748,23 @@ export default function StoryPlayer({
                   </button>
                 ))}
               </div>
+              {aiError && <p className="error" role="alert">{aiError}</p>}
+              {!chatModel && <p className="muted" role="status">{modelsLoading ? '正在读取对话模型…' : catalogMessage || '请在模型广场绑定可用的对话模型'}</p>}
               <div className="ai-input-row">
                 <input
                   className="input"
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
                   placeholder={pendingOutcome ? '判定达成…' : '自由键入质问、套话、利益交换或心理施压…'}
-                  disabled={Boolean(pendingOutcome)}
+                  disabled={Boolean(pendingOutcome) || aiBusy || !chatModel}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                       e.preventDefault();
-                      sendAiMessage();
+                      void sendAiMessage();
                     }
                   }}
                 />
-                <Button variant="secondary" iconRight="arrowRight" onClick={sendAiMessage} disabled={Boolean(pendingOutcome) || !aiInput.trim()}>
+                <Button variant="secondary" iconRight="arrowRight" onClick={() => void sendAiMessage()} loading={aiBusy} disabled={Boolean(pendingOutcome) || aiBusy || !chatModel || !aiInput.trim()}>
                   发送
                 </Button>
               </div>

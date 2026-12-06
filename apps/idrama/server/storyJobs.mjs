@@ -136,7 +136,7 @@ export function createStoryJobs(db, llm, { loadWorkflow = () => import('../src/l
           saveProgress.run(JSON.stringify(progress), row.id);
         };
         publish();
-        const requestedModel = input.model || llm.status().model;
+        const requestedModel = input.model || (await llm.status()).model;
         let response;
         try {
           response = await llm.chatStream({

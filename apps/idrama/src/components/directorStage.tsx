@@ -2,9 +2,11 @@ import { videoOptions } from '../lib/videoClient';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Hotspot, StoryNode } from '../types';
 import { QUALITY_META, SHOT_PRESETS, SHOT_TYPE_META, VIDEO_MODE_META } from '../constants';
-import { getModel, quoteJob } from '../data/models';
 import { useStudio } from '../state/studioContext';
 import { useRenderQueue } from '../state/renderQueueStore';
+import { useStudioModels } from '../state/studioModels';
+import { selectStudioModel } from '../data/models';
+import { llmChat } from '../lib/llmClient';
 import { composeImagePrompt, composeVideoPrompt, dialogueTotalSeconds, nodeCharacters, nodeScene } from '../lib/promptUtils';
 import { alignDuration, expandImagePrompt, rewriteVideoPrompt } from '../lib/promptAI';
 import { compressImageFile } from '../lib/media';
@@ -24,6 +26,9 @@ type Panel = 'keyframe' | 'video' | 'voice' | 'branch';
 export default function DirectorStage({ node, onSelect }: { node: StoryNode; onSelect: (id: string) => void }) {
   const { project, updateNode, setNodeType, mutate, toast, addNode } = useStudio();
   const { enqueue, videoStatus } = useRenderQueue();
+  const { models } = useStudioModels();
+  const [promptBusy, setPromptBusy] = useState(false);
+  const promptCall = useRef<AbortController>();
   const [panel, setPanel] = useState<Panel>('keyframe');
   const [safeFrames, setSafeFrames] = useState(false);
   const [addHotspot, setAddHotspot] = useState(false);
@@ -42,11 +47,12 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
   const scene = nodeScene(project, node);
   const chars = nodeCharacters(project, node);
   const videoSrc = useMediaSrc(node.videoUrl);
-  const imageModel = getModel(imageModelId || project.defaults.imageModel, 'image');
-  const imageQuote = quoteJob({ type: 'node_keyframe', model: imageModel, quality: node.quality, count });
   const videoQuote = videoStatus?.quote;
   const activeVideoOptions = videoOptions(videoStatus?.available ? videoStatus : null, project.aspect, node.durationSec);
-  const resolution = node.videoResolution || (activeVideoOptions.resolutions.includes(node.quality) ? node.quality : activeVideoOptions.resolutions[0]) || '';
+  const minDuration = activeVideoOptions.durations[0] ?? 3;
+  const maxDuration = activeVideoOptions.durations[activeVideoOptions.durations.length - 1] ?? 30;
+  const resolution = activeVideoOptions.resolutions.find(value => value === node.videoResolution)
+    || activeVideoOptions.resolutions.find(value => value === node.quality) || activeVideoOptions.resolutions[0] || '';
   const lines = node.dialogue;
   const line = lines[Math.min(selectedLine, Math.max(0, lines.length - 1))];
   const parentEdge = useMemo(() => {
@@ -61,6 +67,8 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
   useEffect(() => {
     setSelectedLine(0);
     setEditingSubtitle(false);
+    setPromptBusy(false);
+    return () => promptCall.current?.abort();
   }, [node.id]);
 
   useEffect(() => {
@@ -109,7 +117,37 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
   const runJob = (input: Parameters<typeof enqueue>[0]) => {
     const res = enqueue(input);
     if (!res.ok) toast(res.error || '任务提交失败', 'error');
-    else toast(input.targetLabel, 'success');
+    else toast('正在向 AICCI 提交生成任务', 'info');
+  };
+
+  const refinePrompt = async (kind: 'image' | 'video') => {
+    if (promptCall.current && !promptCall.current.signal.aborted) return;
+    const model = selectStudioModel(models, 'chatModel', project.defaults.chatModel);
+    if (!model) {
+      toast('请先在模型广场选择可用的编剧模型', 'error');
+      return;
+    }
+    const controller = new AbortController();
+    promptCall.current = controller;
+    setPromptBusy(true);
+    try {
+      const key = kind === 'image' ? 'imagePrompt' : 'videoPrompt';
+      const original = node[key];
+      const draft = kind === 'image' ? expandImagePrompt(project, node) : rewriteVideoPrompt(project, node);
+      const response = await llmChat([
+        { role: 'system', content: '你是互动剧分镜导演。根据构图与镜头参考改写提示词，保留人物、台词和剧情事实。只输出中文提示词正文。' },
+        { role: 'user', content: ('场次：' + node.title + '\n原提示词：' + original + '\n分镜参考：' + draft).slice(0, 12000) },
+      ], { model: model.id, maxTokens: 1800, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      updateNode(node.id, current => current[key] === original ? { [key]: response.content.trim() } : {});
+    } catch (error) {
+      if (!controller.signal.aborted) toast(error instanceof Error ? error.message : '提示词生成失败', 'error');
+    } finally {
+      if (promptCall.current === controller) {
+        promptCall.current = undefined;
+        if (!controller.signal.aborted) setPromptBusy(false);
+      }
+    }
   };
 
   const generateKeyframe = () => {
@@ -118,7 +156,7 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
       targetId: node.id,
       targetLabel: `已提交「${node.title}」首帧${count > 1 ? ` ${count} 连抽` : ''}`,
       nodeId: node.id,
-      modelId: imageModel.id,
+      modelId: imageModelId,
       payload: { count, quality: node.quality, prompt: node.imagePrompt },
     });
   };
@@ -444,7 +482,7 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
                   />
                 </div>
                 <div className="kp-mid-actions">
-                  <Button size="sm" variant="ghost" icon="wand" onClick={() => updateNode(node.id, { imagePrompt: expandImagePrompt(project, node) })}>
+                  <Button size="sm" variant="ghost" icon="wand" loading={promptBusy} onClick={() => void refinePrompt('image')}>
                     AI 扩写构图词
                   </Button>
                   <Button size="sm" variant="ghost" icon="eye" onClick={() => setComposedOpen((v) => !v)}>
@@ -582,8 +620,8 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
                     />
                   </div>
                   <div className="vp-actions">
-                    <Button size="sm" variant="ghost" icon="spark" onClick={() => updateNode(node.id, { videoPrompt: rewriteVideoPrompt(project, node) })}>
-                      {node.videoMode === 'r2v_multishot' ? 'AI 多镜快切重写' : 'AI 看首帧重写'}
+                    <Button size="sm" variant="ghost" icon="spark" loading={promptBusy} onClick={() => void refinePrompt('video')}>
+                      AI 重写调度词
                     </Button>
                     <select
                       className="select select-sm"
@@ -627,10 +665,10 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
                             if (n.type !== 'ending') n.videoPrompt = rewriteVideoPrompt(draft, n);
                           }
                         });
-                        toast('已并发精修全剧视频调度词', 'success');
+                        toast('已为非结局场次应用调度词模板', 'success');
                       }}
                     >
-                      精修全剧词
+                      套用全剧模板
                     </Button>
                   </div>
                   <details className="vp-live-prompt studio-disclosure">
@@ -654,10 +692,10 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
                       <input
                         className="input input-sm mono"
                         type="number"
-                        min={3}
-                        max={30}
+                        min={minDuration}
+                        max={maxDuration}
                         value={node.durationSec}
-                        onChange={(e) => updateNode(node.id, { durationSec: Math.max(3, Math.min(30, Number(e.target.value) || 5)) })}
+                        onChange={(e) => updateNode(node.id, { durationSec: Math.max(minDuration, Math.min(maxDuration, Number(e.target.value) || minDuration)) })}
                       />
                       <Button size="sm" variant="ghost" icon="clock" onClick={() => updateNode(node.id, { durationSec: alignDuration(node) })}>对齐</Button>
                       <span className="muted tiny">台词约 {dialogueTotalSeconds(node).toFixed(1)}s</span>
@@ -674,7 +712,7 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
                     <label className="field-label" htmlFor="directorVideoModel">AICCI 视频模型</label>
                     <select id="directorVideoModel" className="input input-sm" value={project.videoModelId || ''}
                       onChange={event => mutate(draft => { draft.videoModelId = event.target.value || undefined; })}>
-                      <option value="">自动选择{videoStatus?.modelName ? ` · ${videoStatus.modelName}` : ''}</option>
+                      <option value="">跟随剧目默认{!project.videoModelId && videoStatus?.modelName ? ` · ${videoStatus.modelName}` : ''}</option>
                       {project.videoModelId && !videoStatus?.choices.some(choice => choice.modelId === project.videoModelId) &&
                         <option value={project.videoModelId}>上次选择的模型（当前不可用）</option>}
                       {videoStatus?.choices.map(choice => <option key={choice.modelId} value={choice.modelId}>{choice.modelName}</option>)}
@@ -805,7 +843,7 @@ export default function DirectorStage({ node, onSelect }: { node: StoryNode; onS
         {(panel === 'keyframe' || panel === 'video') && (
           <footer className="studio-production-foot">
             {panel === 'keyframe' ? (
-              <Button variant="primary" icon="wand" onClick={generateKeyframe}>生成首帧 · ¥{imageQuote.toFixed(2)}</Button>
+              <Button variant="primary" icon="wand" onClick={generateKeyframe}>生成首帧</Button>
             ) : (
               <Button variant="primary" icon="video" onClick={generateVideo}>
                 开拍视频{videoQuote != null && ` · 预估 ¥${videoQuote.toFixed(2)}`}

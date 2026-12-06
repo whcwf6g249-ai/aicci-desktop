@@ -265,7 +265,7 @@ async function snapshot(task: MediaTask, owner?: AuthIdentity | null) {
   const { taskId, state, nodeId, canvasPath, result } = task.record;
   const data = owner?.role === "user" ? undefined : publicData(task);
   const upstreamTaskIds = !task.record.modelRouteCipher && isAicciProvider(task.record.request?.providerId)
-    && ["aicciImage", "aicciVideo", "aicciSuno"].includes(String(data?.kind))
+    && ["aicciImage", "aicciVideo", "aicciAudio", "aicciSuno"].includes(String(data?.kind))
     ? [...new Set([data?.taskId, ...(Array.isArray(data?.taskIds) ? data.taskIds : [])].filter((value): value is string =>
       typeof value === "string" && /^[A-Za-z0-9_.:-]{1,256}$/.test(value)))].slice(0, 64) : [];
   return { taskId, state, resumable: await resumable(task), nodeId, canvasPath,

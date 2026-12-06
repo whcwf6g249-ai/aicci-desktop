@@ -125,7 +125,7 @@ export default function RefineStudioModal({
     }));
     const res = enqueueMany(inputs);
     if (!res.ok) toast(res.error || '提交失败', 'error');
-    else toast(`已并发 4 连抽，合计 ¥${res.total.toFixed(2)}`, 'success');
+    else toast(`已并发 4 连抽，正在等待接单`, 'success');
   };
 
   const generateVideos = () => {
@@ -134,12 +134,11 @@ export default function RefineStudioModal({
       targetId: node.id,
       targetLabel: `${node.title} · 视频候选 ${i + 1}`,
       nodeId: node.id,
-      modelId: project.defaults.videoModel,
       payload: { durationSec: node.durationSec, quality: node.quality, videoMode: node.videoMode },
     }));
     const res = enqueueMany(inputs);
     if (!res.ok) toast(res.error || '提交失败', 'error');
-    else toast(`已并发 2 条视频候选，合计 ¥${res.total.toFixed(2)}`, 'success');
+    else toast(`已并发 2 条视频候选，正在等待接单`, 'success');
   };
 
   const synthesizeLine = () => {
@@ -172,7 +171,7 @@ export default function RefineStudioModal({
         l.startMs = cursor;
         l.endMs = cursor + duration;
         l.durationMs = duration;
-        l.ttsReady = true;
+        l.ttsReady = Boolean(l.audioUrl);
         cursor = l.endMs + 180;
       }
     });

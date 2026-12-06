@@ -196,7 +196,7 @@ async function serveMedia(req, res, file, media) {
   else await pipeline(createReadStream(file, { start, end }), res);
 }
 
-export async function openStudio({ dataDir, llm, video: videoAdapter }) {
+export async function openStudio({ dataDir, llm, video: videoAdapter, catalog }) {
   await ensureDirectory(dataDir);
   await ensureDirectory(path.join(dataDir, 'media'));
   const dbPath = path.join(dataDir, 'idrama.sqlite');
@@ -222,7 +222,13 @@ export async function openStudio({ dataDir, llm, video: videoAdapter }) {
       }
 
       if (pathname === '/api/llm/status' && req.method === 'GET') {
-        json(res, 200, llm.status());
+        json(res, 200, await llm.status());
+        return;
+      }
+
+      if (pathname === '/api/models' && req.method === 'GET') {
+        res.setHeader('Cache-Control', 'no-store');
+        json(res, 200, await catalog(new URL(req.url, 'http://localhost').searchParams.get('fresh') === '1'));
         return;
       }
 
@@ -272,7 +278,7 @@ export async function openStudio({ dataDir, llm, video: videoAdapter }) {
         return;
       }
 
-      const videoRoute = /^\/api\/projects\/([A-Za-z0-9_-]+)\/video-jobs(?:\/([A-Za-z0-9_-]+)\/(cancel|resume))?$/.exec(pathname);
+      const videoRoute = /^\/api\/projects\/([A-Za-z0-9_-]+)\/(?:media|video)-jobs(?:\/([A-Za-z0-9_-]+)\/(cancel|resume))?$/.exec(pathname);
       if (pathname === '/api/video/status' || videoRoute) {
         if (!videoRoute && req.method === 'GET') {
           json(res, 200, await video.status());

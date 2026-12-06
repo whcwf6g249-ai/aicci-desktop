@@ -232,6 +232,7 @@ function WorkbenchInner() {
   const bindModel = (slot: keyof ModelSlots, modelId: string) => {
     mutate((draft) => {
       draft.defaults[slot] = modelId;
+      if (slot === 'videoModel') delete draft.videoModelId;
     });
     toast('已更新全剧默认模型槽位', 'success');
   };

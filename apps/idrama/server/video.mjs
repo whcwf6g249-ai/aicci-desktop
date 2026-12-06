@@ -40,9 +40,11 @@ export function createVideoService(store, adapter) {
 
   function view(row) {
     const request = JSON.parse(row.request);
+    const type = request.studioType || 'node_video';
     return {
-      id: row.id, projectId: row.project_id, nodeId: row.node_id, targetId: row.node_id,
-      targetLabel: row.label, type: 'node_video', status: row.status === 'running' ? 'polling' : row.status, quoteKnown: row.quote !== null,
+      id: row.id, projectId: row.project_id, nodeId: type.startsWith('node_') ? row.node_id : undefined,
+      targetId: row.node_id, lineId: request.lineId,
+      targetLabel: row.label, type, status: row.status === 'running' ? 'polling' : row.status, quoteKnown: row.quote !== null,
       quoted: (row.quote ?? 0) / 100, modelId: request.modelId, modelName: row.model_name,
       createdAt: row.created_at, updatedAt: row.updated_at, attempts: 1, error: row.error || undefined,
       upstreamId: row.upstream_id || undefined, promptSnapshot: request.originalPrompt || request.prompt,
@@ -63,12 +65,14 @@ export function createVideoService(store, adapter) {
     if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > 50) {
       throw new VideoError(400, 'VIDEO_BAD_BATCH', '每批须包含 1 到 50 个视频任务');
     }
-    if (!store.get(projectId)) throw new VideoError(404, 'VIDEO_NO_PROJECT', '项目尚未同步到服务端');
+    const original = store.get(projectId)?.doc;
+    if (!original) throw new VideoError(404, 'VIDEO_NO_PROJECT', '项目尚未同步到服务端');
     const ids = new Set();
     const entries = [];
     for (const input of inputs) {
-      if (!validId.test(input?.id ?? '') || !validId.test(input?.nodeId ?? '') || ids.has(input.id)) {
-        throw new VideoError(400, 'VIDEO_BAD_ID', '任务 ID 或场次 ID 无效，或任务 ID 重复');
+      const targetId = input?.targetId ?? input?.nodeId;
+      if (!validId.test(input?.id ?? '') || !validId.test(targetId ?? '') || ids.has(input.id)) {
+        throw new VideoError(400, 'VIDEO_BAD_ID', '任务 ID 或目标 ID 无效，或任务 ID 重复');
       }
       ids.add(input.id);
       const inputHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
@@ -76,12 +80,12 @@ export function createVideoService(store, adapter) {
       if (existing && (existing.project_id !== projectId || existing.input_hash !== inputHash)) {
         throw new VideoError(409, 'VIDEO_ID_CONFLICT', '任务 ID 已用于其他请求');
       }
-      entries.push({ input, inputHash, existing });
+      entries.push({ input, inputHash, existing, targetId });
     }
     const newEntries = entries.filter(entry => !entry.existing);
     for (let offset = 0; offset < newEntries.length; offset += 4) {
       await Promise.all(newEntries.slice(offset, offset + 4).map(async entry => {
-        entry.prepared = await adapter.prepare(entry.input);
+        entry.prepared = await adapter.prepare(entry.input, original, store);
       }));
     }
 
@@ -91,15 +95,22 @@ export function createVideoService(store, adapter) {
       if (!project) throw new VideoError(404, 'VIDEO_NO_PROJECT', '项目尚未同步到服务端');
       const added = [];
       for (const entry of entries) {
-        const { input, inputHash, prepared } = entry;
+        const { input, inputHash, prepared, targetId } = entry;
         const current = byId.get(input.id);
         if (current) {
           if (current.project_id !== projectId || current.input_hash !== inputHash) throw new VideoError(409, 'VIDEO_ID_CONFLICT', '任务 ID 已用于其他请求');
           continue;
         }
-        const node = project.nodes.find(item => item.id === input.nodeId);
-        if (!node) throw new VideoError(404, 'VIDEO_NO_NODE', '剧情场次不存在');
-        added.push({ input, inputHash, prepared, label: node.title || node.id });
+        const type = prepared.request.studioType || 'node_video';
+        const node = project.nodes.find(item => item.id === targetId);
+        const target = type.startsWith('node_') ? node
+          : type === 'character_image' ? project.characters?.find(item => item.id === targetId)
+          : type === 'scene_image' || type === 'scene_bgm' ? project.scenes?.find(item => item.id === targetId)
+          : project.id === targetId ? project : undefined;
+        if (!target || type === 'node_tts' && !node?.dialogue.some(line => line.id === prepared.request.lineId)) {
+          throw new VideoError(404, 'MEDIA_NO_TARGET', '生成目标或台词不存在');
+        }
+        added.push({ input, inputHash, prepared, targetId, label: (target.title || target.name || target.id) + (type === 'node_tts' ? ' · 配音' : '') });
       }
       const cap = cents(project.budgetCap);
       const reservation = held.get(projectId);
@@ -108,11 +119,11 @@ export function createVideoService(store, adapter) {
       }
       if (cap && added.length && cents(project.spent) + reservation.known +
           added.reduce((sum, entry) => sum + cents(entry.prepared.quote), 0) > cap) {
-        throw new VideoError(409, 'VIDEO_BUDGET', '本批视频任务会超过项目预算上限');
+        throw new VideoError(409, 'VIDEO_BUDGET', '本批媒体任务会超过项目预算上限');
       }
       const now = Date.now();
-      for (const { input, inputHash, prepared, label } of added) {
-        insert.run(input.id, randomUUID(), projectId, input.nodeId, label, inputHash,
+      for (const { input, inputHash, prepared, label, targetId } of added) {
+        insert.run(input.id, randomUUID(), projectId, targetId, label, inputHash,
           JSON.stringify(prepared.request), prepared.modelName, prepared.quote === null ? null : cents(prepared.quote), now, now);
       }
       db.exec('COMMIT');
@@ -128,7 +139,7 @@ export function createVideoService(store, adapter) {
     const upstream = state.upstreamTaskIds?.[0] || row.upstream_id;
     if (state.state === 'succeeded') {
       try {
-        const result = await adapter.collect(state, row.id, store);
+        const result = await adapter.collect(state, row.id, store, JSON.parse(row.request));
         update.run('completed', JSON.stringify(result), null, 0, Date.now(), upstream, row.id, row.status);
       } catch (error) {
         update.run('failed', null, failureText(error), 1, Date.now(), upstream, row.id, row.status);

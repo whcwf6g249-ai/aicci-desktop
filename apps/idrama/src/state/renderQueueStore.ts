@@ -16,17 +16,15 @@ export interface EnqueueResult {
   ok: boolean;
   jobs: RenderJob[];
   error?: string;
-  total: number;
 }
 
 export interface RenderQueueContextValue {
   jobs: RenderJob[];
   activeCount: number;
   videoStatus: VideoStatus | null;
+  reservedQuote: number;
   enqueue: (input: EnqueueInput) => EnqueueResult;
   enqueueMany: (inputs: EnqueueInput[]) => EnqueueResult;
-  quoteFor: (input: EnqueueInput) => number;
-  inFlightQuoted: number;
   cancelJob: (jobId: string) => void;
   retryJob: (jobId: string) => void;
   retryAllFailed: () => void;

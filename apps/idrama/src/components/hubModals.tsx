@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AspectRatio, StoryProject } from '../types';
 import { ASPECT_OPTIONS, EXAMPLE_IDEAS, GENRE_PRESETS } from '../constants';
 import { DEFAULT_MODELS, TEMPLATE_OPTIONS, createProject } from '../lib/projectFactory';
-import { buildProjectFromScript, generateProjectFromIdea } from '../lib/aiGenerator';
+import { generateProjectFromIdea } from '../lib/aiGenerator';
 import { composeProject } from '../lib/adaptation/composeProject';
 import { fetchLlmStatus, type LlmStatus } from '../lib/llmClient';
 import type { StoryJobInput } from '../lib/storyJobClient';
@@ -289,7 +289,7 @@ export function IdeaModal({ open, onClose, onProjectOpen = onClose }: {
     navigate(`/interactive-drama/${project.id}`);
   };
 
-  const models = [...new Set([...(gateway?.allowedModels || []), gateway?.model, chatModel].filter(Boolean))] as string[];
+  const models = gateway?.allowedModels || [];
   const tasks = job?.tasks ?? storyTasks(run?.input ?? currentInput, job ? 1 : CURRENT_STORY_WORKFLOW);
   const finished = job?.stage ?? 0;
   const currentTask = tasks[finished];
@@ -387,6 +387,7 @@ export function IdeaModal({ open, onClose, onProjectOpen = onClose }: {
           <Field label="AI 编剧策划模型" hint={gateway?.baseHost}>
             <select className="select" value={chatModel || ''} onChange={(e) => setChatModel(e.target.value || undefined)}>
               <option value="">{gateway?.model ? `网关默认 · ${gateway.model}` : '使用网关默认模型'}</option>
+              {chatModel && !models.includes(chatModel) && <option value={chatModel} disabled>原模型当前不可用</option>}
               {models.map((model) => <option key={model} value={model}>{model}</option>)}
             </select>
           </Field>
@@ -519,7 +520,6 @@ export function ScriptImportModal({ open, onClose }: { open: boolean; onClose: (
     }
     if (running) return;
     setRunning(true);
-    const selected = model || DEFAULT_MODELS.chatModel;
     try {
       const plan = createDraftFromText(text, fileName || '剧本.txt', {
         title: title.trim() || name.trim() || undefined,
@@ -534,21 +534,12 @@ export function ScriptImportModal({ open, onClose }: { open: boolean; onClose: (
       saveAndOpen(project, toast);
       const tokens = enhanced.usage?.total_tokens ? ` · ${enhanced.usage.total_tokens} tokens` : '';
       toast(`LLM 拆解完成，已增强 ${enhanced.applied} 处（${enhanced.model}${tokens}）`, 'success');
+      onClose();
     } catch (err) {
-      const { project } = buildProjectFromScript({
-        text,
-        title: title.trim() || name.trim() || undefined,
-        aspect,
-        endingCount: endings,
-      });
-      project.defaults.chatModel = selected;
-      project.generationSource = 'local';
-      saveAndOpen(project, toast);
       const message = err instanceof Error ? err.message : String(err);
-      toast(`⚠ 已回退本地模板（非 AI 原创）：${message.slice(0, 80)}`, 'error');
+      toast(`剧本拆解失败：${message.slice(0, 120)}`, 'error');
     } finally {
       setRunning(false);
-      onClose();
     }
   };
 
@@ -611,13 +602,13 @@ export function ScriptImportModal({ open, onClose }: { open: boolean; onClose: (
             ))}
           </select>
         </Field>
-        <Field label="AI 拆解模型" hint="真实调用 · 推荐 GPT-6.2 Sol">
-          <ModelSelect modality="chat" value={model} defaultModelId="ak-gpt-6.2-sol" onChange={setModel} />
+        <Field label="AI 拆解模型">
+          <ModelSelect modality="chat" value={model} defaultModelId="" onChange={setModel} />
         </Field>
       </div>
       <div className="import-note">
         <Icon name="info" size={14} />
-        先用本地解析器锁定 <code># 标题</code>、<code>第X幕/场/章</code>、<code>角色名：台词</code> 等结构，再调用所选模型补全人物动机、Beat 与结局；模型失败或结构校验不通过时自动回退本地解析结果。
+        先解析场次与台词结构，再调用所选模型补全人物动机、剧情节拍与结局。
       </div>
     </Modal>
   );
@@ -636,7 +627,7 @@ export function WalletModal({ open, onClose, project }: { open: boolean; onClose
       onClose={onClose}
       width="sm"
       title="账户与预算"
-      subtitle="本地演示模式：不连接真实支付网关，所有生成任务在浏览器本地执行。"
+      subtitle="导演台生成任务使用 AICCI 统一密钥。"
       footer={
         <Button
           variant="primary"
@@ -651,18 +642,13 @@ export function WalletModal({ open, onClose, project }: { open: boolean; onClose
       }
     >
       <div className="wallet-panel">
-        <div className="wallet-balance">
-          <div className="section-label">可用余额</div>
-          <div className="wallet-amount">¥ 0.00</div>
-          <div className="muted small">未接入真实计费；接入网关后此处显示平台人民币钱包余额</div>
-        </div>
         <Field label="本地导演账号名" hint="用于隔离试玩存档与结局图鉴">
           <input className="input" value={userName} onChange={(e) => setUserName(e.target.value)} />
         </Field>
         {project && (
           <div className="wallet-project">
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="muted small">当前剧目累计消耗</span>
+              <span className="muted small">当前剧目预算设置</span>
               <span className="mono">¥{project.spent.toFixed(2)}{project.budgetCap > 0 ? ` / ¥${project.budgetCap.toFixed(2)}` : ' / 不限预算'}</span>
             </div>
             <div className="budget-bar" style={{ marginTop: 8 }}>
@@ -672,7 +658,7 @@ export function WalletModal({ open, onClose, project }: { open: boolean; onClose
         )}
         <div className="wallet-tip">
           <Icon name="info" size={14} />
-          本工具不会向你收取任何费用；外部真实渲染请在「模型接入」配置你自己的 API Key。
+          媒体任务的预估费用见生成队列。账户余额和实际用量可在 AICCI 中查看。
         </div>
       </div>
     </Modal>
