@@ -24,6 +24,7 @@ export type CatalogField = {
 export type ModelContract = {
   id: string;
   category?: string;
+  primary_protocol?: string;
   endpoints?: {
     submit?: { method?: string; path?: string; content_type?: string };
     poll?: { method?: string; path?: string };
@@ -32,7 +33,7 @@ export type ModelContract = {
     quote?: { method?: string; path?: string };
     price?: { method?: string; path?: string };
   };
-  pricing?: { currency?: string; unit?: string; amount?: number; rates?: Record<string, number> };
+  pricing?: { currency?: string; unit?: string; amount?: number; rates?: Record<string, number>; tiers?: unknown[] };
   request?: {
     model_field?: string;
     content_type?: string;
@@ -53,7 +54,7 @@ export type ModelContract = {
   };
   capabilities?: {
     durations?: number[]; resolutions?: string[]; aspect_ratios?: string[];
-    max_images?: number; max_videos?: number; max_audios?: number; max_references?: number;
+    max_images?: number; max_videos?: number; max_audios?: number; max_references?: number; max_total?: number;
     min_input_duration?: number; max_input_duration?: number;
     duration_resolution_map?: unknown;
     durationResolutionMap?: unknown;

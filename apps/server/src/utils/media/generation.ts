@@ -82,7 +82,9 @@ function validateCatalogSelection(model: CatalogModelEntry, request: MediaGenera
   } else if (model.type === "video") {
     const map = model.durationResolutionMap;
     if (model.operation !== "upscale") check(request.duration, map?.flatMap(row => row.duration), "时长");
-    check(request.resolution, getVideoResolutions(map, model.operation === "upscale" ? undefined : request.duration), "分辨率");
+    const tier = typeof request.other?.tier === "string" ? request.other.tier : model.upscaleOptions?.defaultTier;
+    const tierResolutions = tier && model.upscaleOptions?.resolutionByTier?.[tier];
+    check(request.resolution, Array.isArray(tierResolutions) ? tierResolutions : getVideoResolutions(map, model.operation === "upscale" ? undefined : request.duration), "分辨率");
     check(request.ratio, getVideoRatios(map, request.duration, request.resolution, false), "比例");
   } else {
     check(request.language, model.audioOptions?.languages, "语种");
@@ -249,6 +251,7 @@ async function prepareRequest<T>(directory: string | undefined, mediaType: "imag
   const images = await references(request.images, "image");
   if (mediaType === "audio") return {
     type: "audio" as const, model: request.modelId, text: request.prompt, images, audios: await references(request.audios, "audio"), other: request.other,
+    ...(request.videos?.length ? { videos: await references(request.videos, "video") } : {}),
     voice: request.voice, speed: request.speed, volume: request.volume, pitch: request.pitch, language: request.language, format: request.format, sampleRate: request.sampleRate,
   };
   if (mediaType === "image") return { type: "image" as const, model: request.modelId, prompt: request.prompt, images, ratio: request.ratio, size: request.size, other: request.other };
@@ -278,27 +281,27 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
   if (!resume && (!allowed || allowed.type !== mediaType)) invalid("所选媒体模型不存在或当前密钥没有使用权限，请同步目录后重选");
   const contract = aicci ? await getAicciMediaContract(request.modelId) : undefined;
   if (!resume && entry && !Array.isArray(contract?.request?.fields)) invalid("暂时无法读取所选模型的接入参数，请刷新模型目录后重试");
+  const projected = contract ? projectAicciModel({ ...contract, category: contract.category ?? mediaType }) : undefined;
   const upscaling = aicci && request.modelId === aicciVideoUpscaleModel;
   if (!resume && upscaling) {
     if (mediaType !== "video" || request.videos?.length !== 1 || request.images?.length || request.audios?.length || request.firstFrame || request.lastFrame) {
       invalid("超分节点需要一个源视频");
     }
     if (!Array.isArray(contract?.request?.fields)) invalid("尚未读取到超分模型的接入参数，请先同步上游模型目录");
-    const caps = contract.capabilities;
+    const { minInputDuration, maxInputDuration } = projected?.upscaleOptions ?? {};
     const sourceVideo = request.videos[0]!;
     const durationField = contract.request.fields.find(field => field && ["duration", "seconds", "duration_seconds"].includes(field.name));
     // ACT: 超分保持原片时长与画幅；只有中转站确实要求显式提交时长才探测并填入。
     const useSourceDuration = durationField?.required && durationField.const === undefined && durationField.default === undefined;
     request = { ...request, ratio: undefined, duration: undefined };
-    if (directory && (useSourceDuration || caps?.min_input_duration || caps?.max_input_duration)) {
+    if (directory && (useSourceDuration || minInputDuration || maxInputDuration)) {
       const source = await readPriceReference(directory, sourceVideo, "video", signal);
       if (source.duration === undefined && useSourceDuration) invalid("未能读取源视频的时长，无法提交超分");
-      if (source.duration !== undefined && ((caps?.min_input_duration && source.duration < caps.min_input_duration)
-        || (caps?.max_input_duration && source.duration > caps.max_input_duration))) invalid("源视频时长超出当前超分模型允许的范围");
+      if (source.duration !== undefined && ((minInputDuration && source.duration < minInputDuration)
+        || (maxInputDuration && source.duration > maxInputDuration))) invalid("源视频时长超出当前超分模型允许的范围");
       if (useSourceDuration && source.duration !== undefined) request = { ...request, duration: source.duration };
     }
   }
-  const projected = contract ? projectAicciModel({ ...contract, category: contract.category ?? mediaType }) : undefined;
   const capabilities = projected ?? (allowed && "catalogManaged" in allowed ? allowed as CatalogModelEntry : undefined);
   if (!resume && capabilities) validateCatalogSelection(capabilities, request);
   if (!resume && !capabilities && allowed && "referenceLimits" in allowed) {

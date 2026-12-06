@@ -139,8 +139,13 @@ const sourceError = computed(() => {
   return "";
 });
 
-const resolutionChoices = computed(() => getVideoResolutions(selectedModel.value?.durationResolutionMap));
-const parameterLabels: Record<string, string> = { quality: "算法档", fps: "输出帧率", seed: "随机种子" };
+const resolutionChoices = computed(() => {
+  const options = selectedModel.value?.upscaleOptions;
+  const tier = typeof data.value.other.tier === "string" ? data.value.other.tier : options?.defaultTier;
+  const choices = tier && options?.resolutionByTier?.[tier];
+  return Array.isArray(choices) ? choices : getVideoResolutions(selectedModel.value?.durationResolutionMap);
+});
+const parameterLabels: Record<string, string> = { quality: "算法档", tier: "算法档", fps: "输出帧率", seed: "随机种子" };
 const parameterRules = computed(() => selectedModel.value?.rules?.map(rule => {
   const title = typeof rule.field === "string" ? parameterLabels[rule.field] : undefined;
   return title ? { ...rule, title } : rule;
@@ -151,14 +156,13 @@ const durationLimit = computed(() => {
   if (max) return `源视频最长 ${max} 秒`;
   return min ? `源视频至少 ${min} 秒` : "";
 });
-watch(selectedModel, model => {
+watch([selectedModel, resolutionChoices], ([model, choices]) => {
   if (!model?.catalogDetails) return;
   const options = model.upscaleOptions;
   if (!options?.acceptsResolution) {
     data.value.resolution = "";
     return;
   }
-  const choices = resolutionChoices.value;
   if (data.value.resolution && (!choices.length || choices.includes(data.value.resolution))) return;
   const preferred = options.defaultResolution;
   data.value.resolution = preferred && (!choices.length || choices.includes(preferred)) ? preferred : choices[0] ?? "";

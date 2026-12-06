@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { aicciSeedAudioModel } from "@toonflow/providers";
 import { getAicciApiKey, getAicciBaseUrl, getAicciMediaKey } from "@/utils/credential";
 import type { ModelContract } from "@/utils/repair/catalog";
 
@@ -104,11 +105,13 @@ export async function ensureAicciCatalog() {
 export function getAicciCatalogModels() {
   const apiKey = getAicciApiKey();
   if (!apiKey || snapshot?.key !== cacheKey(apiKey)) return;
-  return [...snapshot.models.values()].filter(model => model.category === "chat" && !aicciMediaType(model.category, model.endpoints?.submit?.path))
+  return [...snapshot.models.values()].filter(model => model.category === "chat" && !aicciMediaType(model.category, model.endpoints?.submit?.path, model.id))
     .map(model => ({ id: model.id, label: catalogLabel(model) }));
 }
 
-export function aicciMediaType(category: unknown, submitPath?: string) {
+export function aicciMediaType(category: unknown, submitPath?: string, modelId?: string) {
+  // ACT: Seed Audio 借用视频任务端点，实际交付物是 MP3。
+  if (modelId === aicciSeedAudioModel) return "audio";
   // ACT: 目录将部分 TTS 列在 chat 下。提交端点和实际音频范式决定它走媒体生成还是对话。
   if (typeof submitPath === "string" && /\/(?:v1\/(?:audio|audios)(?:\/|[?#]|$)|suno\/submit\/)/i.test(submitPath)) return "audio";
   if (category === "video" || category === "upscale") return "video";
@@ -127,7 +130,7 @@ function currentMediaCatalog() {
 
 export function getAicciMediaModels() {
   const models = currentMediaCatalog();
-  return models && [...models.values()].filter(model => aicciMediaType(model.category, model.endpoints?.submit?.path));
+  return models && [...models.values()].filter(model => aicciMediaType(model.category, model.endpoints?.submit?.path, model.id));
 }
 
 // undefined 表示本次还没有可读取的目录，null 表示目录确认该模型不可用。
@@ -135,7 +138,7 @@ export function findAicciMediaModel(modelId: string) {
   const catalog = currentMediaCatalog();
   if (!catalog) return;
   const model = catalog.get(modelId);
-  return model && aicciMediaType(model.category, model.endpoints?.submit?.path) ? model : null;
+  return model && aicciMediaType(model.category, model.endpoints?.submit?.path, model.id) ? model : null;
 }
 
 export function hasAicciContract(model: ModelContract | undefined) {

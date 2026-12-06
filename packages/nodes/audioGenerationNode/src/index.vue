@@ -25,6 +25,7 @@
     <template #bottom>
       <el-card class="promptCard" shadow="never" :bodyStyle="{ padding: '14px 16px 12px' }">
         <referenceItem v-if="refList.length" v-model="refList" @preview="setReferencePreview" @remove="removeReference" />
+        <p v-if="needsVoiceReference" class="referenceHint">第一个参考音频用于音色，第二个用于情绪（可选）。</p>
         <promptInput v-model="data.promptModel" v-model:text="data.prompt" :references="referenceMentions" :materials="materialMentions" :selectMaterial="selectMaterialReference" :selectAsset="selectAssetReference" placeholder="描述您想要的音频效果或输入待朗读文本" expandable />
         <div class="promptFooter">
           <modelSelect
@@ -54,7 +55,7 @@
             <el-button
               class="sendButton"
               :icon="running ? IconPlayerStop : IconArrowUp"
-              :disabled="costBlocked || cancelling || deleting || uploading || transcribing || actions?.processing || (!generating && !pendingRecovery && (!generationPrompt || !selectedModel))"
+              :disabled="costBlocked || cancelling || deleting || uploading || transcribing || actions?.processing || (!generating && !pendingRecovery && (!generationPrompt || !selectedModel || missingVoiceReference))"
               :title="running ? '停止生成' : pendingRecovery ? '复查任务' : '生成音频'"
               :aria-label="running ? '停止生成' : pendingRecovery ? '复查任务' : '生成音频'"
               @click="running ? generationState.cancel().catch(error => showNodeError(error, '停止生成失败')) : startGeneration().catch(error => showNodeError(error, '音频生成失败'))" />
@@ -96,7 +97,7 @@ defineOptions({
   inheritAttrs: false,
   icon: IconMusicBolt,
   handles: [
-    { id: "in", type: "target", dataType: ["IMAGE", "AUDIO", "STRING"], label: "图片或音频限1个，文本不限" },
+    { id: "in", type: "target", dataType: ["IMAGE", "AUDIO", "VIDEO", "STRING"], label: "参考素材，支持类型由所选模型决定" },
     { id: "audio", type: "source", dataType: "AUDIO", label: "音频输出" },
   ] satisfies NodeHandle[],
 });
@@ -154,8 +155,11 @@ const generationInput = computed<Omit<NodeAudioRequest, "directory"> | undefined
     outputDirectory: `assets/${id}`,
     images: refList.value.flatMap(item => item.dataType === "IMAGE" && item.value ? [{ path: item.value.url, mimeType: item.value.mimeType }] : []),
     audios: refList.value.flatMap(item => item.dataType === "AUDIO" && item.value ? [{ path: item.value.url, mimeType: item.value.mimeType }] : []),
+    videos: refList.value.flatMap(item => item.dataType === "VIDEO" && item.value ? [{ path: item.value.url, mimeType: item.value.mimeType }] : []),
   };
 });
+const needsVoiceReference = computed(() => selectedModel.value?.providerId === "aicci" && selectedModel.value?.modelId === "ad-indextts-2");
+const missingVoiceReference = computed(() => needsVoiceReference.value && !generationInput.value?.audios?.length && !data.value.other.reference_audio);
 const mediaQuote = useMediaPrice(ai, "audio", () => generationInput.value, () => selectedModel.value?.supportsPrice === true);
 const generationState = useNodeGeneration(outputs, () => generationController?.abort(), { ai, models, quote: mediaQuote });
 const { generating, running, costBlocked, pendingRecovery, cancelling, relayProcessing } = generationState;
@@ -166,8 +170,10 @@ const previewUrl = files.useFileUrl(outputFile, error => showNodeError(error, "�
 function referenceError(values: NodeInputValue[]) {
   const image = values.filter(item => isTypeCompatible(item.dataType, ["IMAGE"])).length;
   const audio = values.filter(item => isTypeCompatible(item.dataType, ["AUDIO"])).length;
+  const video = values.filter(item => isTypeCompatible(item.dataType, ["VIDEO"])).length;
   const limits = selectedModel.value?.referenceLimits;
-  return getMediaReferenceError(limits ?? (selectedModel.value?.catalogManaged ? undefined : { total: 1 }), { image, audio, video: 0 });
+  if (video && !limits?.video) return "当前音频模型不支持参考视频";
+  return getMediaReferenceError(limits ?? (selectedModel.value?.catalogManaged ? undefined : { total: 1 }), { image, audio, video });
 }
 
 const inputs = useNodeInputs();
@@ -208,7 +214,7 @@ function loadModels() {
       modelsRefreshPending = true;
       return;
     }
-    models.value = items.filter(item => item.type === "audio");
+    models.value = items.filter(item => item.type === "audio" && (item.providerId !== "aicci" || !/^suno_/i.test(item.modelId) || item.modelId.toLowerCase() === "suno_music"));
     // ACT: 仅空配置选择默认模型（优先上次手动选择的），临时不可用的模型保持原选择，避免静默换供应商。
     if (!data.value.model) {
       const choice = findNodeModel(models.value, modelMemory.get()) ?? modelGroups.value[0]?.models[0];
@@ -236,6 +242,7 @@ async function startGeneration() {
   const input = generationInput.value;
   if (!input) throw new Error("请先选择音频模型");
   if (!generationPrompt.value) throw new Error("请输入生成提示词或待朗读文本");
+  if (missingVoiceReference.value) throw new Error("请连接一段音色参考音频");
   const referenceIssue = referenceError(refList.value);
   if (referenceIssue) throw new Error(referenceIssue);
   if (refList.value.some(item => item.value === undefined)) throw new Error("引用节点暂无内容，请先补充引用内容");
@@ -386,6 +393,11 @@ nodeTools.register({
   .audioEmpty { display: grid; place-items: center; width: 100%; min-height: 144px; color: var(--el-text-color-placeholder); }
 }
 .promptCard {
+  .referenceHint {
+    margin: 0 0 8px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
   .promptFooter {
     display: flex;
     align-items: center;

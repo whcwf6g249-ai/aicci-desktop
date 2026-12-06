@@ -8,7 +8,7 @@ const rules = [
   },
 ] as const;
 
-const version = "2.6.0";
+const version = "2.6.1";
 const videoUpscaleModel = "mf-video-upscale";
 // ACT: 这几款视频模型的公开接入文档只允许公网 HTTPS 链接。部分目录版本未在字段里标记格式。
 const httpsReferenceModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
@@ -41,6 +41,7 @@ type Field = {
 type CatalogModel = {
   id: string;
   category?: string;
+  primary_protocol?: string;
   endpoints?: {
     submit?: { method?: string; path?: string; content_type?: string };
     poll?: { method?: string; path?: string };
@@ -49,7 +50,7 @@ type CatalogModel = {
     quote?: { method?: string; path?: string };
     price?: { method?: string; path?: string };
   };
-  pricing?: { currency?: string; unit?: string; amount?: number; rates?: Record<string, number> };
+  pricing?: { currency?: string; unit?: string; amount?: number; rates?: Record<string, number>; tiers?: unknown[] };
   request?: { model_field?: string; content_type?: string; fields?: Field[]; sample?: Record<string, unknown> };
   response?: {
     mode?: string;
@@ -762,8 +763,10 @@ async function encodeReference(context: Context, item: MediaInput, field: Field,
   if (!idField && /^base64$/i.test(format)) return Buffer.from(await fetchBytes(context, item)).toString("base64");
   // ACT: 当契约同时接受 HTTPS 和 data URL 时，本地素材可直接提交。只有明确的 URL/ID 字段需要额外上传。
   const inline = /^data[_-]?url$/i.test(format) || /\bdata[\s_-]+(?:url|uri)\b|data:[^\s]{0,100};base64/i.test(field.description ?? "")
+    || /\bdata:(?:image|video|audio)\//i.test(field.description ?? "")
     || typeof sampleItem === "string" && /^data:/i.test(sampleItem);
-  const urlField = !inline && (httpsReferenceModels.has(model) || /\bHTTPS\b/i.test(field.description ?? "")
+  const urlField = !inline && (catalog?.primary_protocol === "openai-video" || httpsReferenceModels.has(model)
+    || /\bHTTPS\b|公网.*(?:URL|链接|地址)/i.test(field.description ?? "")
     || /^(?:url|uri|https_url)$/i.test(format) || typeof sampleItem === "string" && /^https:\/\//i.test(sampleItem));
   if (!idField && (!urlField || item.type === "url" && /^https:\/\//i.test(item.url ?? ""))) return mediaUrl(item);
   const uploaded = await uploadReference(context, item, model, catalog);
@@ -799,6 +802,14 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   if (!binding.image && images.length === 1 && !mixed) {
     const frame = binding.firstFrame?.required || !binding.lastFrame?.required && binding.firstFrame ? "firstFrame" : "lastFrame";
     if (binding[frame] && !lists[frame].length) { lists[frame] = lists.image; lists.image = []; }
+  }
+
+  // ACT: 双音频契约使用两个标量字段，连线顺序为音色参考、情绪参考。
+  const emotionAudio = binding.audio?.name === "reference_audio" && findField(mediaFields, "emotion_audio");
+  if (emotionAudio && audios.length > 1) {
+    if (audios.length > 2) fail("最多连接两个音频，分别用作音色和情绪参考");
+    body[emotionAudio.name] = await encodeReference(context, audios[1]!, emotionAudio, model, catalog);
+    lists.audio = audios.slice(0, 1);
   }
 
   const mixedSlots = new Map<string, MediaInput>();
@@ -881,8 +892,18 @@ async function generateImage(this: Context, request: Record<string, unknown>) {
   const { catalog, body } = await prepareMediaSubmission(this, "图片", async context => {
     const catalog = await loadCatalog(context, model);
     const { body, fields } = createBody(catalog, request);
-    setField(body, findField(fields, "size", "image_size", "resolution"), request.size);
-    setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
+    const sizeFields = [...new Set(["size", "image_size", "resolution"].flatMap(name => findField(fields, name) ?? []))];
+    const sample = catalog?.request?.sample ?? {};
+    const sizeField = sizeFields.find(field => Object.hasOwn(sample, field.name));
+    const size = request.size ?? sizeFields.map(field => object(request.other)?.[field.name]).find(value => typeof value === "string" && value);
+    const acceptsSize = (field: Field) => field.const === undefined && Array.isArray(field.enum) && field.enum.includes(size);
+    const selectedSize = size === undefined ? sizeField ?? sizeFields.find(field => body[field.name] !== undefined)
+      : sizeField && acceptsSize(sizeField) ? sizeField : sizeFields.find(acceptsSize) ?? sizeField ?? sizeFields[0];
+    for (const field of sizeFields) if (field !== selectedSize && !field.required && field.const === undefined) delete body[field.name];
+    setField(body, selectedSize, size);
+    const ratio = findField(fields, "aspect_ratio", "ratio");
+    if (ratio && !ratio.required && sizeFields.length > 1 && typeof size === "string" && /^\d+x\d+$/i.test(size)) delete body[ratio.name];
+    else setField(body, ratio, request.ratio);
     if (!catalog && typeof request.size === "string") body.size = request.size;
     const responseFormat = findField(fields, "response_format");
     if (responseFormat && body[responseFormat.name] === undefined
@@ -1138,6 +1159,25 @@ async function pollSuno(this: Context, task: SunoMusicTask) {
   }
 }
 
+async function readSpeechEvents(response: Response, signal?: AbortSignal) {
+  const content = await readBinaryResult(response, "text/event-stream", "audio", signal);
+  const text = new TextDecoder().decode(content.data);
+  const chunks: string[] = [];
+  const results: unknown[] = [];
+  for (const event of text.split(/\r?\n\r?\n/)) {
+    const data = event.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n").trim();
+    if (!data || data === "[DONE]") continue;
+    let payload: unknown;
+    try { payload = JSON.parse(data); } catch { continue; }
+    const error = object(object(payload)?.error)?.message;
+    if (typeof error === "string") fail(`AICCI 语音合成失败：${error.slice(0, 500)}`);
+    const delta = getPath(payload, "choices[0].delta.content");
+    if (typeof delta === "string") chunks.push(delta);
+    results.push(payload);
+  }
+  return { results, text: chunks.join("") };
+}
+
 
 async function generateAudio(this: Context, request: Record<string, unknown>) {
   const model = String(request.model ?? "");
@@ -1207,6 +1247,12 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
   const { catalog, body } = await prepareMediaSubmission(this, "语音", async context => {
     const catalog = await loadCatalog(context, model);
     const { body, fields } = createBody(catalog, request, ["input", "text", "prompt"]);
+    const seedDuration = model === "mw-seed-audio-1-5" ? object(request.other)?.duration : undefined;
+    // ACT: Seed Audio 的文字接入说明有 duration，当前目录字段表尚未列出它。
+    if (seedDuration !== undefined && seedDuration !== null && !findField(fields, "duration")) {
+      if (typeof seedDuration !== "number" || !Number.isInteger(seedDuration) || seedDuration < 1 || seedDuration > 360) fail("Seed Audio 时长须为 1–360 秒的整数");
+      body.duration = seedDuration;
+    }
     for (const [names, value] of [
       [["voice"], request.voice], [["response_format", "format"], request.format], [["speed"], request.speed],
       [["language", "lang"], request.language], [["sample_rate", "sampleRate"], request.sampleRate],
@@ -1225,9 +1271,18 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
     if (!response.ok) fail(`语音合成失败（HTTP ${response.status}）：${await errorMessage(response)}`);
     const contentType = response.headers.get("content-type") || "";
     if (isJsonType(contentType)) return { payload: await readModelJson(response) };
+    if (/^text\/event-stream(?:\s*;|$)/i.test(contentType)) return { events: await readSpeechEvents(response, this.signal) };
     return { asset: await readBinaryResult(response, contentType || "audio/mpeg", "audio", this.signal) };
   });
   if (result.asset) return [result.asset];
+  if (result.events) {
+    const streamed = resultAssets(result.events.results, catalog, "audio");
+    const audio = streamed.length ? streamed : resultAssets(result.events.text, catalog, "audio");
+    const markdownUrl = /\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i.exec(result.events.text)?.[1];
+    if (audio.length) return materializeAssets(this, audio);
+    if (markdownUrl) return materializeAssets(this, [{ type: "url", url: markdownUrl, mediaType: "audio" }]);
+    fail("流式语音响应结束，但没有返回音频地址");
+  }
   const id = readTaskId(result.payload, catalog?.response?.submit?.id_path);
   const assets = resultAssets(result.payload, catalog, "audio");
   if (id && catalog?.endpoints?.poll?.path && catalog.response?.mode !== "sync") {
@@ -1303,6 +1358,20 @@ async function getPrice(this: Context, request: Record<string, unknown>) {
 
   const pricing = catalog?.pricing;
   if (!pricing?.currency) return null;
+  if (Array.isArray(pricing.tiers) && pricing.tiers.length) {
+    if (!resolution || duration === undefined) return null;
+    const fields = requestFields(catalog);
+    const other = object(request.other);
+    const tier = findField(fields, "tier", "quality");
+    const fps = findField(fields, "fps");
+    const quality = tier && (tier.const ?? other?.[tier.name] ?? tier.default);
+    const rate = fps && (fps.const ?? other?.[fps.name] ?? fps.default);
+    const price = pricing.tiers.map(object).find(row => row?.tier_type === "upscale" && row.billing_unit === "second"
+      && row.resolution === resolution && row.quality === quality && rate !== undefined && String(row.fps) === String(rate));
+    const unitPrice = nonnegativeAmount(price?.final_price);
+    if (unitPrice === undefined) return null;
+    return priceOf({ amount: Number((unitPrice * duration).toPrecision(12)), currency: pricing.currency, tips: `按源视频 ${duration.toFixed(2)} 秒预估，以实际结算为准` });
+  }
   const rates = object(pricing.rates);
   const rateKey = resolution && Object.keys(rates ?? {}).find(key => key.toLowerCase() === resolution.toLowerCase());
   // ACT: 声明了分辨率价目表时，只使用所选档位。缺档、缺时长或缺计价单位时不推算金额。

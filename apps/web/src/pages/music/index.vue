@@ -33,7 +33,7 @@
             </label>
           </div>
 
-          <div v-if="!lyricsOnly" class="mode" role="group" aria-label="创作方式">
+          <div v-if="canChooseMode" class="mode" role="group" aria-label="创作方式">
             <button type="button" :aria-pressed="!custom" :disabled="running" @click="custom = false">描述生成</button>
             <button type="button" :aria-pressed="custom" :disabled="running" @click="custom = true">自定义歌词</button>
           </div>
@@ -107,7 +107,7 @@
                 <div class="trackText"><strong>{{ trackName(track, index) }}</strong><small>{{ track.audio ? (track.duration ? formatDuration(track.duration) : '音频') : '歌词' }}</small></div>
                 <div class="trackActions">
                   <button v-if="track.lyric" class="subtleButton" type="button" :aria-expanded="!!track.showLyric" @click="track.showLyric = !track.showLyric">歌词</button>
-                  <button v-if="track.id && track.audio" class="subtleButton" type="button" :disabled="running || !!pendingTask || !apiKeyConfigured" @click="extend(track)">续写</button>
+                  <button v-if="track.id && track.audio && extendModelId" class="subtleButton" type="button" :disabled="running || !!pendingTask || !apiKeyConfigured" @click="extend(track)">续写</button>
                   <button v-if="track.audio" class="iconButton" type="button" :disabled="track.downloadPending" aria-label="下载音频" title="下载音频" @click="download(track)"><icon-download :size="17" /></button>
                 </div>
               </div>
@@ -158,7 +158,9 @@ const activeTrack = computed(() => tracks.value.find(track => track.path === act
 const playable = computed(() => tracks.value.filter(track => track.audio));
 const activeIndex = computed(() => playable.value.findIndex(track => track.path === activePath.value));
 const lyricsOnly = computed(() => model.value.toLowerCase() === "suno_lyrics");
-const showCustom = computed(() => custom.value && !lyricsOnly.value);
+const canChooseMode = computed(() => /^suno(?:-v6(?:-mini|-wild)?)?$/i.test(model.value));
+const showCustom = computed(() => model.value.toLowerCase() === "suno_custom" || canChooseMode.value && custom.value);
+const extendModelId = ref("");
 const trackName = (track: Track, index: number) => track.title || `作品 ${index + 1}`;
 watch(activePath, () => {
   position.value = 0;
@@ -177,8 +179,8 @@ const versions = computed(() => {
   if (Array.isArray(options)) return options.flatMap(option => option && typeof option === "object" && "value" in option && typeof option.value === "string" ? [option.value] : []);
   return selectedModel.value?.catalogManaged ? [] : ["suno-v6", "suno-v6-mini", "suno-v6-wild"];
 });
-// ACT: 创作型 Suno 模型白名单；音轨分离、裁剪、变速等工具模型不进生成页。
-const coreMusicModel = /^(suno|suno_custom|suno_music|suno_lyrics|suno_inspo|suno_prompts|suno_free2|suno_with_voice)$/;
+// ACT: 工作室表单覆盖描述生成、自定义歌词、歌词生成。依赖人声或原音轨的模型需要专用输入。
+const coreMusicModel = /^(?:suno(?:-v6(?:-mini|-wild)?)?|suno_custom|suno_music|suno_lyrics)$/i;
 const apiKeyConfigured = computed(() => typeof settings.value.aicciApiKey === "string" && Boolean(settings.value.aicciApiKey.trim().replace(/^Bearer(?:\s+|$)/i, "").trim()));
 const keyDraft = ref("");
 const savingKey = ref(false);
@@ -197,7 +199,7 @@ const presets = [
 
 const canSubmit = computed(() => {
   if (!apiKeyConfigured.value || running.value || !selectedModel.value) return false;
-  return showCustom.value ? Boolean(style.value.trim() || lyrics.value.trim()) : Boolean(describe.value.trim());
+  return showCustom.value ? instrumental.value || Boolean(lyrics.value.trim()) : Boolean(describe.value.trim());
 });
 
 function versionLabel(v: string) {
@@ -306,9 +308,9 @@ async function parseTracks(files: NodeAudioResult[]): Promise<Track[]> {
 
 async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<string, unknown>) {
   const choice = selectedModel.value;
-  if (running.value || pendingTask.value || !apiKeyConfigured.value || !choice || (action === "MUSIC" && !canSubmit.value)) return;
+  if (running.value || pendingTask.value || !apiKeyConfigured.value || !choice || (action === "EXTEND" ? !extendModelId.value : !canSubmit.value)) return;
   await waitForMusic(async () => {
-    const modelId = action === "EXTEND" ? musicModels.value.find(item => item.modelId.toLowerCase() === "suno")?.modelId ?? choice.modelId : choice.modelId;
+    const modelId = action === "EXTEND" ? extendModelId.value : choice.modelId;
     const operation = action === "MUSIC" && modelId.toLowerCase() === "suno_lyrics" ? "LYRICS" : action;
     const other: Record<string, unknown> = {
       action: operation,
@@ -400,8 +402,9 @@ async function loadMusicModels() {
   try {
     const models = await readNodeModels<NodeMediaModel>("media");
     const music = models.filter(item => item.providerId === "aicci" && item.type === "audio" && /^suno/i.test(item.modelId));
-    const core = music.filter(item => coreMusicModel.test(item.modelId.toLowerCase()));
-    musicModels.value = core.length ? core : music;
+    extendModelId.value = music.find(item => item.modelId.toLowerCase() === "suno_extend")?.modelId
+      ?? music.find(item => item.modelId.toLowerCase() === "suno")?.modelId ?? "";
+    musicModels.value = music.filter(item => coreMusicModel.test(item.modelId));
     if (!musicModels.value.some(item => item.modelId === model.value)) model.value = musicModels.value[0]?.modelId ?? "";
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "无法读取音乐模型");
