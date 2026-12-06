@@ -63,6 +63,7 @@
       <div class="endpoint">
         <code>https://api.lolol1010.icu</code>
         <el-button link type="primary" tag="a" href="https://api.lolol1010.icu/docs/" target="_blank" rel="noopener noreferrer">查看接口文档</el-button>
+        <communitySupport />
       </div>
     </section>
   </div>
@@ -73,6 +74,7 @@ import { computed, ref, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
 import { refreshModelChoices, resyncAicciModels, saveSettings, settings } from "@/stores/settings";
 import { invalidateNodeModels } from "@toonflow/nodes-scaffold/nodeAi";
+import communitySupport from "@/components/communitySupport.vue";
 import http from "@/lib/http";
 
 const draft = ref("");

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
@@ -8,11 +9,13 @@ import desktopConfig from "../../electrobun.config.ts";
 import postcssConfig from "../../postcss.config.ts";
 import { i18nPlugin } from "@toonflow/i18n/vite";
 
+const webBuildId = randomUUID();
 const serverOrigin = `http://127.0.0.1:${process.env.TOONFLOW_SERVER_PORT || 3000}`;
 
 export default defineConfig(({ command }) => ({
   css: { postcss: postcssConfig },
   define: {
+    "import.meta.env.WEB_BUILD_ID": JSON.stringify(command === "build" ? webBuildId : ""),
     "import.meta.env.appVersion": JSON.stringify(desktopConfig.app.version),
   },
   server: {
@@ -50,6 +53,14 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: true,
   },
   plugins: [
+    {
+      name: "webVersion",
+      apply: "build",
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: "webVersion.json",
+          source: JSON.stringify({ id: webBuildId, version: desktopConfig.app.version }) });
+      },
+    },
     {
       name: "externalDependencySourcemaps",
       apply: "serve",

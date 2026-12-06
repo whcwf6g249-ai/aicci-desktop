@@ -34,6 +34,7 @@
 
       <footer class="pageFooter">
         <el-button class="deviceLink" size="small" :icon="IconDevices" @click="mobileConnectVisible = true">{{ mobileConnectionLabel }}</el-button>
+        <communitySupport />
         <p>© {{ new Date().getFullYear() }} AICCI · 保留所有权利。</p>
       </footer>
     </section>
@@ -58,6 +59,7 @@ import { useHelloStore } from "@/stores/hello";
 import anonymousData from "@/lib/anonymousData";
 import logoSvg from "@toonflow/assets/logo.svg?raw";
 import bg from "./bg.vue";
+import communitySupport from "@/components/communitySupport.vue";
 import languageSelect from "@/components/languageSelect.vue";
 import { mobileConnectionLabel } from "@/lib/mobile";
 

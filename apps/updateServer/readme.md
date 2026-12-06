@@ -38,4 +38,4 @@ Linux 的 `.deb` 客户端使用清单中的 `deb.file` 和可选的 `deb.patch`
 
 首次发布基线后保持服务运行，再构建下一版本，让 Electrobun 从该地址下载基线并生成补丁，然后再次发布。此服务不构建桌面程序，不提供 HTTP 上传接口；一次只运行一个发布命令。
 
-类型检查：`bun run typecheck`。构建：`bun run build`，输出到本项目的 `build/index.js`，可使用 `bun build/index.js` 启动，仍读取项目根目录的 `public/`。构建不会安装依赖。
+类型检查：`bun run typecheck`。构建：`bun run build`，输出到本项目的 `build/index.js`，可使用 `bun build/index.js` 启动，仍读取项目根目录的 `public/`。构建目录包含入口和客服二维码图片，部署时一并复制。下载页通过公开的 `downloads.json` 检查新发布；弹窗记录仅保存在当前浏览器。构建不会安装依赖。
