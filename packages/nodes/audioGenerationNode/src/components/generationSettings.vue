@@ -28,7 +28,7 @@
       </div>
       <p v-if="model?.catalogManaged && !model.catalogDetails" class="referenceLimits">上游详细能力暂不可用</p>
       <p v-if="formatMediaReferenceLimits(model?.referenceLimits)" class="referenceLimits">{{ formatMediaReferenceLimits(model?.referenceLimits) }}</p>
-      <modelForm v-model="other" :rules="model?.rules" :disabled="disabled" />
+      <modelForm v-model="other" :rules="rules ?? model?.rules" :disabled="disabled" />
     </div>
   </el-popover>
 </template>
@@ -42,7 +42,7 @@ import modelForm from "@toonflow/node-shared/modelForm";
 import { formatMediaReferenceLimits } from "@toonflow/node-shared/mediaTypes";
 import { getAudioModelOptions } from "../audioSettings";
 
-const props = defineProps<{ model?: NodeMediaModel; disabled?: boolean }>();
+const props = defineProps<{ model?: NodeMediaModel; rules?: NodeMediaModel["rules"]; disabled?: boolean }>();
 const settingsVisible = ref(false);
 const language = defineModel<string>("language", { required: true });
 const sampleRate = defineModel<number | undefined>("sampleRate", { required: true });
