@@ -257,11 +257,26 @@ const sshOptions = [
   "-o", "TCPKeepAlive=yes",
 ];
 const ssh = (script: string, timeoutMs = 5 * 60 * 1000) => run("ssh", [...sshOptions, args.host, "bash -s"], { input: script, timeoutMs });
-const rollbackManifest = () => ssh([
-  "set -euo pipefail",
-  `if [ -f ${sshQuote(`${backupDir}/${manifestName}`)} ]; then cp -p ${sshQuote(`${backupDir}/${manifestName}`)} ${sshQuote(`${args.remoteDir}/${manifestName}`)}; else rm -f ${sshQuote(`${args.remoteDir}/${manifestName}`)}; fi`,
-  "echo '已回滚更新清单'",
-].join("\n"));
+// 回滚曾因瞬时 SSH 超时失败，留下「新版清单已切换、回滚未生效」的半发布状态。
+// 这里对回滚本身重试，避免网络抖动放大故障。
+const rollbackManifest = async () => {
+  const script = [
+    "set -euo pipefail",
+    `if [ -f ${sshQuote(`${backupDir}/${manifestName}`)} ]; then cp -p ${sshQuote(`${backupDir}/${manifestName}`)} ${sshQuote(`${args.remoteDir}/${manifestName}`)}; else rm -f ${sshQuote(`${args.remoteDir}/${manifestName}`)}; fi`,
+    "echo '已回滚更新清单'",
+  ].join("\n");
+  for (let attempt = 1; ; attempt++) {
+    try {
+      ssh(script);
+      return;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3) throw new Error(`回滚更新清单连续 3 次失败：${detail}`);
+      console.warn(`    回滚失败（第 ${attempt}/3 次），3 秒后重试：${detail}`);
+      await Bun.sleep(3000);
+    }
+  }
+};
 
 console.log(`==> 1/5 上传到 ${args.host}:${stagingDir}`);
 ssh(`set -euo pipefail\nmkdir -p '${stagingDir}'`);
@@ -338,7 +353,7 @@ try {
   ssh(checkLines.join("\n"));
 } catch (error) {
   console.error("！发布后自检失败，正在回滚更新清单");
-  rollbackManifest();
+  await rollbackManifest();
   throw error;
 }
 ssh(`rm -rf ${sshQuote(stagingDir)}`);
@@ -382,7 +397,7 @@ if (args.tos) {
       console.error(`！TOS 同步失败：${error instanceof Error ? error.message : String(error)}`);
       if (!args.allowTosFailure) {
         console.error("   已回滚自建清单；可加 --allow-tos-failure 保留自建发布。");
-        rollbackManifest();
+        await rollbackManifest();
         throw error;
       }
       console.warn("   已保留自建发布（--allow-tos-failure）");
