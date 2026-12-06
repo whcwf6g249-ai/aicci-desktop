@@ -10,6 +10,10 @@ on:
         description: "版本号（X.Y.Z）"
         required: true
         default: "2.0.2"
+      allowTosFailure:
+        description: "TOS 不可用时仍发布自建源（允许两个源暂时不同版本）"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -139,7 +143,9 @@ jobs:
           server="${DEPLOY_HOST:?缺少 DEPLOY_HOST 配置}"
           dir="build/desktop/releases/${{ matrix.target }}/${{ steps.version.outputs.value }}"
           # 统一发布脚本：staging 上传 → 摘要校验 → 备份旧清单 → 原子切换 → 自检 → 失败回滚。
-          bun scripts/aicci/publish-update.ts --dir "$dir" --host "root@$server" --key "$key"
+          tosFlag=""
+          if [ "${{ inputs.allowTosFailure }}" = "true" ]; then tosFlag="--allow-tos-failure"; fi
+          bun scripts/aicci/publish-update.ts --dir "$dir" --host "root@$server" --key "$key" $tosFlag
 
       - name: 写入构建摘要
         run: |
