@@ -56,7 +56,7 @@ export function createLlmService(options = {}) {
   function status() {
     return {
       configured: Boolean(apiKey),
-      available: Boolean(apiKey),
+      available: Boolean(apiKey && defaultModel),
       model: defaultModel,
       allowedModels: [...allowedModels],
       baseHost: base.host,
@@ -200,6 +200,7 @@ export function createLlmService(options = {}) {
             'User-Agent': 'idrama-studio-llm-proxy/1.0',
           },
           body: request,
+          redirect: 'error',
           signal,
         });
         receivedHeaders = true;

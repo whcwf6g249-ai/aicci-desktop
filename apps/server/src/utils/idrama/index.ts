@@ -3,10 +3,9 @@ import { dirname, resolve } from "node:path";
 import { existsSync } from "@toonflow/file";
 import { openStudio } from "@toonflow/idrama/server";
 import { createLlmService } from "@toonflow/idrama/llm";
-import { ensureAicciCatalog } from "@/utils/ai/aicciCatalog";
-import { getConfiguredProviders } from "@/utils/ai/provider";
+import { ensureAicciCatalog, getAicciChatModels, refreshAicciCatalog } from "@/utils/ai/aicciCatalog";
 import conf from "@/utils/conf";
-import { getAicciApiKey, getAicciBaseUrl, isAicciProvider } from "@/utils/credential";
+import { getAicciApiKey, getAicciBaseUrl, getAicciMediaKey } from "@/utils/credential";
 import { getRuntimePlatform } from "@/lib/platform";
 import { isLocalHostRequest } from "@/utils/workspace";
 import { createStudioVideo } from "./video";
@@ -14,12 +13,11 @@ import { createStudioVideo } from "./video";
 function createStudioLlm() {
   let service: ReturnType<typeof createLlmService> | undefined;
   let previous = "";
-  function current() {
+  async function current() {
+    await ensureAicciCatalog();
     const apiKey = getAicciApiKey();
     const baseUrl = `${getAicciBaseUrl()}/v1`;
-    const provider = getConfiguredProviders().find(item => isAicciProvider(item.id));
-    const entries: { id?: unknown; type?: unknown }[] = Array.isArray(provider?.models) ? provider.models : [];
-    const allowedModels = [...new Set(entries.flatMap(item => typeof item?.id === "string" && (!item.type || item.type === "text") ? [item.id] : []))];
+    const allowedModels = getAicciChatModels()?.map(item => item.id) ?? [];
     const model = allowedModels.find(id => /^ak-gpt-.*-sol$/i.test(id)) || allowedModels[0] || "";
     const settings = JSON.stringify([apiKey, baseUrl, allowedModels, model]);
     if (!service || settings !== previous) {
@@ -29,9 +27,9 @@ function createStudioLlm() {
     return service;
   }
   return {
-    status: () => current().status(),
-    chat: (...args: Parameters<ReturnType<typeof current>["chat"]>) => current().chat(...args),
-    chatStream: (...args: Parameters<ReturnType<typeof current>["chatStream"]>) => current().chatStream(...args),
+    status: async () => ({ ...(await current()).status(), configured: Boolean(getAicciApiKey()) }),
+    chat: async (...args: Parameters<ReturnType<typeof createLlmService>["chat"]>) => (await current()).chat(...args),
+    chatStream: async (...args: Parameters<ReturnType<typeof createLlmService>["chatStream"]>) => (await current()).chatStream(...args),
   };
 }
 
@@ -40,8 +38,19 @@ export function mountIdrama(app: Express) {
   let studio: ReturnType<typeof openStudio> | undefined;
   let disposed = false;
   const enabled = () => !disposed && !getRuntimePlatform().mobile && conf.get("settings", {}).multiTenantEnabled !== true;
+  const media = createStudioVideo(dataDir, enabled);
   const open = () => studio ??= openStudio({
-    dataDir, llm: createStudioLlm(), video: createStudioVideo(dataDir, enabled),
+    dataDir, llm: createStudioLlm(), video: media,
+    catalog: async fresh => {
+      if (!getAicciMediaKey()) return { models: [], message: "请在 AICCI 设置中配置统一 API 密钥" };
+      if (fresh) await refreshAicciCatalog();
+      else await ensureAicciCatalog();
+      const models = await media.modelChoices();
+      return { models: [
+        ...(getAicciChatModels() ?? []).map(model => ({ id: model.id, name: model.label, slot: "chatModel" })),
+        ...models,
+      ], message: "" };
+    },
   }).catch(error => {
     studio = undefined;
     throw error;
@@ -75,7 +84,6 @@ export function mountIdrama(app: Express) {
       return;
     }
     // 项目和媒体上传由工作台自己的限额与流式处理控制。
-    if (req.path === "/api/llm/status" && getAicciApiKey()) void ensureAicciCatalog().catch(() => {});
     await (await open()).handle(req, res);
   });
 }

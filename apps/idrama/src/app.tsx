@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StudioProvider, useStudio } from './state/studioContext';
+import { StudioModelsProvider } from './state/studioModels';
 import ProjectCenter from './components/projectCenter';
 import Workbench from './components/workbench';
 import AdaptationWorkbench from './components/adaptationWorkbench';
@@ -93,12 +94,14 @@ export default function App() {
   }, []);
   return (
     <StudioProvider>
-      <div className="app-root">
-        <ErrorBoundary>
-          {ready ? <RouteView /> : <div className="boot-screen">正在载入互动剧项目…</div>}
-        </ErrorBoundary>
-        <ToastHost />
-      </div>
+      <StudioModelsProvider>
+        <div className="app-root">
+          <ErrorBoundary>
+            {ready ? <RouteView /> : <div className="boot-screen">正在载入互动剧项目…</div>}
+          </ErrorBoundary>
+          <ToastHost />
+        </div>
+      </StudioModelsProvider>
     </StudioProvider>
   );
 }

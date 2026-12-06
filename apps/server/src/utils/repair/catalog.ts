@@ -25,6 +25,7 @@ export type ModelContract = {
   id: string;
   category?: string;
   primary_protocol?: string;
+  protocols?: string[];
   endpoints?: {
     submit?: { method?: string; path?: string; content_type?: string };
     poll?: { method?: string; path?: string };

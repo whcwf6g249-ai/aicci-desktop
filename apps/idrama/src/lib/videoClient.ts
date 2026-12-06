@@ -37,10 +37,10 @@ export interface VideoJob extends RenderJob {
   canResume?: boolean;
   result?: {
     mediaRef: string;
-    durationMs: number;
-    width: number;
-    height: number;
-    hasAudio: boolean;
+    durationMs?: number;
+    width?: number;
+    height?: number;
+    hasAudio?: boolean;
   };
 }
 
@@ -55,6 +55,7 @@ interface VideoRequest {
   lastFrame?: string;
   aspect: StoryProject['aspect'];
   images: string[];
+  generateAudio: boolean;
 }
 
 async function requestJson<T>(route: string, method = 'GET', payload?: unknown, timeout = 15000): Promise<T> {
@@ -67,12 +68,12 @@ async function requestJson<T>(route: string, method = 'GET', payload?: unknown, 
     signal: AbortSignal.timeout(timeout),
   });
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body) throw new Error(body?.message || body?.error || `视频代理请求失败（HTTP ${response.status}）`);
+  if (!response.ok || !body) throw new Error(body?.message || body?.error || `导演台媒体请求失败（HTTP ${response.status}）`);
   return body as T;
 }
 
 function routeFor(projectId: string) {
-  return `/api/projects/${encodeURIComponent(projectId)}/video-jobs`;
+  return `/api/projects/${encodeURIComponent(projectId)}/media-jobs`;
 }
 
 export function fetchVideoStatus(): Promise<VideoStatus> {
@@ -83,7 +84,7 @@ export async function listVideoJobs(projectId: string): Promise<VideoJob[]> {
   return (await requestJson<{ jobs: VideoJob[] }>(routeFor(projectId))).jobs;
 }
 
-export async function cancelVideoJob(job: VideoJob): Promise<VideoJob> {
+export async function cancelVideoJob(job: Pick<RenderJob, 'id' | 'projectId'>): Promise<VideoJob> {
   return (await requestJson<{ job: VideoJob }>(
     `${routeFor(job.projectId)}/${encodeURIComponent(job.id)}/cancel`, 'POST',
   )).job;
@@ -136,33 +137,42 @@ export function videoPromptSnapshot(project: StoryProject, node: StoryNode): str
   return parts.join('。').trim();
 }
 
-export async function submitVideoJobs(project: StoryProject, jobs: RenderJob[], config: VideoStatus): Promise<VideoJob[]> {
+export async function submitMediaJobs(project: StoryProject, jobs: RenderJob[], videoChoices: VideoChoice[]): Promise<VideoJob[]> {
   const encoded = new Map<string, Promise<string>>();
-  const payload: VideoRequest[] = [];
+  const payload: (VideoRequest | Pick<RenderJob, 'id' | 'targetId' | 'nodeId' | 'lineId' | 'modelId' | 'type' | 'payload'>)[] = [];
   for (const job of jobs) {
+    if (job.type !== 'node_video') {
+      const { id, type, targetId, nodeId, lineId, modelId, payload: settings } = job;
+      payload.push({ id, type, targetId, nodeId, lineId, modelId, payload: settings });
+      continue;
+    }
+    const config = videoChoices.find(choice => choice.modelId === job.modelId);
+    if (!config) throw new Error('所选视频模型不可用，请同步目录');
     const node = project.nodes.find((item) => item.id === job.nodeId);
     if (!node) throw new Error('找不到待生成的场次');
     const requestedDuration = job.payload?.durationSec ?? node.durationSec;
     const options = videoOptions(config, project.aspect, requestedDuration);
     const duration = options.durations.find(seconds => seconds >= requestedDuration);
-    const resolution = node.videoResolution || (options.resolutions.includes(node.quality) ? node.quality : options.resolutions[0]);
+    const resolution = options.resolutions.find(value => value === node.videoResolution)
+      || options.resolutions.find(value => value === node.quality) || options.resolutions[0];
     if (!resolution || !options.resolutions.includes(resolution)) {
       throw new Error(`「${node.title}」的画幅、分辨率或时长不受当前视频模型支持`);
     }
     if (!duration) throw new Error(`「${node.title}」超过当前模型单段时长，请拆分场次或缩短镜头`);
-    const urls = shotReferences(project, node).map((ref) => ref.url!);
+    const allowReferences = config.modes.some(mode => mode !== 'text');
+    const urls = allowReferences ? shotReferences(project, node).map((ref) => ref.url!) : [];
     const encode = (url: string) => {
       if (!encoded.has(url)) encoded.set(url, encodeReference(url));
       return encoded.get(url)!;
     };
     const [images, firstFrame, lastFrame] = await Promise.all([
       Promise.all(urls.map(encode)),
-      node.keyframeUrl ? encode(node.keyframeUrl) : undefined,
-      node.lastFrameUrl ? encode(node.lastFrameUrl) : undefined,
+      allowReferences && node.keyframeUrl ? encode(node.keyframeUrl) : undefined,
+      allowReferences && node.lastFrameUrl ? encode(node.lastFrameUrl) : undefined,
     ]);
     payload.push({
       id: job.id, nodeId: node.id, prompt: videoPromptSnapshot(project, node), modelId: config.modelId,
-      duration, aspect: project.aspect, resolution, images, firstFrame, lastFrame,
+      duration, aspect: project.aspect, resolution, images, firstFrame, lastFrame, generateAudio: node.generateAudio,
     });
   }
 

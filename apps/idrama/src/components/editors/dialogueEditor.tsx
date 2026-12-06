@@ -137,7 +137,7 @@ export function DialogueEditor({
             {playingIndex !== null ? '停止试听' : '整场试听'}
           </Button>
           <Button size="sm" variant="secondary" icon="mic" onClick={() => onEnqueueTTS()}>
-            预估整场时间
+            生成整场配音
           </Button>
         </div>
       </div>
@@ -213,7 +213,7 @@ export function DialogueEditor({
                   试听
                 </Button>
                 <Button size="sm" variant="ghost" icon="mic" onClick={() => onEnqueueTTS(line.id)}>
-                  预估时间
+                  生成此句配音
                 </Button>
                 <button type="button" className="icon-btn" title="删除此句" onClick={() => removeLine(line.id)}>
                   <Icon name="trash" size={13} />

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import type { StoryProject } from '../types';
-import { getModel, quoteJob } from '../data/models';
 import { buildProjectFromScript } from '../lib/aiGenerator';
 import { saveProject } from '../lib/storage';
 import { useStudio } from '../state/studioContext';
@@ -24,7 +23,7 @@ export default function AiPipelineModal({
   onOpenWallet: () => void;
 }) {
   const { toast, project } = useStudio();
-  const { jobs, enqueueMany, videoStatus } = useRenderQueue();
+  const { jobs, enqueueMany, videoStatus, reservedQuote } = useRenderQueue();
   const [tab, setTab] = useState<Tab>('batch');
   const [ideaOpen, setIdeaOpen] = useState(false);
   const [aspect, setAspect] = useState<'16:9' | '9:16' | '1:1'>('9:16');
@@ -43,32 +42,10 @@ export default function AiPipelineModal({
     return activeProject.nodes.filter((n) => n.chapterId === scope);
   }, [activeProject, scope]);
 
-  const models = activeProject
-    ? {
-        image: getModel(activeProject.defaults.imageModel, 'image'),
-        tts: getModel(activeProject.defaults.ttsModel, 'audio'),
-        music: getModel(activeProject.defaults.musicModel, 'audio'),
-      }
-    : null;
-
-  const estimates = useMemo(() => {
-    if (!activeProject || !models) return { step2: 0, step3: 0, step4: 0 };
-    const step2 =
-      activeProject.characters.length * quoteJob({ type: 'character_image', model: models.image }) +
-      activeProject.scenes.length * quoteJob({ type: 'scene_image', model: models.image });
-    let step3 = 0;
-    const step4 = scopedNodes.length * (videoStatus?.quote || 0);
-    for (const node of scopedNodes) {
-      step3 += quoteJob({ type: 'node_keyframe', model: models.image, quality: node.quality });
-      const chars = node.dialogue.reduce((s, d) => s + d.text.length, 0);
-      if (chars) step3 += quoteJob({ type: 'node_tts', model: models.tts, textLength: chars });
-    }
-    return { step2: round(step2), step3: round(step3), step4: round(step4) };
-  }, [activeProject, models, scopedNodes, videoStatus?.quote]);
-
   if (!activeProject) return null;
 
-  const remaining = activeProject.budgetCap > 0 ? Math.max(0, activeProject.budgetCap - activeProject.spent) : Infinity;
+  const reserved = activeProject.spent + reservedQuote;
+  const remaining = activeProject.budgetCap > 0 ? Math.max(0, activeProject.budgetCap - reserved) : Infinity;
 
   const submitStep2 = () => {
     const inputs = [
@@ -91,7 +68,7 @@ export default function AiPipelineModal({
       toast(res.error || '提交失败', 'error');
     } else {
       setBanner(null);
-      toast(`Step 2 已提交 ${inputs.length} 个锁卡任务，合计 ¥${res.total.toFixed(2)}`, 'success');
+      toast(`Step 2 已提交 ${inputs.length} 个锁卡任务，正在等待接单`, 'success');
     }
   };
 
@@ -124,7 +101,7 @@ export default function AiPipelineModal({
       toast(res.error || '提交失败', 'error');
     } else {
       setBanner(null);
-      toast(`Step 3 已提交 ${inputs.length} 个有声分镜任务，合计 ¥${res.total.toFixed(2)}`, 'success');
+      toast(`Step 3 已提交 ${inputs.length} 个有声分镜任务，正在等待接单`, 'success');
     }
   };
 
@@ -134,7 +111,6 @@ export default function AiPipelineModal({
       targetId: node.id,
       targetLabel: `${node.title} · 视频切片`,
       nodeId: node.id,
-      modelId: activeProject.defaults.videoModel,
       payload: { durationSec: node.durationSec, quality: node.quality, videoMode: node.videoMode },
     }));
     const res = enqueueMany(inputs);
@@ -143,7 +119,7 @@ export default function AiPipelineModal({
       toast(res.error || '提交失败', 'error');
     } else {
       setBanner(null);
-      toast(`Step 4 已提交 ${inputs.length} 个视频切片任务，合计 ¥${res.total.toFixed(2)}`, 'success');
+      toast(`Step 4 已提交 ${inputs.length} 个视频切片任务，正在等待接单`, 'success');
     }
   };
 
@@ -220,17 +196,17 @@ export default function AiPipelineModal({
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <span className="muted small">预算水位</span>
                 <span className="mono small">
-                  已耗 ¥{activeProject.spent.toFixed(2)} / {activeProject.budgetCap > 0 ? `¥${activeProject.budgetCap.toFixed(2)}` : '不限'}
+                  报价占用 ¥{reserved.toFixed(2)} / {activeProject.budgetCap > 0 ? `¥${activeProject.budgetCap.toFixed(2)}` : '不限'}
                 </span>
               </div>
               <div className="budget-bar">
-                <span style={{ width: `${activeProject.budgetCap > 0 ? Math.min(100, (activeProject.spent / activeProject.budgetCap) * 100) : 2}%` }} />
+                <span style={{ width: `${activeProject.budgetCap > 0 ? Math.min(100, (reserved / activeProject.budgetCap) * 100) : 2}%` }} />
               </div>
-              <div className="muted tiny">剩余可用 ¥{Number.isFinite(remaining) ? remaining.toFixed(2) : '不限'} · 入队 + 派发双重硬门禁</div>
+              <div className="muted tiny">剩余可用 ¥{Number.isFinite(remaining) ? remaining.toFixed(2) : '不限'} · 提交时按上游报价复核</div>
             </div>
             <div className="batch-quote">
               <span className="section-label">实时试算</span>
-              <span className="mono">分镜 ≈ ¥{estimates.step3.toFixed(2)} · 视频 ≈ ¥{estimates.step4.toFixed(2)}</span>
+              <span className="muted">按任务参数获取上游报价</span>
             </div>
           </div>
 
@@ -240,7 +216,7 @@ export default function AiPipelineModal({
                 <span className="step-badge">Step 2</span>
                 <span className="step-title">锁卡定妆</span>
                 <div className="spacer" />
-                <Badge tone="amber">≈ ¥{estimates.step2.toFixed(2)}</Badge>
+
               </div>
               <p>为全剧 {activeProject.characters.length} 位角色提交定妆照，为 {activeProject.scenes.length} 个场景提交无人纯空间基准图，一次性锁死五官常服与主光源。</p>
               <ul className="step-list">
@@ -256,7 +232,7 @@ export default function AiPipelineModal({
                 <span className="step-badge">Step 3</span>
                 <span className="step-title">有声分镜</span>
                 <div className="spacer" />
-                <Badge tone="cyan">≈ ¥{estimates.step3.toFixed(2)}</Badge>
+
               </div>
               <p>为本范围 {scopedNodes.length} 场戏合成电影起幅首帧与全部角色情绪配音。完成后直接进「实机剧场」试玩，用不到视频 5%~8% 的成本跑通全部交互。</p>
               <ul className="step-list">
@@ -355,8 +331,4 @@ export default function AiPipelineModal({
       )}
     </Modal>
   );
-}
-
-function round(n: number): number {
-  return Math.round(n * 100) / 100;
 }

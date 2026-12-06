@@ -24,6 +24,7 @@
   "exports": {
     "./server": "./server/index.mjs",
     "./llm": "./server/llm.mjs",
-    "./video": "./server/video.mjs"
+    "./video": "./server/video.mjs",
+    "./types": "./src/types.ts"
   }
 }

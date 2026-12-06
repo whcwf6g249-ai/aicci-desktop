@@ -47,7 +47,7 @@ export default function RenderQueuePopover({
             <div className="queue-meta">
               <span className="mono">{job.type === 'node_video' && !job.progress ? '—' : `${Math.round(job.progress)}%`}</span>
               <span className="ellipsis">{job.modelName}</span>
-              <span className="mono">{job.type === 'node_video' && !job.quoted && !('quoteKnown' in job && job.quoteKnown) ? '未返回报价' : `¥${job.quoted.toFixed(2)}`}</span>
+              <span className="mono">{!job.quoteKnown ? '未返回报价' : `¥${job.quoted.toFixed(2)}`}</span>
               {job.error && <span className="queue-error">{job.error}</span>}
               <div className="spacer" />
               {['queued', 'submitting', 'polling', 'downloading'].includes(job.status) && job.nodeId && (

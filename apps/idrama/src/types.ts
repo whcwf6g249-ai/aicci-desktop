@@ -234,6 +234,7 @@ export interface ModelSlots {
 
 export interface StoryProject {
   videoModelId?: string;
+  appliedMediaJobIds?: string[];
   id: string;
   title: string;
   synopsis: string;
@@ -281,38 +282,6 @@ export interface ProjectSummary {
 /* 渲染任务 / 模型                                                     */
 /* ------------------------------------------------------------------ */
 
-export interface ModelInfo {
-  id: string;
-  name: string;
-  family: string;
-  modality: ModelModality;
-  channel: string;
-  recommended?: boolean;
-  successRate: number;
-  latencyMs: number;
-  tps?: number;
-  priceLabel: string;
-  priceUnit: '秒' | '次' | '千字' | '千token';
-  price: number;
-  /** 12 柱 24h 健康脉冲：healthy | degraded | unhealthy | unknown */
-  health: Array<'healthy' | 'degraded' | 'unhealthy' | 'unknown'>;
-  capabilities: string[];
-  paramsCount: number;
-  /** 是否为后端网关直连的真实可用模型（不走本地演示数据） */
-  live?: boolean;
-  supportsReferenceImages?: boolean;
-  supportsNativeAudio?: boolean;
-  maxDurationSec?: number;
-  durations?: number[];
-  qualities?: Quality[];
-}
-
-export interface JobQuote {
-  modelId: string;
-  amount: number;
-  breakdown?: string;
-}
-
 export interface RenderJob {
   id: string;
   projectId: string;
@@ -326,6 +295,7 @@ export interface RenderJob {
   nodeId?: string;
   lineId?: string;
   quoted: number;
+  quoteKnown?: boolean;
   attempts: number;
   error?: string;
   retryable?: boolean;
@@ -439,12 +409,4 @@ export interface LintReport {
   reachableEndings: number;
   totalEndings: number;
   balance: BalanceReport;
-}
-
-export interface ModelQuoteInput {
-  type: JobType;
-  model: ModelInfo;
-  durationSec?: number;
-  count?: number;
-  quality?: Quality;
 }
