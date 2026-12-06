@@ -1,0 +1,29 @@
+{
+  "name": "@toonflow/idrama",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "互动剧导演工坊 - 非线性互动剧创作、试玩与商业交付工作台",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "@toonflow/file": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11",
+    "typescript": "^5.6.3"
+  },
+  "exports": {
+    "./server": "./server/index.mjs",
+    "./llm": "./server/llm.mjs",
+    "./video": "./server/video.mjs"
+  }
+}

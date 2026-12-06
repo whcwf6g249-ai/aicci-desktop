@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import { useHelloStore } from "@/stores/hello";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { publicWeb } from "@/stores/multiTenant";
+import { actualPlatform } from "@/lib/platform";
 import { adminRoute } from "@/pages/multiTenant/router";
 const router = createRouter({
   history: createWebHashHistory(),
@@ -39,6 +40,11 @@ const router = createRouter({
     {
       path: "/codex",
       component: () => import("@/pages/codex/index.vue"),
+    },
+    {
+      path: "/idrama",
+      beforeEnter: () => publicWeb.value || actualPlatform.isMobile || actualPlatform.isRemoteConnection ? "/home" : true,
+      component: () => import("@/pages/idrama/index.vue"),
     },
     adminRoute,
   ],

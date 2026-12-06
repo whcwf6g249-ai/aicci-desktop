@@ -17,6 +17,15 @@ export default defineConfig(({ command }) => ({
   },
   server: {
     proxy: {
+      "/idrama": {
+        target: serverOrigin,
+        changeOrigin: false,
+        configure(proxy) {
+          proxy.on("proxyReq", (request, incoming) => {
+            request.setHeader("x-toonflow-local-client", ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(incoming.socket.remoteAddress ?? "") ? "1" : "0");
+          });
+        },
+      },
       "/mcp": { target: serverOrigin, changeOrigin: false },
       "/a2a": { target: serverOrigin, changeOrigin: false },
       "/api": {

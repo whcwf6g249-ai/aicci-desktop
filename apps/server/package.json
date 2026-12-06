@@ -40,6 +40,7 @@
     "@silvia-odwyer/photon-node": "0.3.4",
     "@toonflow/ffmpeg": "workspace:*",
     "@toonflow/file": "workspace:*",
+    "@toonflow/idrama": "workspace:*",
     "@toonflow/i18n": "workspace:*",
     "@toonflow/mcp": "workspace:*",
     "@toonflow/multi-tenant-auth": "workspace:*",

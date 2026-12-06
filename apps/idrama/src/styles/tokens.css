@@ -1,0 +1,200 @@
+/* ==========================================================================
+   设计令牌（Design Tokens）
+   第一层 Primitive → 第二层 Semantic → 第三层 Component
+   ========================================================================== */
+
+:root {
+  /* ---------------- Primitive Tokens ---------------- */
+  --primitive-ink-950: #05060a;
+  --primitive-ink-900: #080a10;
+  --primitive-ink-850: #0b0e15;
+  --primitive-ink-800: #10141d;
+  --primitive-ink-750: #151a25;
+  --primitive-ink-700: #1b2130;
+  --primitive-ink-600: #242c3d;
+  --primitive-ink-500: #333d52;
+  --primitive-ink-400: #4a5670;
+  --primitive-ink-300: #6b7894;
+  --primitive-ink-200: #98a4bb;
+  --primitive-ink-100: #c5cddd;
+  --primitive-ink-50: #eef2f9;
+
+  --primitive-amber-500: #e8b05c;
+  --primitive-amber-400: #f0c674;
+  --primitive-amber-600: #c8913f;
+  --primitive-cyan-500: #5ec8d8;
+  --primitive-cyan-400: #7dd8e6;
+  --primitive-violet-500: #c084fc;
+  --primitive-violet-600: #a855f7;
+  --primitive-emerald-500: #34d399;
+  --primitive-emerald-400: #5fe0b0;
+  --primitive-rose-500: #fb7185;
+  --primitive-rose-400: #ff8fa0;
+  --primitive-blue-500: #38bdf8;
+  --primitive-blue-600: #0ea5e9;
+
+  --primitive-space-0: 0px;
+  --primitive-space-1: 2px;
+  --primitive-space-2: 4px;
+  --primitive-space-3: 6px;
+  --primitive-space-4: 8px;
+  --primitive-space-5: 12px;
+  --primitive-space-6: 16px;
+  --primitive-space-7: 20px;
+  --primitive-space-8: 24px;
+  --primitive-space-9: 32px;
+  --primitive-space-10: 40px;
+  --primitive-space-11: 48px;
+  --primitive-space-12: 64px;
+
+  --primitive-radius-xs: 4px;
+  --primitive-radius-sm: 6px;
+  --primitive-radius-md: 10px;
+  --primitive-radius-lg: 14px;
+  --primitive-radius-xl: 20px;
+  --primitive-radius-pill: 999px;
+
+  --primitive-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --primitive-font-mono: 'SFMono-Regular', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+
+  --primitive-text-2xs: 12px;
+  --primitive-text-xs: 13px;
+  --primitive-text-sm: 14px;
+  --primitive-text-md: 15px;
+  --primitive-text-base: 16px;
+  --primitive-text-lg: 18px;
+  --primitive-text-xl: 20px;
+  --primitive-text-2xl: 24px;
+  --primitive-text-3xl: 30px;
+  --primitive-text-4xl: 40px;
+
+  --primitive-leading-tight: 1.25;
+  --primitive-leading-normal: 1.55;
+  --primitive-leading-relaxed: 1.75;
+
+  --primitive-duration-fast: 120ms;
+  --primitive-duration-base: 200ms;
+  --primitive-duration-slow: 320ms;
+  --primitive-ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --primitive-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --primitive-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --primitive-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
+  --primitive-shadow-lg: 0 24px 64px rgb(0 0 0 / 0.55);
+  --primitive-shadow-glow-amber: 0 0 0 1px rgb(232 176 92 / 0.35), 0 8px 32px rgb(232 176 92 / 0.16);
+
+  --primitive-z-base: 0;
+  --primitive-z-sticky: 20;
+  --primitive-z-drawer: 40;
+  --primitive-z-modal: 60;
+  --primitive-z-toast: 80;
+  --primitive-z-tooltip: 90;
+
+  /* ---------------- Semantic Tokens（暗色） ---------------- */
+  --color-bg-canvas: var(--primitive-ink-950);
+  --color-bg-base: var(--primitive-ink-900);
+  --color-bg-surface: #0d1119;
+  --color-bg-elevated: #121826;
+  --color-bg-raised: #171e2d;
+  --color-bg-inset: #070910;
+  --color-bg-hover: rgb(255 255 255 / 0.045);
+  --color-bg-active: rgb(232 176 92 / 0.12);
+  --color-bg-scrim: rgb(3 4 8 / 0.78);
+  --color-bg-glass: rgb(15 19 29 / 0.82);
+
+  --color-text-primary: #edf1f8;
+  --color-text-secondary: #a7b1c4;
+  --color-text-tertiary: #77839a;
+  --color-text-disabled: #556074;
+  --color-text-inverse: #0a0d14;
+
+  --color-border-default: rgb(255 255 255 / 0.075);
+  --color-border-strong: rgb(255 255 255 / 0.14);
+  --color-border-subtle: rgb(255 255 255 / 0.045);
+  --color-border-focus: var(--primitive-amber-500);
+
+  --color-action-primary: var(--primitive-amber-500);
+  --color-action-primary-hover: var(--primitive-amber-400);
+  --color-action-primary-text: #17120a;
+  --color-action-secondary: var(--primitive-cyan-500);
+  --color-action-ghost-hover: rgb(255 255 255 / 0.06);
+
+  --color-status-success: var(--primitive-emerald-500);
+  --color-status-warning: var(--primitive-amber-400);
+  --color-status-danger: var(--primitive-rose-500);
+  --color-status-info: var(--primitive-blue-500);
+  --color-status-ai: var(--primitive-violet-500);
+
+  --color-node-video: var(--primitive-blue-500);
+  --color-node-investigation: #fbbf24;
+  --color-node-ai: var(--primitive-violet-500);
+  --color-node-ending: var(--primitive-emerald-500);
+
+  --color-focus-ring: rgb(232 176 92 / 0.45);
+
+  /* ---------------- Component Tokens ---------------- */
+  --topbar-height: 54px;
+  --asset-drawer-width: 292px;
+  --inspector-width: 372px;
+  --node-card-width: 264px;
+  --filmstrip-height: 48px;
+  --dock-height: 46px;
+
+  --button-height-sm: 34px;
+  --button-height-md: 38px;
+  --button-height-lg: 44px;
+  --button-padding-x: 12px;
+  --button-radius: var(--primitive-radius-sm);
+
+  --input-height: 38px;
+  --input-bg: #0a0e16;
+  --input-border: rgb(255 255 255 / 0.1);
+  --input-radius: var(--primitive-radius-sm);
+
+  --card-radius: var(--primitive-radius-md);
+  --card-bg: #0e131d;
+  --card-border: rgb(255 255 255 / 0.07);
+
+  --modal-radius: var(--primitive-radius-lg);
+  --modal-bg: #0d121b;
+  --modal-shadow: var(--primitive-shadow-lg);
+  --modal-width-lg: 1060px;
+  --modal-width-md: 760px;
+
+  --table-row-height: 34px;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+}
+
+:root[data-theme='light'] {
+  --color-bg-canvas: #eef0f4;
+  --color-bg-base: #f5f6f9;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-raised: #f2f4f8;
+  --color-bg-inset: #e9ecf2;
+  --color-bg-hover: rgb(12 18 30 / 0.05);
+  --color-bg-active: rgb(200 145 63 / 0.14);
+  --color-bg-scrim: rgb(10 14 22 / 0.55);
+  --color-bg-glass: rgb(255 255 255 / 0.9);
+
+  --color-text-primary: #161d2a;
+  --color-text-secondary: #4c586e;
+  --color-text-tertiary: #58647a;
+  --color-text-disabled: #9aa4b8;
+  --color-text-inverse: #ffffff;
+
+  --color-border-default: rgb(16 24 40 / 0.1);
+  --color-border-strong: rgb(16 24 40 / 0.18);
+  --color-border-subtle: rgb(16 24 40 / 0.06);
+
+  --color-action-primary: #b97f2f;
+  --color-action-primary-hover: #c8913f;
+  --color-action-primary-text: #ffffff;
+
+  --input-bg: #ffffff;
+  --input-border: rgb(16 24 40 / 0.14);
+  --card-bg: #ffffff;
+  --card-border: rgb(16 24 40 / 0.08);
+  --modal-bg: #ffffff;
+}
