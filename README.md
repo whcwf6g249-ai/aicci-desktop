@@ -62,7 +62,7 @@
     <img src="https://img.shields.io/github/stars/HBAI-Ltd/Toonflow-app?style=for-the-badge&logo=github" alt="Stars Badge" />
   </a>
   <a href="./LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License Badge" />
+    <img src="https://img.shields.io/badge/License-AICCI%201.0-orange.svg?style=for-the-badge" alt="AICCI Open Attribution License 1.0" />
   </a>
   <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases">
     <img src="https://img.shields.io/github/v/release/HBAI-Ltd/Toonflow-app?style=for-the-badge" alt="Release" />
@@ -235,7 +235,7 @@ https://github.com/user-attachments/assets/56d81114-7521-454c-9ec9-972567eddda9
 
 **AICCI 是什么？** 开源的 AI 短剧、AI 漫剧与 AI 视频创作平台。
 
-**免费吗？** MIT 开源，可免费自部署；第三方模型 API 可能收费。
+**免费吗？** 源码开放，可免费自部署；商用与修改需遵守 [AICCI Open Attribution License 1.0](./LICENSE)（保留署名链接并公开修改源码）；第三方模型 API 可能收费。
 
 **支持哪些模型？** 内置 Seedance、Seedream、MiniMax、Wan 等，也能接第三方 API、本地大模型和 ComfyUI，详见[使用教程](https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf)。
 
@@ -555,7 +555,16 @@ https://github.com/user-attachments/assets/2d9fddac-dfdf-4640-b030-b09d7f7287e9
 
 ## 8. 📜 开源许可
 
-AICCI 采用 [MIT 许可证](./LICENSE)。第三方依赖和素材遵循各自的许可与版权声明。
+AICCI 采用 [AICCI Open Attribution License 1.0](./LICENSE)。简单说：
+
+- **允许**：使用、修改、再分发，以及商业使用。
+- **必须署名**：在 README/文档、应用「关于」界面、官网/下载页/应用商店页、分发包中，保留指向 [AICCI 仓库](https://github.com/whcwf6g249-ai/aicci-desktop) 或 [AICCI API 服务](https://api.lolol1010.icu) 的可见链接，并声明基于 AICCI。
+- **必须开源**：分发修改版（含以网络服务形式提供）时，需以同一许可证公开完整对应源码。
+- **第三方组件**：依赖、运行时、字体、素材仍遵循各自许可。
+
+本仓库部分代码源自 [Toonflow](https://github.com/HBAI-Ltd/Toonflow-app)（MIT），该部分继续适用 MIT 条款，完整 MIT 文本见 [LICENSE](./LICENSE) 附录 B。
+
+> **不追溯说明**：在本协议启用前已按 MIT 获取的历史版本，获得者继续享有 MIT 授予的权利，不受本次协议变更约束。
 
 [![AICCI Star History](https://api.star-history.com/svg?repos=HBAI-Ltd/Toonflow-app&type=Date)](https://www.star-history.com/#HBAI-Ltd/Toonflow-app&Date)
 
