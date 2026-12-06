@@ -93,7 +93,10 @@ export interface MediaModel {
   type: "image" | "video" | "audio";
   mode?: unknown;
   operation?: "upscale";
-  upscaleOptions?: { acceptsResolution: boolean; minInputDuration?: number; maxInputDuration?: number };
+  upscaleOptions?: {
+    acceptsResolution: boolean; defaultResolution?: string; fixedResolution?: string; resolutionRequired?: boolean;
+    minInputDuration?: number; maxInputDuration?: number; resolutionByTier?: Record<string, string[]>; defaultTier?: string;
+  };
   catalogManaged?: boolean;
   catalogDetails?: boolean;
   referenceLimits?: MediaReferenceLimits;

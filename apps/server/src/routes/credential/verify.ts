@@ -16,7 +16,7 @@ export default Router().post("/", validateFields({ apiKey: z.string().max(500).o
     applyAicciCatalog(catalog, apiKey);
     const models = [...catalog.models.values()];
     if (!models.length) return res.status(400).json(error("密钥已验证，但所在分组没有可用模型", null, 400));
-    const audioVideoImage = models.map(model => aicciMediaType(model.category, model.endpoints?.submit?.path));
+    const audioVideoImage = models.map(model => aicciMediaType(model.category, model.endpoints?.submit?.path, model.id));
     const summary = {
       total: models.length,
       chat: models.filter((model, index) => model.category === "chat" && !audioVideoImage[index]).length,

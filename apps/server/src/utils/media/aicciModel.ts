@@ -1,4 +1,5 @@
-import { aicciVideoUpscaleModel, mediaAspectRatioPattern } from "@toonflow/providers";
+import { aicciSeedAudioModel, aicciVideoUpscaleModel, mediaAspectRatioPattern } from "@toonflow/providers";
+import type { MediaModel } from "@toonflow/tools-scaffold/runtime";
 import { aicciMediaType, catalogLabel, hasAicciContract } from "@/utils/ai/aicciCatalog";
 import type { CatalogField, ModelContract } from "@/utils/repair/catalog";
 
@@ -7,14 +8,14 @@ type MediaKind = "image" | "video" | "audio";
 type Scalar = string | number | boolean;
 type CatalogRule = { type: string; field: string; title: string; value: Scalar | null; props?: Record<string, number>; options?: { label: string; value: Scalar }[] };
 type ProjectedModel = Omit<ProviderModel, "type" | "rules"> & {
-  type: MediaKind; operation?: "upscale"; upscaleOptions?: { acceptsResolution: boolean; minInputDuration?: number; maxInputDuration?: number }; catalogManaged: true; catalogDetails: boolean; rules?: CatalogRule[];
+  type: MediaKind; operation?: "upscale"; upscaleOptions?: MediaModel["upscaleOptions"]; catalogManaged: true; catalogDetails: boolean; rules?: CatalogRule[];
 };
 
 const sizeNames = ["size", "image_size", "resolution"];
 const ratioNames = ["aspect_ratio", "ratio"];
-const imageNames = ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference"];
+const imageNames = ["images", "reference_images", "image_urls", "image", "image_url", "reference_image", "input_image", "input_reference", "image_id", "image_upload_id"];
 const videoNames = ["videos", "reference_videos", "video_urls", "video", "video_url", "reference_video", "input_video", "source_video", "source_video_url", "input_video_url", "video_file", "video_id", "video_upload_id"];
-const audioNames = ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio"];
+const audioNames = ["audios", "reference_audios", "audio_urls", "audio", "audio_url", "reference_audio", "input_audio", "audio_id", "audio_upload_id"];
 const firstNames = ["first_frame", "start_frame", "first_frame_url", "start_image", "first_image", "first_image_url"];
 const lastNames = ["last_frame", "end_frame", "last_frame_url", "end_image", "last_image", "last_image_url"];
 const mixedNames = ["references", "reference_files"];
@@ -39,16 +40,22 @@ function numbers(value: unknown) {
 }
 
 function findField(fields: CatalogField[], names: string[]) {
-  return names.flatMap(name => fields.filter(field => field.name === name || field.aliases?.includes(name)))[0];
+  for (const name of names) {
+    const field = fields.find(field => field.name === name);
+    if (field) return field;
+  }
+  return fields.find(field => names.some(name => field.aliases?.includes(name)));
 }
 
 function limit(value: unknown) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 64) : undefined;
 }
 
-function slotLimit(field?: CatalogField) {
+function slotLimit(field?: CatalogField, sample?: Record<string, unknown>) {
   if (!field) return;
-  return limit(field.max_items) ?? (/^(string|url|image|video|audio)$/i.test(field.type ?? "") ? 1 : undefined);
+  const array = Array.isArray(sample?.[field.name]) || /^(?:array|list)(?:$|[<\[])/i.test(field.type ?? "") || /\[\]$/.test(field.type ?? "");
+  return limit(field.max_items) ?? (!array && (/^(?:string|url|uri|https_url|image|video|audio|file|file_id|upload_id|base64|data_url)$/i.test(field.type ?? "")
+    || /(?:^|_)(?:image|video|audio)(?:_url|_id|_upload_id)?$/i.test(field.name)) ? 1 : undefined);
 }
 
 function videoMode(capabilities: ModelContract["capabilities"], limits: MediaReferenceLimits, unknownLimit: boolean, first?: CatalogField, last?: CatalogField, mixed?: CatalogField) {
@@ -72,15 +79,18 @@ function videoMode(capabilities: ModelContract["capabilities"], limits: MediaRef
 }
 
 function dedicatedFields(type: MediaKind, fields: CatalogField[]) {
-  const referenceNames = [imageNames, videoNames, audioNames, firstNames, lastNames, mixedNames, ...(fields.some(field => field.name === "file") ? [["file"]] : [])];
+  const referenceNames = [imageNames, videoNames, audioNames, firstNames, lastNames, mixedNames,
+    ...(fields.some(field => field.name === "file") ? [["file"]] : []),
+    ...(fields.some(field => field.name === "reference_audio") ? [["emotion_audio"]] : []),
+  ];
   const referenceFields = fields.filter(field => !/^(?:bool(?:ean)?|number|integer|float)$/i.test(field.type ?? ""));
   const lists = [
     ratioNames,
     ["model"], ["prompt", "text", "input"], ["mask", "mask_image"], ["response_format"],
-    ...(type === "image" ? [sizeNames] : type === "video" ? [["resolution", "output_resolution", "target_resolution", "size"], ["duration", "seconds", "duration_seconds"], ["generate_audio"]]
+    ...(type === "image" ? sizeNames.map(name => [name]) : type === "video" ? [["resolution", "output_resolution", "target_resolution", "size"], ["duration", "seconds", "duration_seconds"], ["generate_audio"]]
       : [["language", "lang"], ["sample_rate", "sampleRate"], ["format", "response_format"]]),
   ];
-  // ACT: 一个界面选项对应一个字段。若尺寸和分辨率分别声明，另一个字段显示在模型专属设置里。
+  // ACT: 专用控件已覆盖的参数不再放进模型自定义表单。
   return new Set([
     ...lists.flatMap(names => findField(fields, names)?.name ?? []),
     ...referenceNames.flatMap(names => findField(referenceFields, names)?.name ?? []),
@@ -114,10 +124,11 @@ function buildRules(fields: CatalogField[], type: MediaKind, modelField?: string
 }
 
 export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefined {
-  const type = aicciMediaType(entry.category, entry.endpoints?.submit?.path);
+  const type = aicciMediaType(entry.category, entry.endpoints?.submit?.path, entry.id);
   if (!type) return;
   const detailed = hasAicciContract(entry);
   const caps = entry.capabilities;
+  const seedAudio = type === "audio" && entry.id === aicciSeedAudioModel;
   const fields = Array.isArray(entry.request?.fields) ? entry.request.fields.filter(field => typeof field?.name === "string"
     && (field.aliases === undefined || Array.isArray(field.aliases)) && (field.type === undefined || typeof field.type === "string")
     && (field.description === undefined || typeof field.description === "string")) : [];
@@ -126,31 +137,39 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
   const upscale = type === "video" && entry.id === aicciVideoUpscaleModel;
   const video = findField(mediaFields, upscale ? [...videoNames, "file", "input"] : videoNames);
   const audio = findField(mediaFields, audioNames);
+  const emotionAudio = audio?.name === "reference_audio" && findField(mediaFields, ["emotion_audio"]);
   const first = findField(fields, firstNames);
   const last = findField(fields, lastNames);
   const mixed = findField(fields, mixedNames);
   const refLimit = (value: unknown, field: CatalogField | undefined, frames?: number) => {
     const declared = limit(value);
-    const fieldLimit = frames || slotLimit(field);
+    const fieldLimit = frames || slotLimit(field, entry.request?.sample);
     if (declared !== undefined && fieldLimit !== undefined) return Math.min(declared, fieldLimit);
     return declared ?? fieldLimit ?? (detailed && !mixed && !field ? 0 : undefined);
   };
   const referenceLimits = {
-    image: refLimit(caps?.max_images, image, !image ? Number(Boolean(first)) + Number(Boolean(last)) : 0),
-    video: refLimit(caps?.max_videos, video),
-    audio: refLimit(caps?.max_audios, audio),
-    total: limit(caps?.max_references) ?? (!image && !video && !audio && !first && !last ? slotLimit(mixed) : undefined),
+    image: refLimit(caps?.max_images ?? (seedAudio ? 1 : undefined), image, !image ? Number(Boolean(first)) + Number(Boolean(last)) : 0),
+    video: refLimit(caps?.max_videos ?? (seedAudio ? 1 : undefined), video),
+    audio: emotionAudio ? Math.min(limit(caps?.max_audios) ?? 2, 2) : refLimit(caps?.max_audios ?? (seedAudio ? 6 : undefined), audio),
+    total: limit(caps?.max_references) ?? limit(caps?.max_total) ?? (!image && !video && !audio && !first && !last ? slotLimit(mixed, entry.request?.sample) : undefined),
   };
+  const rules = detailed ? buildRules(fields, type, entry.request?.model_field) : undefined;
+  if (rules && seedAudio && !findField(fields, ["duration"])) {
+    rules.push({ type: "inputNumber", field: "duration", title: "生成时长（秒）", value: null, props: { min: 1, max: 360, precision: 0 } });
+  }
   const declaration: ProjectedModel = {
     id: entry.id, label: catalogLabel(entry), type, ...(upscale ? { operation: "upscale" } : {}), catalogManaged: true, catalogDetails: detailed,
     ...(Object.values(referenceLimits).some(value => value !== undefined) ? { referenceLimits } : {}),
-    ...(detailed ? { rules: buildRules(fields, type, entry.request?.model_field) } : {}),
+    ...(rules ? { rules } : {}),
   };
   const ratioField = findField(fields, ratioNames);
   const ratioEnums = strings(ratioField?.enum, mediaAspectRatioPattern);
   const ratios = ratioEnums.length ? ratioEnums : strings(caps?.aspect_ratios, mediaAspectRatioPattern);
   if (type === "image") {
-    const size = strings(findField(fields, sizeNames)?.enum);
+    const size = strings(sizeNames.flatMap(name => {
+      const options = findField(fields, [name])?.enum;
+      return Array.isArray(options) ? options : [];
+    }));
     return { ...declaration, imageSizes: size.length ? size : strings(caps?.resolutions), imageRatios: ratios };
   }
   if (type === "video") {
@@ -182,11 +201,32 @@ export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefin
       : audioField ? "optional" as const : caps?.audio;
     if (upscale) {
       const minInputDuration = numbers([caps?.min_input_duration])[0];
-      const maxInputDuration = numbers([caps?.max_input_duration])[0];
+      const sourceDurationNote = video?.description?.match(/最长\s*(\d+)\s*秒/);
+      const maxInputDuration = numbers([caps?.max_input_duration ?? sourceDurationNote?.[1]])[0];
+      const tier = findField(fields, ["tier"]);
+      const tiers = strings(tier?.enum);
+      const rows = Array.isArray(entry.pricing?.tiers) ? entry.pricing.tiers.flatMap(item => {
+        const row = object(item);
+        return row?.tier_type === "upscale" ? [row] : [];
+      }) : [];
+      const tierResolutions = tiers.map(value => [
+        value, resolutions.filter(item => rows.some(row => row.quality === value && row.resolution === item)),
+      ] as const);
+      // ACT: 完整档位表是可用组合的依据。旧目录缺表时沿用声明的通用分辨率。
+      const resolutionByTier = tierResolutions.length && tierResolutions.every(([, supported]) => supported.length)
+        ? Object.fromEntries(tierResolutions) : undefined;
       return {
         ...declaration,
         referenceLimits: { image: 0, audio: 0, video: 1, total: 1 },
-        upscaleOptions: { acceptsResolution: !!resolutionField && resolutionField.const === undefined, minInputDuration, maxInputDuration },
+        upscaleOptions: {
+          acceptsResolution: !!resolutionField && resolutionField.const === undefined,
+          defaultResolution: strings([resolutionField?.default])[0],
+          fixedResolution: strings([resolutionField?.const])[0],
+          resolutionRequired: resolutionField?.required === true,
+          ...(resolutionByTier ? { resolutionByTier, defaultTier: strings([tier?.default])[0] } : {}),
+          minInputDuration,
+          maxInputDuration,
+        },
         durationResolutionMap: map,
       };
     }

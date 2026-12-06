@@ -205,6 +205,8 @@ type AudioRequest = MediaRequest & {
   audios?: (MediaInput & { text?: string })[];
   /** 音频创作参考图；数量以及能否与参考音频同传，由供应商按模型校验。 */
   images?: MediaInput[];
+  /** 用于声音与画面对齐的参考视频，由支持该能力的模型处理。 */
+  videos?: MediaInput[];
   /** 系统或已复刻的音色标识，由供应商映射到平台的音色参数。 */
   voice?: string;
   /** 语速倍率，1 为正常语速；供应商负责转换平台的语速刻度。 */
@@ -307,7 +309,7 @@ interface ProviderPriceReference {
 type ProviderPriceRequest =
   | ({ type: "image"; images?: ProviderPriceReference[]; mask?: ProviderPriceReference } & Omit<ImageRequest, "images" | "mask">)
   | ({ type: "video"; images?: ProviderPriceReference[]; videos?: ProviderPriceReference[]; audios?: ProviderPriceReference[]; firstFrame?: ProviderPriceReference; lastFrame?: ProviderPriceReference } & Omit<VideoRequest, "images" | "videos" | "audios" | "firstFrame" | "lastFrame">)
-  | ({ type: "audio"; images?: ProviderPriceReference[]; audios?: (ProviderPriceReference & { text?: string })[] } & Omit<AudioRequest, "images" | "audios">);
+  | ({ type: "audio"; images?: ProviderPriceReference[]; videos?: ProviderPriceReference[]; audios?: (ProviderPriceReference & { text?: string })[] } & Omit<AudioRequest, "images" | "videos" | "audios">);
 
 interface ProviderBalance {
   balance: number;

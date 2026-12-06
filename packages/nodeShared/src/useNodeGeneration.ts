@@ -261,8 +261,9 @@ export function useNodeGeneration(outputs: Readonly<Ref<NodeOutputs>>, cancel: (
         return;
       }
       const tasks = savedTasks();
+      const disconnected = (failure as { mediaTaskDisconnected?: boolean } | null)?.mediaTaskDisconnected === true;
       const canRecheck = needsRecovery() && tasks.some(task => task.providerId === "aicci"
-        && task.state === "interrupted" && task.resumable === true);
+        && (disconnected || task.state === "interrupted" && task.resumable === true));
       if (active.taskId && active.taskId === tasks[0]?.taskId && !canRecheck) await release();
       status.value = "failed";
       const message = (failure as { response?: { data?: { message?: string } } })?.response?.data?.message;
