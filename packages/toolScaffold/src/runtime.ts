@@ -108,10 +108,7 @@ export interface MediaModel {
   voices?: { title: string; voice: string }[];
 }
 
-export interface MediaReference {
-  path: string;
-  mimeType: string;
-}
+export type MediaReference = { path: string; mimeType: string } | { url: string; mimeType: string };
 
 /** referenceOrder[0] 对应 {{ref 1}}；媒体 index 为分类数组的零基下标。 */
 export type VideoReference = { type: "image" | "video" | "audio"; index: number }

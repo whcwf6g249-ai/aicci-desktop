@@ -22,7 +22,7 @@ render(h(IconMusic, { color: "#409eff" }), audioIconElement);
 const audioAvatar = `data:image/svg+xml,${encodeURIComponent(audioIconElement.innerHTML)}`;
 render(null, audioIconElement);
 
-export function useNodeReferences(handleId = "in") {
+export function useNodeReferences(handleId = "in", additionalReferences?: () => NodeInputValue[]) {
   const { id, node } = useNode<NodeData & { referenceOrder?: Record<string, string[]> }>();
   const flow = useVueFlow();
   const { findNode, removeEdges } = flow;
@@ -34,7 +34,7 @@ export function useNodeReferences(handleId = "in") {
   const refList = computed({
     get() {
       const order = new Map(node.data.referenceOrder?.[handleId]?.map((key, index) => [key, index]));
-      return [...inputValues.value].sort((a, b) => (order.get(referenceKey(a)) ?? order.size) - (order.get(referenceKey(b)) ?? order.size));
+      return [...inputValues.value, ...(additionalReferences?.() ?? [])].sort((a, b) => (order.get(referenceKey(a)) ?? order.size) - (order.get(referenceKey(b)) ?? order.size));
     },
     set(values: NodeInputValue[]) {
       node.data.referenceOrder = { ...node.data.referenceOrder, [handleId]: values.map(referenceKey) };

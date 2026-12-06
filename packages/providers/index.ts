@@ -13,6 +13,14 @@ export type { FfmpegFactory, FfmpegCommand } from "@toonflow/ffmpeg/types";
 export const aicciVideoUpscaleModel = "mf-video-upscale";
 export const aicciSeedAudioModel = "mw-seed-audio-1-5";
 
+export function isPublicMediaUrl(value: string) {
+  if (value.length > 4096 || /[\s\\]/.test(value) || !/^https:\/\//i.test(value) || !URL.canParse(value)) return false;
+  const { hostname, username, password, hash } = new URL(value);
+  const host = hostname.replace(/\.$/, "");
+  return !username && !password && !hash && host.includes(".") && !/^(?:\d+\.){3}\d+$/.test(host)
+    && !/\.(?:localhost|local|internal|lan|home\.arpa)$/.test(host);
+}
+
 export const aspectRatioPattern = /^[1-9]\d{0,3}:[1-9]\d{0,3}$/;
 const defaultVideoRatios = ["16:9", "9:16", "1:1", "4:3", "3:4"];
 

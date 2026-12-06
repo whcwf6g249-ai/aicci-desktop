@@ -297,7 +297,8 @@ interface ProviderPrice {
 /** 估价专用素材元信息；不包含 base64、二进制、URL 或本地路径。未知字段省略，不能视作 0。 */
 interface ProviderPriceReference {
   mimeType: string;
-  sizeBytes: number;
+  /** 工作区文件的大小。公网链接由上游读取，客户端可能无法获知。 */
+  sizeBytes?: number;
   width?: number;
   height?: number;
   /** 参考视频或音频的时长，单位秒；不是输出时长。 */

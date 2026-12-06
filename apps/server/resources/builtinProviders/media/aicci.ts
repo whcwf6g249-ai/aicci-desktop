@@ -8,10 +8,12 @@ const rules = [
   },
 ] as const;
 
-const version = "2.6.1";
+const version = "2.6.3";
 const videoUpscaleModel = "mf-video-upscale";
-// ACT: 这几款视频模型的公开接入文档只允许公网 HTTPS 链接。部分目录版本未在字段里标记格式。
-const httpsReferenceModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
+// ACT: 公开接入页声明了目录未标记的传输差异。优先使用目录明确声明的上传接口和内联格式。
+const httpsOnlyVideoModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
+const videoLinkImportModels = new Set(["seedance2.0-fast-per-v", "seedance2.5-1080p-per-v", "seedance2.5-flash-per-v"]);
+const videoUploadIdModels = new Set(["66-seedance-2.5-MAX", "MAX-seedance-2.5", "MMX-seedance-2.5", "seedance-2-5-fullparam", "seedance-2-5-fullparam-pro"]);
 declare const aicciGateway: string | undefined;
 const baseUrl = typeof aicciGateway === "string" ? aicciGateway : "https://api.lolol1010.icu";
 const catalogTtl = 60_000;
@@ -392,26 +394,35 @@ function extension(mimeType: string | undefined) {
   return "bin";
 }
 
-async function fetchBytes(context: Context, input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array }, signal?: AbortSignal) {
+async function fetchBytes(context: Context, input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; passthrough?: boolean }, signal?: AbortSignal) {
   if (input.type !== "url") return mediaBytes(input);
+  if (input.passthrough) fail("当前素材字段需要原始文件，请将素材下载到工作区后再添加");
   const response = await context.tool.fetch(input.url!, { signal: signal ?? context.signal, redirect: "follow" });
   if (!response.ok) fail(`参考素材下载失败（HTTP ${response.status}）`);
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function uploadReference(context: Context, input: MediaInput, model: string, catalog?: CatalogModel) {
+async function uploadReference(context: Context, input: MediaInput, model: string, catalog?: CatalogModel, fallbackPath?: string) {
   if (!model) fail("上传参考素材前需要指定模型名称");
-  const method = catalog?.endpoints?.upload?.method?.toUpperCase() ?? "POST";
+  const endpoint = catalog?.endpoints?.upload;
+  const path = endpoint?.path || fallbackPath;
+  if (!path) fail(`模型 ${model} 需要素材上传接口，但 AICCI 模型目录未提供上传地址`);
+  const method = endpoint?.method?.toUpperCase() ?? "POST";
   if (method !== "POST") fail("AICCI 素材上传接口需要支持 POST");
-  const uploadUrl = providerUrl(catalog?.endpoints?.upload?.path ?? "/v1/files");
+  const uploadUrl = providerUrl(path);
   if (catalog?.endpoints?.submit?.path && uploadUrl.href === providerUrl(catalog.endpoints.submit.path).href) fail("素材上传地址与生成地址冲突");
-  const mimeType = input.mimeType || (input.type === "url" ? "application/octet-stream" : "image/png");
-  const bytes = await fetchBytes(context, input);
-  if (!bytes.byteLength) fail("参考素材内容为空，无法上传");
+  const referenceEndpoint = uploadUrl.pathname.endsWith("/v1/references");
   const form = new FormData();
   form.append("model", model);
-  form.append("purpose", "vision");
-  form.append("file", new Blob([new Uint8Array(bytes)], { type: mimeType }), `reference.${extension(mimeType)}`);
+  if (referenceEndpoint && input.type === "url" && /^https:\/\//i.test(input.url)) {
+    form.append("urls", input.url);
+  } else {
+    const mimeType = input.mimeType || "application/octet-stream";
+    const bytes = await fetchBytes(context, input);
+    if (!bytes.byteLength) fail("参考素材内容为空，无法上传");
+    if (!referenceEndpoint) form.append("purpose", "vision");
+    form.append("file", new Blob([new Uint8Array(bytes)], { type: mimeType }), `reference.${extension(mimeType)}`);
+  }
   const response = await context.tool.fetch(uploadUrl, {
     method, redirect: "error",
     headers: authHeaders(context),
@@ -423,7 +434,7 @@ async function uploadReference(context: Context, input: MediaInput, model: strin
   context.signal?.throwIfAborted();
   const record = object(data);
   const nested = object(record?.data);
-  const list = [record?.data, record?.files, nested?.files].find(Array.isArray);
+  const list = [data, record?.data, record?.references, nested?.references, record?.files, nested?.files].find(Array.isArray);
   const file = object(list?.[0]) ?? object(nested?.file) ?? object(record?.file);
   const values = [record, nested, file];
   const id = ["upload_id", "file_id", "id"].flatMap(key => values.map(value => value?.[key]))
@@ -761,14 +772,22 @@ async function encodeReference(context: Context, item: MediaInput, field: Field,
   const format = (field.format ?? field.type ?? "").replace(/\[\]$/, "");
   const idField = /(?:^|_)id$|(?:^|_)ids$/i.test(field.name) || /^(?:file|upload)_id$/i.test(format);
   if (!idField && /^base64$/i.test(format)) return Buffer.from(await fetchBytes(context, item)).toString("base64");
-  // ACT: 当契约同时接受 HTTPS 和 data URL 时，本地素材可直接提交。只有明确的 URL/ID 字段需要额外上传。
+  // ACT: 目录声明了上传地址时，链接字段使用该地址取得直链。明确支持内联的字段仍直接传素材。
   const inline = /^data[_-]?url$/i.test(format) || /\bdata[\s_-]+(?:url|uri)\b|data:[^\s]{0,100};base64/i.test(field.description ?? "")
     || /\bdata:(?:image|video|audio)\//i.test(field.description ?? "")
     || typeof sampleItem === "string" && /^data:/i.test(sampleItem);
-  const urlField = !inline && (catalog?.primary_protocol === "openai-video" || httpsReferenceModels.has(model)
+  const urlField = !inline && (catalog?.primary_protocol === "openai-video" || httpsOnlyVideoModels.has(model)
     || /\bHTTPS\b|公网.*(?:URL|链接|地址)/i.test(field.description ?? "")
     || /^(?:url|uri|https_url)$/i.test(format) || typeof sampleItem === "string" && /^https:\/\//i.test(sampleItem));
   if (!idField && (!urlField || item.type === "url" && /^https:\/\//i.test(item.url ?? ""))) return mediaUrl(item);
+  // ACT: AICCI 的媒体接口能把对应字段里的 data URL 托管成直链。目录未声明上传端点时，将本地素材随生成请求提交。
+  if (!idField && !catalog?.endpoints?.upload?.path) {
+    if (httpsOnlyVideoModels.has(model) || /(?:仅|只)(?:能|收|接受|支持).*公网\s*HTTPS|不支持.*(?:base64|data\s*URL)/i.test(field.description ?? "")) {
+      fail(`模型 ${model} 需要公网 HTTPS 素材直链，请在视频节点使用「添加直链」`);
+    }
+    if (item.type !== "url" || /^data:/i.test(item.url)) return mediaUrl(item);
+    return mediaUrl({ type: "binary", data: await fetchBytes(context, item), mimeType: item.mimeType });
+  }
   const uploaded = await uploadReference(context, item, model, catalog);
   const value = idField ? uploaded.id : uploaded.url;
   if (!value) fail(idField ? "AICCI 素材上传接口未返回文件 ID" : "当前模型需要公网 HTTPS 参考链接，但素材上传未返回可用地址");
@@ -797,7 +816,12 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
     audio: findField(mediaFields, ...referenceFields.audio), firstFrame: findField(mediaFields, ...referenceFields.firstFrame),
     lastFrame: findField(mediaFields, ...referenceFields.lastFrame),
   };
-  const mixed = findField(fields, "references", "reference_files");
+  const referenceItems = [...images, ...videos, ...audios];
+  const linkImport = videoLinkImportModels.has(model);
+  const referencesEndpoint = videoUploadIdModels.has(model) || linkImport ? "/v1/references" : undefined;
+  const importById = !multipart(catalog) && (videoUploadIdModels.has(model)
+    || linkImport && referenceItems.some(item => item.type !== "url" || !/^https:\/\//i.test(item.url)));
+  const mixed = findField(fields, "references", "reference_files") ?? (importById ? { name: "references" } : undefined);
   // 单图模式也可由上游独立的首帧或尾帧字段接收。
   if (!binding.image && images.length === 1 && !mixed) {
     const frame = binding.firstFrame?.required || !binding.lastFrame?.required && binding.firstFrame ? "firstFrame" : "lastFrame";
@@ -817,9 +841,11 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
     const items = lists[kind];
     if (!items.length) continue;
     const bound = binding[kind];
-    const field = mixed?.required && kind !== "firstFrame" && kind !== "lastFrame" && !bound?.required ? undefined : bound;
+    const ordinary = kind !== "firstFrame" && kind !== "lastFrame";
+    const field = ordinary && !bound?.required && (importById || mixed?.required) ? undefined : bound;
     if (!field) {
       if (!mixed) fail(`当前模型未声明可接收此类参考素材的字段（${kind}）`);
+      if (typeof bound?.max_items === "number" && items.length > bound.max_items) fail(`字段 ${bound.name} 最多支持 ${bound.max_items} 个参考素材`);
       items.forEach((item, index) => mixedSlots.set(`${kind}:${index}`, item));
       continue;
     }
@@ -847,7 +873,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   ordered.push(...mixedSlots.values());
   const references: { upload_id: string; index: number }[] = [];
   for (const [index, item] of ordered.entries()) {
-    const upload = await uploadReference(context, item, model, catalog);
+    const upload = await uploadReference(context, item, model, catalog, referencesEndpoint);
     if (!upload.id) fail("参考素材上传未返回文件标识");
     references.push({ upload_id: upload.id, index });
   }

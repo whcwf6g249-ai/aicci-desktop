@@ -75,8 +75,11 @@
         <referenceItem
           v-if="shownReferences.length"
           v-model="shownReferences"
+          :disabled="generating || deleting"
           @preview="setReferencePreview"
-          @remove="removeReference" />
+          @remove="removeVideoReference" />
+        <el-button v-if="!data.retake && selectedModel?.providerId === 'aicci' && linkKinds.length" :icon="IconLink" text size="small"
+          :disabled="generating || deleting" @click="openLinkDialog">添加直链</el-button>
         <div v-if="frameMode" class="referenceHint">
           {{ selectedMode === "startFrameOptional" ? "仅一张图片时作为尾帧；两张图片按顺序作为首帧、尾帧" : "图片引用按顺序作为首帧、尾帧" }}
         </div>
@@ -134,6 +137,16 @@
       </el-card>
     </template>
   </nodeSkeleton>
+  <el-dialog v-model="linkDialogVisible" title="添加参考素材直链" width="min(440px, calc(100vw - 32px))" appendToBody>
+    <form class="referenceLinkForm" @submit.prevent="addReferenceLink">
+      <el-select v-model="linkKind" aria-label="参考素材类型">
+        <el-option v-for="kind in linkKinds" :key="kind" :label="linkTypes[kind].label" :value="kind" />
+      </el-select>
+      <el-input v-model="linkDraft" type="url" placeholder="https://" aria-label="公网 HTTPS 素材直链" />
+      <p v-if="linkError" class="generationError" role="alert">{{ linkError }}</p>
+      <el-button type="primary" nativeType="submit" :disabled="generating || deleting">添加素材</el-button>
+    </form>
+  </el-dialog>
   <video v-if="sourceUrl" :key="sourceUrl" hidden preload="metadata" :src="sourceUrl" @loadedmetadata="readSourceDuration" />
   <videoActions ref="actions" :file="outputFile" :src="previewUrl" :disabled="generating || deleting || uploading" />
 </template>
@@ -141,11 +154,12 @@
 <script setup lang="ts">
 import mediaNodePreview from "@toonflow/node-shared/mediaNodePreview";
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
-import { ElButton, ElCard, ElOption, ElOptionGroup, ElDropdown, ElDropdownMenu, ElDropdownItem } from "element-plus";
-import { IconCameraAi, IconSparkles, IconArrowUp, IconPlayerStop, IconPlayerPlay, IconPlayerPause, IconTrash, IconTransfer, IconMusic, IconLayersSubtract, IconScissors, IconMovie, IconPhotoScan, IconPlayerSkipBack, IconPlayerSkipForward } from "@tabler/icons-vue";
+import { ElButton, ElCard, ElDialog, ElInput, ElSelect, ElOption, ElOptionGroup, ElDropdown, ElDropdownMenu, ElDropdownItem } from "element-plus";
+import { IconCameraAi, IconSparkles, IconArrowUp, IconPlayerStop, IconPlayerPlay, IconPlayerPause, IconTrash, IconTransfer, IconMusic, IconLayersSubtract, IconScissors, IconMovie, IconPhotoScan, IconPlayerSkipBack, IconPlayerSkipForward, IconLink } from "@tabler/icons-vue";
 import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelMemory, useNodeMediaModelSelection, z, type NodeMediaModel, type NodeMediaResult, type NodeVideoRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
 import { groupNodeModels } from "@toonflow/node-shared/groupNodeModels";
-import { getMediaReferenceError, getVideoRatios, getVideoResolutions } from "@toonflow/providers";
+import type { NodeInputValue } from "@toonflow/nodes-scaffold/values";
+import { getMediaReferenceError, getVideoRatios, getVideoResolutions, isPublicMediaUrl } from "@toonflow/providers";
 import modelLabel from "@toonflow/node-shared/modelLabel";
 import modelSelect from "@toonflow/node-shared/modelSelect";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
@@ -182,8 +196,15 @@ type PromptModel = NonNullable<InstanceType<typeof promptInput>["$props"]["model
 type RetakeClip = { id: string; start: number; length: number; prompt: string; promptModel: PromptModel; initialized?: boolean };
 // duration 为提交时四舍五入后的整秒时长，拼接时据此拉伸回选区时长；旧任务没有该字段则不拉伸。
 type RetakeRecovery = { source: string; start: number; end: number; duration?: number };
+const linkTypes = {
+  image: { dataType: "IMAGE", mimeType: "image/jpeg", label: "参考图片" },
+  video: { dataType: "VIDEO", mimeType: "video/mp4", label: "参考视频" },
+  audio: { dataType: "AUDIO", mimeType: "audio/mpeg", label: "参考音频" },
+} as const;
+type LinkKind = keyof typeof linkTypes;
+type ReferenceLink = { id: string; kind: LinkKind; url: string };
 const isRetakeTime = (tag: PromptModel[number][number]) => tag.type === "Custom" && tag.html.startsWith('<span class="retakeTime">');
-const data = computed(() => node.data as { retake?: boolean; retakeClipId?: string; noRetakeClips?: boolean; otherClips?: RetakeClip[]; retakePromptInitialized?: boolean; clipStart?: number; clipLength?: number; prompt: string; promptModel: PromptModel; model: string; duration?: number; resolution: string; ratio: string; mode: string; generateAudio: boolean; other: Record<string, unknown> });
+const data = computed(() => node.data as { retake?: boolean; retakeClipId?: string; noRetakeClips?: boolean; otherClips?: RetakeClip[]; retakePromptInitialized?: boolean; clipStart?: number; clipLength?: number; prompt: string; promptModel: PromptModel; model: string; duration?: number; resolution: string; ratio: string; mode: string; generateAudio: boolean; other: Record<string, unknown>; referenceLinks?: ReferenceLink[] });
 if (data.value.retake) {
   data.value.retakeClipId ??= crypto.randomUUID();
   // 旧节点用 duration 记录当前片段长度；现在片段精确到 0.1 秒，duration 只表示提交给模型的时长。
@@ -198,7 +219,20 @@ data.value.mode ??= "";
 data.value.generateAudio ??= true;
 data.value.ratio ??= "9:16";
 data.value.other ??= {};
-const { refList, referenceMentions, materialMentions, selectMaterialReference, selectAssetReference, setReferencePreview, removeReference } = useNodeReferences();
+const referenceLinks = computed(() => (Array.isArray(data.value.referenceLinks) ? data.value.referenceLinks : [])
+  .filter(link => link && typeof link.id === "string" && Object.hasOwn(linkTypes, link.kind) && typeof link.url === "string" && isPublicMediaUrl(link.url)));
+const { refList, referenceMentions, materialMentions, selectMaterialReference, selectAssetReference, setReferencePreview, removeReference } = useNodeReferences("in", () => referenceLinks.value.map(link => ({
+  source: id, sourceHandle: link.id, dataType: linkTypes[link.kind].dataType, value: { url: link.url, mimeType: linkTypes[link.kind].mimeType },
+})));
+const linkDialogVisible = ref(false);
+const linkKind = ref<LinkKind>("image");
+const linkDraft = ref("");
+const linkError = ref("");
+
+function removeVideoReference(item: NodeInputValue) {
+  if (item.source === id) data.value.referenceLinks = referenceLinks.value.filter(link => link.id !== item.sourceHandle);
+  else removeReference(item);
+}
 const models = shallowRef<NodeMediaModel[]>([]);
 const modelsLoading = ref(false);
 const uploading = ref(false);
@@ -431,6 +465,32 @@ const mediaCounts = computed(() => ({
 }));
 const matchingModes = computed(() => getMatchingModes(selectedModel.value));
 const referenceIssue = computed(() => getMediaReferenceError(selectedModel.value?.referenceLimits, mediaCounts.value));
+const linkKinds = computed(() => (Object.keys(linkTypes) as LinkKind[]).filter(kind => selectedModel.value?.referenceLimits?.[kind] !== 0));
+
+function openLinkDialog() {
+  linkKind.value = linkKinds.value[0] ?? "image";
+  linkDraft.value = "";
+  linkError.value = "";
+  linkDialogVisible.value = true;
+}
+
+function addReferenceLink() {
+  const url = linkDraft.value.trim();
+  const kind = linkKind.value;
+  if (selectedModel.value?.providerId !== "aicci" || !linkKinds.value.includes(kind)) {
+    linkError.value = "当前模型不支持这类直链素材";
+    return;
+  }
+  if (!isPublicMediaUrl(url)) {
+    linkError.value = "请输入可公开访问的 HTTPS 素材直链";
+    return;
+  }
+  const counts = { ...mediaCounts.value, [kind]: mediaCounts.value[kind] + 1 };
+  linkError.value = getMediaReferenceError(selectedModel.value.referenceLimits, counts) ?? "";
+  if (linkError.value) return;
+  data.value.referenceLinks = [...referenceLinks.value, { id: crypto.randomUUID(), kind, url }];
+  linkDialogVisible.value = false;
+}
 
 function getMatchingModes(choice?: NodeMediaModel) {
   return (choice?.mode ?? []).filter((mode) => {
@@ -565,17 +625,18 @@ function getGenerationInput(prompt: string, duration = data.value.duration): Omi
   const images: NonNullable<NodeVideoRequest["images"]> = [];
   const videos: NonNullable<NodeVideoRequest["videos"]> = [];
   const audios: NonNullable<NodeVideoRequest["audios"]> = [];
+  const mediaInput = ({ url, mimeType }: { url: string; mimeType: string }) => isPublicMediaUrl(url) ? { url, mimeType } : { path: url, mimeType };
   const referenceOrder: NonNullable<NodeVideoRequest["referenceOrder"]> = references.map(item => {
     if (item.dataType === "IMAGE" && item.value) {
-      const index = images.push({ path: item.value.url, mimeType: item.value.mimeType }) - 1;
+      const index = images.push(mediaInput(item.value)) - 1;
       return { type: "image", index };
     }
     if (item.dataType === "VIDEO" && item.value) {
-      const index = videos.push({ path: item.value.url, mimeType: item.value.mimeType }) - 1;
+      const index = videos.push(mediaInput(item.value)) - 1;
       return { type: "video", index };
     }
     if (item.dataType === "AUDIO" && item.value) {
-      const index = audios.push({ path: item.value.url, mimeType: item.value.mimeType }) - 1;
+      const index = audios.push(mediaInput(item.value)) - 1;
       return { type: "audio", index };
     }
     return { type: "text" };
@@ -725,6 +786,7 @@ async function startGeneration() {
   }
   const choice = selectedModel.value;
   if (!choice) throw new Error("请先选择视频模型");
+  if (choice.providerId !== "aicci" && referenceLinks.value.length) throw new Error("当前模型不支持素材直链，请切换到 AICCI 模型或移除直链素材");
   if (data.value.retake && !retakeReady.value) throw new Error("请连接一个原视频，选择不超出原片的 4–30 秒片段，并为每个片段填写提示词");
   const unsupported = data.value.retake ? trackClips.value.find(clip => requestDuration(clip.length, choice) === undefined) : undefined;
   if (unsupported) throw new Error(`当前模型不支持 ${unsupported.length} 秒片段四舍五入后的 ${Math.round(unsupported.length)} 秒，请调整片段时长`);
@@ -915,6 +977,19 @@ nodeTools.register({
 </script>
 
 <style scoped lang="scss">
+.referenceLinkForm {
+  display: grid;
+  gap: 12px;
+
+  .el-button {
+    justify-self: end;
+  }
+
+  .generationError {
+    margin: 0;
+    color: var(--el-color-danger);
+  }
+}
 .videoContent {
   .nodeSkeleton.resized & {
     height: 100%;

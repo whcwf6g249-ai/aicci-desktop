@@ -84,7 +84,7 @@ async function probeMedia(path: string, mediaType: string, config: string, signa
   }, signal);
 }
 
-async function loadPriceReference(cwd: string, reference: MediaReference, mediaType: string, signal?: AbortSignal): Promise<ProviderPriceReference> {
+async function loadPriceReference(cwd: string, reference: Extract<MediaReference, { path: string }>, mediaType: string, signal?: AbortSignal): Promise<ProviderPriceReference> {
   signal?.throwIfAborted();
   const { path } = await resolveWorkspacePath(cwd, reference.path);
   signal?.throwIfAborted();
@@ -128,7 +128,7 @@ async function loadPriceReference(cwd: string, reference: MediaReference, mediaT
   return value;
 }
 
-export function readPriceReference(cwd: string, reference: MediaReference, mediaType: string, signal?: AbortSignal) {
+export function readPriceReference(cwd: string, reference: Extract<MediaReference, { path: string }>, mediaType: string, signal?: AbortSignal) {
   // 单个请求取消只结束自己的等待，不中断其他请求共用的探测；路径查询也受等待时限约束。
   return waitForMetadata(loadPriceReference(cwd, reference, mediaType, signal), signal);
 }

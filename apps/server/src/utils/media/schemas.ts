@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mediaAspectRatioPattern } from "@toonflow/providers";
+import { isPublicMediaUrl, mediaAspectRatioPattern } from "@toonflow/providers";
 
 const relativePath = z.string().min(1).max(2048).refine(
   path => !/^[\\/]|[:\u0000-\u001f]/.test(path) && path.split(/[\\/]/).every(part => part && part !== "." && part !== ".."),
@@ -8,6 +8,8 @@ const relativePath = z.string().min(1).max(2048).refine(
 const imageReference = z.strictObject({ path: relativePath, mimeType: z.string().regex(/^image\/[a-z0-9.+-]+$/i) });
 const videoReference = z.strictObject({ path: relativePath, mimeType: z.string().regex(/^video\/[a-z0-9.+-]+$/i) });
 const audioReference = z.strictObject({ path: relativePath, mimeType: z.string().regex(/^audio\/[a-z0-9.+-]+$/i) });
+const publicMediaUrl = z.string().refine(isPublicMediaUrl, "参考素材需使用公网 HTTPS 直链");
+const videoImageInput = z.union([imageReference, z.strictObject({ url: publicMediaUrl, mimeType: imageReference.shape.mimeType })]);
 export const imageRatioSchema = z.string().regex(mediaAspectRatioPattern);
 const sharedFields = {
   providerId: z.string().regex(/^[a-z][a-zA-Z0-9]{0,95}$/),
@@ -27,15 +29,16 @@ export const imageGenerationSchema = z.strictObject({
 });
 export const videoGenerationSchema = z.strictObject({
   ...sharedFields,
+  images: z.array(videoImageInput).max(64).optional(),
   ratio: z.string().optional(),
   referenceOrder: z.array(z.union([
     z.strictObject({ type: z.enum(["image", "video", "audio"]), index: z.number().int().min(0).max(63) }),
     z.strictObject({ type: z.enum(["firstFrame", "lastFrame", "text"]) }),
   ])).max(256).optional().describe("提示词引用标记与素材的对应关系，是否支持及具体转换方式由供应商适配器决定。referenceOrder[0] 对应 {{ref 1}}；image/video/audio 的 index:0 指对应媒体数组的第1项；firstFrame/lastFrame 指对应首尾帧；text 指 prompt 中已包含的同号参考 N 文本。"),
-  videos: z.array(videoReference).max(64).optional(),
-  audios: z.array(audioReference).max(64).optional(),
-  firstFrame: imageReference.optional(),
-  lastFrame: imageReference.optional(),
+  videos: z.array(z.union([videoReference, z.strictObject({ url: publicMediaUrl, mimeType: videoReference.shape.mimeType })])).max(64).optional(),
+  audios: z.array(z.union([audioReference, z.strictObject({ url: publicMediaUrl, mimeType: audioReference.shape.mimeType })])).max(64).optional(),
+  firstFrame: videoImageInput.optional(),
+  lastFrame: videoImageInput.optional(),
   resolution: z.string().trim().min(1).max(64).optional(),
   duration: z.number().finite().positive().max(3600).optional(),
   generateAudio: z.boolean().optional(),
