@@ -8,7 +8,7 @@ const rules = [
   },
 ] as const;
 
-const version = "2.4.0";
+const version = "2.5.0";
 const videoUpscaleModel = "mf-video-upscale";
 // ACT: 这几款视频模型的公开接入文档只允许公网 HTTPS 链接。部分目录版本未在字段里标记格式。
 const httpsReferenceModels = new Set(["zv-seedance-2-5", "OSD2.5 MAX", "O-SeedanceMXAQC301010", "Y-SeedanceMXAQC301010"]);
@@ -68,7 +68,9 @@ type VideoTaskData = {
   taskId: string;
   model: string;
   pollPath: string;
+  pollMethod?: string;
   contentPath: string;
+  contentMethod?: string;
   statusPath: string;
   success: string[];
   failure: string[];
@@ -88,8 +90,8 @@ function requestDeadline(context: Context, duration: number) {
   return { timeout, signal: context.signal ? AbortSignal.any([context.signal, timeout]) : timeout };
 }
 
-function videoNotSubmitted(message: string, status: number): never {
-  throw Object.assign(new Error(message), { code: "AICCI_VIDEO_NOT_SUBMITTED", status });
+function mediaNotSubmitted(message: string, status: number): never {
+  throw Object.assign(new Error(message), { code: "AICCI_MEDIA_NOT_SUBMITTED", status });
 }
 
 function apiKey(context: Context) {
@@ -139,8 +141,11 @@ async function errorMessage(response: Response) {
 }
 
 function providerUrl(path: string) {
-  const url = new URL(path, baseUrl);
-  if (url.origin !== new URL(baseUrl).origin || url.username || url.password) fail("供应商接口地址不属于 AICCI 网关");
+  const gateway = new URL(baseUrl);
+  const prefix = gateway.pathname.replace(/\/+$/, "");
+  const relativeEndpoint = path.startsWith("/") && !path.startsWith("//") && prefix && path !== prefix && !path.startsWith(`${prefix}/`);
+  const url = new URL(relativeEndpoint ? `${prefix}${path}` : path, `${baseUrl.replace(/\/+$/, "")}/`);
+  if (url.origin !== gateway.origin || url.username || url.password) fail("供应商接口地址不属于 AICCI 网关");
   return url;
 }
 
@@ -152,11 +157,7 @@ async function requestJson(context: Context, method: string, path: string, body?
     signal: signal ?? context.signal,
     redirect: "error",
   });
-  if (!response.ok) fail(`AICCI 请求失败（HTTP ${response.status}）：${await errorMessage(response)}`);
-  const data = await response.json().catch(() => undefined);
-  const error = object(object(data)?.error);
-  if (error?.message) fail(`AICCI 请求失败：${String(error.message).slice(0, 500)}`);
-  return data;
+  return readModelJson(response);
 }
 
 async function loadCatalog(context: Context, model: string): Promise<CatalogModel | undefined> {
@@ -178,9 +179,10 @@ async function loadCatalog(context: Context, model: string): Promise<CatalogMode
 
 function findField(fields: Field[], ...names: string[]) {
   for (const name of names) {
-    const found = fields.find(field => field?.name === name || Array.isArray(field?.aliases) && field.aliases.includes(name));
+    const found = fields.find(field => field?.name === name);
     if (found) return found;
   }
+  return fields.find(field => Array.isArray(field?.aliases) && names.some(name => field.aliases!.includes(name)));
 }
 
 function fieldName(fields: Field[], ...names: string[]) {
@@ -273,9 +275,58 @@ async function sendModelRequest(context: Context, catalog: CatalogModel | undefi
 async function readModelJson(response: Response) {
   if (!response.ok) fail(`AICCI 请求失败（HTTP ${response.status}）：${await errorMessage(response)}`);
   const value = await response.json().catch(() => undefined);
-  const detail = object(object(value)?.error)?.message;
+  const record = object(value);
+  const detail = object(record?.error)?.message ?? (typeof record?.error === "string" ? record.error : undefined);
   if (typeof detail === "string") fail(`AICCI 请求失败：${detail.slice(0, 500)}`);
+  const code = Number(record?.code);
+  if (record?.success === false || Number.isInteger(code) && code >= 400 && code < 600) {
+    const message = record?.message ?? record?.msg;
+    fail(`AICCI 请求失败：${typeof message === "string" ? message.slice(0, 500) : "中转站未返回成功结果"}`);
+  }
   return value;
+}
+
+async function submitMedia<T>(context: Context, catalog: CatalogModel | undefined, body: Record<string, unknown>, fallback: string,
+  label: string, timeout: number, decode: (response: Response) => Promise<T>) {
+  const submission = requestDeadline(context, timeout);
+  try {
+    const response = await sendModelRequest(context, catalog, body, fallback, submission.signal);
+    if ([400, 401, 403, 404, 405, 413, 415, 422, 429].includes(response.status)) {
+      mediaNotSubmitted(`AICCI 拒绝${label}请求（HTTP ${response.status}）：${await errorMessage(response)}`, response.status);
+    }
+    const value = await decode(response);
+    submission.signal.throwIfAborted();
+    return value;
+  } catch (error) {
+    context.signal?.throwIfAborted();
+    if (submission.timeout.aborted) fail(`等待 AICCI 确认${label}请求超时，请先在后台核对任务后再重试`);
+    throw error;
+  }
+}
+
+function taskPath(template: string, id: string) {
+  return template.replace(/\{\{?(?:id|task_id|taskId)\}\}?/g, encodeURIComponent(id));
+}
+
+function readTaskId(payload: unknown, path?: string) {
+  const record = object(payload);
+  const nested = object(record?.data);
+  const value = [path ? getPath(payload, path) : undefined, record?.task_id, record?.id, nested?.task_id, nested?.id]
+    .find((id): id is string => typeof id === "string" && !!id.trim());
+  return value?.trim();
+}
+
+async function queryMediaTask(context: Context, path: string, method: string | undefined, label: string) {
+  const query = requestDeadline(context, 30_000);
+  try {
+    const value = await requestJson(context, method?.toUpperCase() || "GET", path, undefined, query.signal);
+    query.signal.throwIfAborted();
+    return object(value);
+  } catch (error) {
+    context.signal?.throwIfAborted();
+    if (query.timeout.aborted) fail(`AICCI ${label}任务已提交，但查询超时，请复查原任务`);
+    throw error;
+  }
 }
 
 function mediaUrl(input: { type: "url" | "base64" | "binary"; url?: string; data?: string | Uint8Array; mimeType?: string }) {
@@ -414,7 +465,7 @@ function absoluteUrl(value: string) {
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith("//")) return `https:${value}`;
   // ACT: 部分上游返回站内相对路径，直接丢弃会被误判成「没有结果」。
-  if (value.startsWith("/")) return baseUrl + value;
+  if (value.startsWith("/")) return providerUrl(value).href;
   return undefined;
 }
 
@@ -430,13 +481,21 @@ function dataList(payload: unknown): unknown[] {
   return [];
 }
 
+function base64Asset(value: string, mediaType: ResultAsset["mediaType"]): ResultAsset | undefined {
+  const dataUrl = /^data:([^;,]+);base64,([\s\S]+)$/.exec(value);
+  if (dataUrl?.[1]) return { type: "base64", data: value, mimeType: dataUrl[1], mediaType };
+  const data = value.replace(/\s/g, "");
+  if (!/^[a-z0-9+/]+={0,2}$/i.test(data)) return;
+  const mimeType = { image: "image/png", video: "video/mp4", audio: "audio/mpeg" }[mediaType];
+  return { type: "base64", data, mimeType, mediaType };
+}
+
 function assetOf(value: unknown, mediaType: "image" | "video" | "audio", depth = 0): ResultAsset | undefined {
   if (depth > 3) return undefined;
   if (typeof value === "string") {
     const text = value.trim();
     if (!text) return undefined;
-    const data = /^data:([^;,]+);base64,([\s\S]+)$/.exec(text);
-    if (data && data[1]) return { type: "base64", data: text, mimeType: data[1], mediaType };
+    if (/^data:/i.test(text)) return base64Asset(text, mediaType);
     const url = absoluteUrl(text);
     return url ? { type: "url", url, mediaType } : undefined;
   }
@@ -459,16 +518,12 @@ function assetOf(value: unknown, mediaType: "image" | "video" | "audio", depth =
       if (asset) return asset;
     }
   }
-  for (const key of ["b64_json", "base64", "b64", "image_base64", "data"]) {
+  for (const key of ["b64_json", "base64", "b64", "image_base64", "video_base64", "audio_base64", "data"]) {
     const candidate = record[key];
     if (typeof candidate !== "string" || !candidate.trim()) continue;
-    // ACT: data 字段偶尔直接放地址，先按 URL 识别，避免把它当 base64 解码成无效字节。
-    const asAsset = assetOf(candidate, mediaType, depth + 1);
-    if (asAsset) return asAsset;
-    const data = /^data:([^;,]+);base64,/.exec(candidate);
-    if (!/^[a-z0-9+/]+={0,2}$/i.test(candidate.replace(/\s/g, ""))) continue;
-    const mimeType = { image: "image/png", video: "video/mp4", audio: "audio/mpeg" }[mediaType];
-    return { type: "base64", data: candidate, mimeType, mediaType };
+    // ACT: 已声明为 base64 的字段可能以 /9j/ 开头（JPEG）。只有不明确的 data 字段优先按 URL 解析。
+    const asset = key === "data" ? assetOf(candidate, mediaType, depth + 1) ?? base64Asset(candidate, mediaType) : base64Asset(candidate, mediaType);
+    if (asset) return asset;
   }
   return undefined;
 }
@@ -477,9 +532,9 @@ function resultAssets(payload: unknown, catalog: CatalogModel | undefined, media
   const response = catalog?.response;
   const assets: ResultAsset[] = [];
   const seen = new Set<string>();
-  const push = (value: unknown) => {
+  const push = (value: unknown, base64 = false) => {
     for (const item of Array.isArray(value) ? value.flat(2) : [value]) {
-      const asset = assetOf(item, mediaType);
+      const asset = assetOf(base64 && typeof item === "string" ? { b64_json: item } : item, mediaType);
       if (!asset) continue;
       const key = asset.type === "url" ? asset.url : String(asset.data);
       if (seen.has(key)) continue;
@@ -487,15 +542,12 @@ function resultAssets(payload: unknown, catalog: CatalogModel | undefined, media
       assets.push(asset);
     }
   };
-  const paths = [overridePath, response?.result_path].filter((path): path is string => !!path);
+  const paths = [...new Set([overridePath, response?.result_path, response?.b64_path].filter((path): path is string => !!path))];
   for (const path of paths) {
-    for (const value of collectPath(payload, path)) push(value);
+    const base64 = path === response?.b64_path || /(?:^|\.)(?:b64_json|base64|b64|(?:image|video|audio)_base64)$/i.test(path);
+    for (const value of collectPath(payload, path)) push(value, base64);
     // ACT: 目录可能只写字段名（如 url / b64_json）而省略数组层级，逐条再解析一次。
-    for (const item of dataList(payload)) for (const value of collectPath(item, path)) push(value);
-  }
-  for (const path of [response?.b64_path].filter((item): item is string => !!item)) {
-    for (const value of collectPath(payload, path)) push(value);
-    for (const item of dataList(payload)) for (const value of collectPath(item, path)) push(value);
+    for (const item of dataList(payload)) for (const value of collectPath(item, path)) push(value, base64);
   }
   // 兜底：目录未提供契约时按常见字段扫描，保持对旧版接口的兼容。
   push(payload);
@@ -515,7 +567,7 @@ async function materializeAssets(context: Context, assets: ResultAsset[]) {
     if (!sameOrigin) { output.push(asset); continue; }
     let response: Response | undefined;
     try {
-      response = await context.tool.fetch(asset.url, { headers: authHeaders(context), signal: context.signal, redirect: "manual" });
+      response = await context.tool.fetch(asset.url, { headers: authHeaders(context), signal: requestDeadline(context, 120_000).signal, redirect: "manual" });
     } catch { /* 网络异常时保留 URL，由宿主统一报错 */ }
     if (!response?.ok) {
       const location = response && response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
@@ -550,21 +602,14 @@ async function pollVideo(context: Context, task: VideoTaskData) {
     if (Date.now() > task.deadline) fail("视频生成超时，请稍后在平台查看任务结果");
     await delay(context, delayMs);
     delayMs = Math.min(Math.round(delayMs * 1.5), 20000);
-    const query = requestDeadline(context, 20_000);
-    let info: Record<string, unknown> | undefined;
-    try {
-      info = object(await requestJson(context, "GET", task.pollPath, undefined, query.signal));
-      query.signal.throwIfAborted();
-    } catch (error) {
-      context.signal?.throwIfAborted();
-      if (query.timeout.aborted) fail("AICCI 视频任务已提交，但查询超时，请复查原任务");
-      throw error;
-    }
+    const info = await queryMediaTask(context, task.pollPath, task.pollMethod, "视频");
     const status = String(getPath(info, task.statusPath) ?? getPath(info, `data.${task.statusPath}`) ?? "").toLowerCase();
     if (task.success.includes(status)) {
       const assets = resultAssets(info, undefined, "video", task.resultPath);
       if (assets.length) return materializeAssets(context, assets);
-      const response = await context.tool.fetch(providerUrl(task.contentPath), { headers: authHeaders(context), signal: requestDeadline(context, 120_000).signal, redirect: "follow" });
+      const response = await context.tool.fetch(providerUrl(task.contentPath), {
+        method: task.contentMethod || "GET", headers: authHeaders(context), signal: requestDeadline(context, 120_000).signal, redirect: "follow",
+      });
       if (!response.ok) fail(`视频下载失败（HTTP ${response.status}）：${await errorMessage(response)}`);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (!bytes.byteLength) fail("视频下载失败：服务器返回空文件");
@@ -591,7 +636,7 @@ function mediaList(value: unknown) {
   return Array.isArray(value) ? value as MediaInput[] : [];
 }
 
-async function attachReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, catalog?: CatalogModel, video = false) {
+async function attachReferences(context: Context, body: Record<string, unknown>, fields: Field[], request: Record<string, unknown>, catalog?: CatalogModel, media?: "video" | "audio") {
   const images = mediaList(request.images);
   const videos = mediaList(request.videos);
   const audios = mediaList(request.audios);
@@ -599,7 +644,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   const lastFrame = request.lastFrame as MediaInput | undefined;
   const lists = { image: images, video: videos, audio: audios, firstFrame: firstFrame ? [firstFrame] : [], lastFrame: lastFrame ? [lastFrame] : [] };
   if (!Object.values(lists).some(list => list.length)) return;
-  if (video && !fields.length) fail("没有读到当前模型的参考素材接入参数，请刷新模型目录后重试");
+  if (media && !fields.length) fail("没有读到当前模型的参考素材接入参数，请刷新模型目录后重试");
   for (const [type, count, limit] of [
     ["参考图", images.length + Number(!!firstFrame) + Number(!!lastFrame), catalog?.capabilities?.max_images],
     ["参考视频", videos.length, catalog?.capabilities?.max_videos],
@@ -622,7 +667,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
   const mixedSlots = new Map<string, MediaInput>();
   const encode = async (item: MediaInput, field: Field) => {
     if (multipart(catalog)) return new Blob([new Uint8Array(await fetchBytes(context, item))], { type: item.mimeType || "application/octet-stream" });
-    if (video) {
+    if (media) {
       const sample = catalog?.request?.sample?.[field.name];
       const sampleItem = Array.isArray(sample) ? sample[0] : sample;
       const idField = /(?:^|_)id$/i.test(field.name) || /^(?:file|upload)_id$/i.test(field.type ?? "");
@@ -635,7 +680,7 @@ async function attachReferences(context: Context, body: Record<string, unknown>,
         const uploaded = await uploadReference(context, item, catalog);
         const value = idField ? uploaded.id : uploaded.url;
         if (!value) fail(idField ? "AICCI 素材上传接口未返回文件 ID"
-          : "当前模型只收公网 HTTPS 参考链接，AICCI 素材接口未返回可用地址。请换用支持本地参考图的模型");
+          : "当前模型只收公网 HTTPS 参考链接，AICCI 素材接口未返回可用地址");
         return value;
       }
     }
@@ -704,43 +749,31 @@ async function generateVideo(this: Context, request: Record<string, unknown>) {
     setField(body, findField(fields, "aspect_ratio", "ratio"), request.ratio);
     setField(body, findField(fields, "generate_audio"), request.generateAudio);
     if (model === videoUpscaleModel && mediaList(request.videos).length !== 1) fail("请提供一个待超分的视频");
-    await attachReferences(context, body, fields, request, catalog, true);
+    await attachReferences(context, body, fields, request, catalog, "video");
     confirmRequiredFields(body, fields);
     prep.signal.throwIfAborted();
   } catch (error) {
     this.signal?.throwIfAborted();
     const message = (error as { message?: string } | undefined)?.message;
-    videoNotSubmitted(prep.timeout.aborted ? "准备视频参考素材超时，本次未提交视频任务" : message || "准备视频参考素材失败",
+    mediaNotSubmitted(prep.timeout.aborted ? "准备视频参考素材超时，本次未提交视频任务" : message || "准备视频参考素材失败",
       prep.timeout.aborted ? 504 : 400);
   }
-  const submission = requestDeadline(this, 45_000);
-  let payload: unknown;
-  try {
-    const response = await sendModelRequest(this, catalog, body, "/v1/videos", submission.signal);
-    if ([400, 401, 403, 404, 405, 413, 415, 422, 429].includes(response.status)) {
-      videoNotSubmitted(`AICCI 拒绝视频请求（HTTP ${response.status}）：${await errorMessage(response)}`, response.status);
-    }
-    payload = await readModelJson(response);
-    submission.signal.throwIfAborted();
-  } catch (error) {
-    this.signal?.throwIfAborted();
-    if (submission.timeout.aborted) fail("等待 AICCI 确认接单超时，请先在后台核对任务后再重试");
-    throw error;
-  }
-  const submit = object(payload);
+  const payload = await submitMedia(this, catalog, body, "/v1/videos", "视频", 60_000, readModelJson);
   const assets = resultAssets(payload, catalog, "video");
-  const data = object(submit?.data);
-  const id = getPath(submit, catalog?.response?.submit?.id_path || "id") ?? submit?.task_id ?? submit?.id ?? data?.task_id ?? data?.id;
-  if (assets.length && (catalog?.response?.mode === "sync" || (typeof id !== "string" || !id.trim()))) {
+  const id = readTaskId(payload, catalog?.response?.submit?.id_path);
+  if (assets.length && (catalog?.response?.mode === "sync" || !id)) {
     return materializeAssets(this, assets);
   }
-  if (typeof id !== "string" || !id.trim()) fail("视频提交未返回任务 ID");
+  if (!id) fail("视频提交未返回任务 ID");
+  const content = catalog?.endpoints?.content ?? catalog?.response?.content;
   const task: VideoTaskData = {
     kind: "aicciVideo",
-    taskId: id.trim(),
+    taskId: id,
     model,
-    pollPath: (catalog?.endpoints?.poll?.path || "/v1/videos/{id}").replace("{id}", encodeURIComponent(id.trim())),
-    contentPath: (catalog?.endpoints?.content?.path || catalog?.response?.content?.path || "/v1/videos/{id}/content").replace("{id}", encodeURIComponent(id.trim())),
+    pollPath: taskPath(catalog?.endpoints?.poll?.path || "/v1/videos/{id}", id),
+    pollMethod: catalog?.endpoints?.poll?.method?.toUpperCase() || "GET",
+    contentPath: taskPath(content?.path || "/v1/videos/{id}/content", id),
+    contentMethod: content?.method?.toUpperCase() || "GET",
     statusPath: catalog?.response?.poll?.status_path || "status",
     success: (catalog?.response?.poll?.success || ["completed", "succeeded", "success"]).map(value => value.toLowerCase()),
     failure: (catalog?.response?.poll?.failure || ["failed", "failure", "error"]).map(value => value.toLowerCase()),
@@ -758,7 +791,7 @@ type ImageTaskData = { kind: "aicciImage"; model: string; taskId: string; deadli
 async function pollImage(context: Context, catalog: CatalogModel | undefined, task: ImageTaskData) {
   const pollPath = catalog?.endpoints?.poll?.path;
   if (!pollPath) fail("模型目录没有图片任务查询接口，请在平台查看原任务");
-  const path = pollPath.replace("{id}", encodeURIComponent(task.taskId));
+  const path = taskPath(pollPath, task.taskId);
   const poll = catalog?.response?.poll;
   const statusPath = poll?.status_path || "status";
   const success = (poll?.success || ["completed", "succeeded", "success"]).map(value => value.toLowerCase());
@@ -768,12 +801,12 @@ async function pollImage(context: Context, catalog: CatalogModel | undefined, ta
     if (Date.now() > task.deadline) fail("图片生成超时，请稍后在平台查看任务结果");
     await delay(context, delayMs);
     delayMs = Math.min(Math.round(delayMs * 1.5), 15000);
-    const info = object(await requestJson(context, "GET", path, undefined, context.signal));
-    const status = String(getPath(info, statusPath) ?? "").toLowerCase();
+    const info = await queryMediaTask(context, path, catalog?.endpoints?.poll?.method, "图片");
+    const status = String(getPath(info, statusPath) ?? getPath(info, `data.${statusPath}`) ?? "").toLowerCase();
     if (success.includes(status)) return resultAssets(info, catalog, "image", poll?.result_path);
     if (failure.includes(status)) {
       const reason = getPath(info, poll?.error_path || "error.message");
-      fail(`图片生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`);
+      throw Object.assign(new Error(`图片生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`), { code: "MEDIA_TASK_FAILED" });
     }
   }
 }
@@ -794,14 +827,12 @@ async function generateImage(this: Context, request: Record<string, unknown>) {
   if (mask && maskField && validWireName(maskField.name)) body[maskField.name] = multipart(catalog)
     ? new Blob([new Uint8Array(await fetchBytes(this, mask))], { type: mask.mimeType || "image/png" }) : mediaUrl(mask);
   confirmRequiredFields(body, fields);
-  const payload = await readModelJson(await sendModelRequest(this, catalog, body, "/v1/images/generations"));
+  const payload = await submitMedia(this, catalog, body, "/v1/images/generations", "图片", 300_000, readModelJson);
   let assets = resultAssets(payload, catalog, "image");
   if (!assets.length && catalog?.endpoints?.poll?.path && catalog?.response?.mode !== "sync") {
-    const data = object(object(payload)?.data);
-    const id = getPath(payload, catalog?.response?.submit?.id_path || "id")
-      ?? object(payload)?.task_id ?? object(payload)?.id ?? data?.task_id ?? data?.id;
-    if (typeof id === "string" && id.trim()) {
-      const task: ImageTaskData = { kind: "aicciImage", model, taskId: id.trim(), deadline: Date.now() + 10 * 60 * 1000 };
+    const id = readTaskId(payload, catalog?.response?.submit?.id_path);
+    if (id) {
+      const task: ImageTaskData = { kind: "aicciImage", model, taskId: id, deadline: Date.now() + 10 * 60 * 1000 };
       await this.saveTaskData?.({ ...task });
       assets = await pollImage(this, catalog, task);
     }
@@ -823,6 +854,7 @@ type SunoMusicTask = {
   taskId: string;
   taskIds?: string[];
   action: "MUSIC" | "EXTEND" | "LYRICS";
+  poll?: { path?: string; method?: string; statusPath?: string; tracksPath?: string; errorPath?: string; success?: string[]; failure?: string[] };
   deadline: number;
 };
 
@@ -883,9 +915,10 @@ function sunoMusicBody(request: Record<string, unknown>, model: string): Record<
   return body;
 }
 
-function submittedTaskIds(payload: unknown) {
+function submittedTaskIds(payload: unknown, declaredPath?: string) {
   const record = object(payload);
-  const data = record?.data ?? payload;
+  const declared = collectPath(payload, declaredPath).flat();
+  const data = declared.length ? declared : record?.data ?? payload;
   const ids: string[] = [];
   const push = (value: unknown) => {
     if (typeof value === "string" && value.trim()) { ids.push(value.trim()); return; }
@@ -895,22 +928,68 @@ function submittedTaskIds(payload: unknown) {
   };
   if (Array.isArray(data)) data.forEach(push);
   else push(data);
+  if (!ids.length) push(readTaskId(payload));
   return [...new Set(ids)];
 }
 
-async function fetchSunoTask(context: Context, id: string) {
-  const info = object(await requestJson(context, "GET", `/suno/fetch/${encodeURIComponent(id)}`, undefined, context.signal));
+function sunoCatalogBody(catalog: CatalogModel, fields: Field[], request: Record<string, unknown>, legacy: Record<string, unknown>, action: SunoMusicTask["action"]) {
+  const sample = catalog.request?.sample;
+  const metaField = findField(fields, "metadata");
+  const metaName = metaField?.name ?? "metadata";
+  const sampleMeta = object(sample?.[metaName]);
+  const custom = legacy.custom_mode === 1;
+  const capability = action === "LYRICS" ? "lyrics" : action === "EXTEND" ? "extend"
+    : request.model !== "suno" && typeof sampleMeta?.action === "string" ? sampleMeta.action : custom ? "music_custom" : "music";
+  const prompt = action === "LYRICS" ? sunoText(request) : String(legacy.gpt_description_prompt ?? (sunoField(request, "style") || sunoText(request)));
+  const { body } = createBody(catalog, { ...request, prompt });
+  const metadata = { ...object(body[metaName]), action: capability } as Record<string, unknown>;
+  function setOption(value: unknown, ...names: string[]) {
+    if (value === undefined || value === "") return;
+    const field = findField(fields, ...names);
+    if (field && validWireName(field.name)) { setField(body, field, value); return; }
+    const nested = findField(fields, ...names.map(name => `${metaName}.${name}`));
+    const key = nested?.name.split(".").at(-1) ?? names.find(name => Object.hasOwn(sampleMeta ?? {}, name)) ?? names[0]!;
+    metadata[key] = nested && nested.const !== undefined ? nested.const : nested ? fieldValue(nested, value) : value;
+  }
+  if (action !== "LYRICS") {
+    const version = object(request.other)?.version;
+    if (typeof version === "string" && version.trim()) {
+      const field = findField(fields, "mv", "version", `${metaName}.mv`, `${metaName}.version`);
+      setOption(field?.enum?.includes(version) ? version : sunoVersion(version, String(request.model)), "mv", "version");
+    }
+    setOption(legacy.title, "title");
+    setOption(legacy.tags, "tags", "style");
+    setOption(legacy.make_instrumental === true ? true : undefined, "make_instrumental", "instrumental");
+    setOption(legacy.continue_clip_id, "continue_clip_id", "audio_id", "clip_id");
+    setOption(legacy.continue_at, "continue_at");
+    const lyrics = sunoField(request, "lyrics");
+    if (lyrics && (capability === "music_custom" || action === "EXTEND")) {
+      const field = findField(fields, "lyrics");
+      if (field) setField(body, field, lyrics.slice(0, 3000));
+      else if (Object.hasOwn(sample ?? {}, "lyrics")) body.lyrics = lyrics.slice(0, 3000);
+      else setOption(lyrics.slice(0, 3000), "lyrics");
+    }
+  }
+  body[metaName] = metadata;
+  return body;
+}
+
+async function fetchSunoTask(context: Context, id: string, poll: SunoMusicTask["poll"]) {
+  const info = await queryMediaTask(context, taskPath(poll?.path || "/suno/fetch/{id}", id), poll?.method, "音乐");
   const data = object(info?.data);
-  const raw = data?.data ?? data?.items ?? (Array.isArray(info?.data) ? info.data : undefined) ?? info?.items;
+  const declared = collectPath(info, poll?.tracksPath);
+  const raw = declared.length ? declared.flat() : data?.data ?? data?.items ?? (Array.isArray(info?.data) ? info.data : undefined) ?? info?.items;
   const tracks = Array.isArray(raw) ? raw : object(raw) || typeof raw === "string" ? [raw] : [];
-  const status = String(data?.status ?? info?.status ?? "").toUpperCase();
-  const reason = data?.fail_reason ?? data?.failReason ?? info?.message;
+  const status = String((poll?.statusPath ? getPath(info, poll.statusPath) : undefined) ?? data?.status ?? info?.status ?? "").toUpperCase();
+  const reason = (poll?.errorPath ? getPath(info, poll.errorPath) : undefined) ?? data?.fail_reason ?? data?.failReason ?? info?.message;
   return { tracks, status, reason };
 }
 
 async function pollSuno(this: Context, task: SunoMusicTask) {
   const ids = [...new Set([task.taskId, ...(task.taskIds ?? [])].filter(Boolean))];
   if (!ids.length) fail("音乐任务缺少任务 ID");
+  const success = (task.poll?.success || ["SUCCESS", "SUCCEEDED", "COMPLETED"]).map(value => value.toUpperCase());
+  const failure = (task.poll?.failure || ["FAILURE", "FAILED", "ERROR"]).map(value => value.toUpperCase());
   let delayMs = 5000;
   while (true) {
     if (Date.now() > task.deadline) fail("音乐生成超时，请稍后在平台查看任务结果");
@@ -921,11 +1000,11 @@ async function pollSuno(this: Context, task: SunoMusicTask) {
     const seen = new Set<string>();
     let allSuccess = true;
     for (const id of ids) {
-      const { tracks, status, reason } = await fetchSunoTask(this, id);
-      if (["FAILURE", "FAILED", "ERROR"].includes(status)) {
-        fail(`音乐生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`);
+      const { tracks, status, reason } = await fetchSunoTask(this, id, task.poll);
+      if (failure.includes(status)) {
+        throw Object.assign(new Error(`音乐生成失败：${typeof reason === "string" && reason.trim() ? reason.trim() : status}`), { code: "MEDIA_TASK_FAILED" });
       }
-      const succeeded = ["SUCCESS", "SUCCEEDED", "COMPLETED"].includes(status);
+      const succeeded = success.includes(status);
       if (!succeeded && (status || !tracks.length)) allSuccess = false;
       for (const track of tracks) {
         const record = object(track);
@@ -963,7 +1042,7 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
   const text = typeof request.text === "string" && request.text.trim() ? request.text : typeof request.prompt === "string" ? request.prompt : "";
   if (model.toLowerCase().startsWith("suno")) {
     const other = object(request.other) ?? {};
-    const action = other.action === "EXTEND" || other.action === "LYRICS" ? other.action : "MUSIC";
+    const action = other.action === "EXTEND" ? "EXTEND" : other.action === "LYRICS" || model.toLowerCase() === "suno_lyrics" ? "LYRICS" : "MUSIC";
     const submitPath = action === "LYRICS" ? "/suno/submit/lyrics" : "/suno/submit/music";
     let body: Record<string, unknown>;
     if (action === "EXTEND") {
@@ -992,18 +1071,27 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
     const catalog = await loadCatalog(this, model);
     const fields = requestFields(catalog);
     const versionField = findField(fields, "mv", "version");
-    if (action !== "LYRICS" && Array.isArray(versionField?.enum) && versionField.enum.length) {
+    const useMetadata = catalog && (findField(fields, "metadata") || fields.some(field => field.name.startsWith("metadata.")) || object(catalog.request?.sample?.metadata));
+    if (catalog && useMetadata) body = sunoCatalogBody(catalog, fields, request, body, action);
+    else if (action !== "LYRICS" && Array.isArray(versionField?.enum) && versionField.enum.length) {
       const value = other.version ?? versionField.default ?? versionField.enum[0];
       const selected = versionField.enum.includes(value) ? value : body.mv;
       if (!versionField.enum.includes(selected)) fail(`该音乐模型支持的版本：${versionField.enum.join("、")}`);
       if (versionField.name !== "mv" && validWireName(versionField.name)) delete body.mv;
       if (validWireName(versionField.name)) body[versionField.name] = selected;
     }
-    await attachReferences(this, body, fields, request, catalog);
-    const submit = await requestJson(this, "POST", submitPath, body, this.signal);
-    const ids = submittedTaskIds(submit);
+    await attachReferences(this, body, fields, request, catalog, "audio");
+    if (useMetadata) confirmRequiredFields(body, fields);
+    const submit = await submitMedia(this, catalog, body, submitPath, "音乐", 60_000, readModelJson);
+    const ids = submittedTaskIds(submit, catalog?.response?.submit?.id_path);
     if (!ids.length) fail("音乐生成未返回任务 ID");
-    const task: SunoMusicTask = { kind: "aicciSuno", taskId: ids[0]!, taskIds: ids, action, deadline: Date.now() + 15 * 60 * 1000 };
+    const poll = catalog?.response?.poll;
+    const task: SunoMusicTask = {
+      kind: "aicciSuno", taskId: ids[0]!, taskIds: ids, action, deadline: Date.now() + 15 * 60 * 1000,
+      poll: { path: catalog?.endpoints?.poll?.path || "/suno/fetch/{id}", method: catalog?.endpoints?.poll?.method || "GET",
+        statusPath: poll?.status_path ?? "", tracksPath: poll?.tracks_path ?? "", errorPath: poll?.error_path ?? "",
+        success: poll?.success || ["SUCCESS", "SUCCEEDED", "COMPLETED"], failure: poll?.failure || ["FAILURE", "FAILED", "ERROR"] },
+    };
     await this.saveTaskData?.({ ...task });
     return pollSuno.call(this, task);
   }
@@ -1020,20 +1108,21 @@ async function generateAudio(this: Context, request: Record<string, unknown>) {
     if (typeof request.format === "string" && request.format.trim()) body.response_format = request.format;
     if (typeof request.speed === "number") body.speed = request.speed;
   }
-  await attachReferences(this, body, fields, request, catalog);
+  const preparation = requestDeadline(this, 60_000);
+  await attachReferences({ ...this, signal: preparation.signal }, body, fields, request, catalog, "audio");
   confirmRequiredFields(body, fields);
-  const response = await sendModelRequest(this, catalog, body, "/v1/audio/speech");
-  if (!response.ok) fail(`语音合成失败（HTTP ${response.status}）：${await errorMessage(response)}`);
-  const contentType = response.headers.get("content-type") || "";
-  if (contentType.includes("application/json")) {
-    const payload = await response.json().catch(() => undefined);
-    const assets = resultAssets(payload, undefined, "audio");
-    if (assets.length) return assets;
-    fail("语音合成返回了 JSON 但没有音频地址");
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (!bytes.byteLength) fail("语音合成返回了空音频");
-  return [{ type: "binary" as const, data: bytes, mimeType: contentType || "audio/mpeg", mediaType: "audio" as const }];
+  return submitMedia(this, catalog, body, "/v1/audio/speech", "语音", 120_000, async response => {
+    if (!response.ok) fail(`语音合成失败（HTTP ${response.status}）：${await errorMessage(response)}`);
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const assets = resultAssets(await readModelJson(response), catalog, "audio");
+      if (assets.length) return materializeAssets(this, assets);
+      fail("语音合成返回了 JSON 但没有音频地址");
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!bytes.byteLength) fail("语音合成返回了空音频");
+    return [{ type: "binary" as const, data: bytes, mimeType: contentType || "audio/mpeg", mediaType: "audio" as const }];
+  });
 }
 
 async function resumeTask(this: Context, data: Record<string, unknown>) {

@@ -114,7 +114,7 @@ function buildRules(fields: CatalogField[], type: MediaKind, modelField?: string
 }
 
 export function projectAicciModel(entry: CatalogEntry): ProjectedModel | undefined {
-  const type = aicciMediaType(entry.category);
+  const type = aicciMediaType(entry.category, entry.endpoints?.submit?.path);
   if (!type) return;
   const detailed = hasAicciContract(entry);
   const caps = entry.capabilities;

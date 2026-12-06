@@ -10,8 +10,9 @@ export default Router().post("/", async (req, res) => {
   try {
     const catalog = await refreshAicciCatalog();
     const models = [...catalog.models.values()];
-    const text = models.filter(model => model.category === "chat").length;
-    const media = models.filter(model => aicciMediaType(model.category)).length;
+    const classified = models.map(model => ({ category: model.category, media: aicciMediaType(model.category, model.endpoints?.submit?.path) }));
+    const text = classified.filter(model => model.category === "chat" && !model.media).length;
+    const media = classified.filter(model => model.media).length;
     if (!text && !media) return res.status(400).json(error("密钥当前没有已开通的模型，请检查账号分组权限", null, 400));
     res.json(success({ text, media, total: text + media }, "模型目录已同步"));
   } catch (cause) {

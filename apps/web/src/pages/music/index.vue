@@ -56,9 +56,9 @@
           </div>
           <div class="submitRow">
             <small><icon-folder :size="15" aria-hidden="true" /> 自动保存到工作区</small>
-            <button class="generateButton" type="button" :disabled="!canSubmit" @click="generate()">
+            <button class="generateButton" type="button" :disabled="running || (!pendingTask && !canSubmit)" @click="pendingTask ? recheckMusic() : generate()">
               <icon-loader-2 v-if="running" class="spinner" :size="18" /><icon-sparkles v-else :size="18" />
-              {{ running ? '生成中…' : lyricsOnly ? '生成歌词' : '生成音乐' }}
+              {{ running ? '生成中…' : pendingTask ? '复查任务' : lyricsOnly ? '生成歌词' : '生成音乐' }}
             </button>
           </div>
         </section>
@@ -94,8 +94,9 @@
             </div>
           </div>
 
-          <p v-if="running" class="pending" role="status"><icon-loader-2 class="spinner" :size="17" /> 任务已发起，结果将出现在这里。</p>
+          <p v-if="running" class="pending" role="status"><icon-loader-2 class="spinner" :size="17" /> {{ upstreamTaskIds.length ? '中转站已接单，等待作品…' : '等待中转站接单…' }}</p>
           <p v-else-if="!tracks.length" class="emptyText">还没有作品。生成后可在这里试听、下载或续写。</p>
+          <p v-if="upstreamTaskIds.length" class="pending relayReceipt">中转站任务 ID <code>{{ upstreamTaskIds.join('、') }}</code></p>
           <ol v-if="tracks.length" class="trackList">
             <li v-for="(track, index) in tracks" :key="track.path" :class="{ current: track.path === activePath }">
               <div class="trackRow">
@@ -106,7 +107,7 @@
                 <div class="trackText"><strong>{{ trackName(track, index) }}</strong><small>{{ track.audio ? (track.duration ? formatDuration(track.duration) : '音频') : '歌词' }}</small></div>
                 <div class="trackActions">
                   <button v-if="track.lyric" class="subtleButton" type="button" :aria-expanded="!!track.showLyric" @click="track.showLyric = !track.showLyric">歌词</button>
-                  <button v-if="track.id && track.audio" class="subtleButton" type="button" :disabled="running || !apiKeyConfigured" @click="extend(track)">续写</button>
+                  <button v-if="track.id && track.audio" class="subtleButton" type="button" :disabled="running || !!pendingTask || !apiKeyConfigured" @click="extend(track)">续写</button>
                   <button v-if="track.audio" class="iconButton" type="button" :disabled="track.downloadPending" aria-label="下载音频" title="下载音频" @click="download(track)"><icon-download :size="17" /></button>
                 </div>
               </div>
@@ -127,8 +128,8 @@ import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-vue";
 
 import http from "@/lib/http";
 import useWorkspaceFiles from "@/lib/workspaceFiles";
-import type { GeneratedMedia } from "@toonflow/tools-scaffold/runtime";
-import { readNodeModels, subscribeNodeModels, useNodeMediaModelSelection, type NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
+import { readNodeModels, subscribeNodeModels, useNodeAi, useNodeMediaModelSelection,
+  type NodeAudioResult, type NodeMediaModel, type NodeMediaTaskStatus } from "@toonflow/nodes-scaffold/runtime";
 import { saveSettings, settings } from "@/stores/settings";
 
 type Track = { path: string; id?: string; title?: string; audio?: string; lyric?: string; duration?: number; coverUrl?: string; showLyric?: boolean; downloadPending?: boolean };
@@ -143,6 +144,9 @@ const lyrics = ref("");
 const instrumental = ref(false);
 const describe = ref("");
 const running = ref(false);
+const mediaAi = useNodeAi();
+const pendingTask = shallowRef<{ directory: string; taskId: string }>();
+const upstreamTaskIds = shallowRef<string[]>([]);
 const tracks = ref<Track[]>([]);
 const activePath = ref("");
 const player = ref<HTMLAudioElement>();
@@ -279,7 +283,7 @@ function moveTrack(offset: number) {
   if (track) void playTrack(track);
 }
 
-async function parseTracks(files: GeneratedMedia[]): Promise<Track[]> {
+async function parseTracks(files: NodeAudioResult[]): Promise<Track[]> {
   const parsed: Track[] = [];
   const links = await Promise.allSettled(files.map(async file => {
     const lyricsOnly = file.mimeType === "text/plain";
@@ -301,14 +305,14 @@ async function parseTracks(files: GeneratedMedia[]): Promise<Track[]> {
 }
 
 async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<string, unknown>) {
-  if (running.value || !apiKeyConfigured.value || !selectedModel.value || (action === "MUSIC" && !canSubmit.value)) return;
-  running.value = true;
-  try {
-    const modelId = action === "EXTEND" ? musicModels.value.find(item => item.modelId.toLowerCase() === "suno")?.modelId ?? model.value : model.value;
+  const choice = selectedModel.value;
+  if (running.value || pendingTask.value || !apiKeyConfigured.value || !choice || (action === "MUSIC" && !canSubmit.value)) return;
+  await waitForMusic(async () => {
+    const modelId = action === "EXTEND" ? musicModels.value.find(item => item.modelId.toLowerCase() === "suno")?.modelId ?? choice.modelId : choice.modelId;
     const operation = action === "MUSIC" && modelId.toLowerCase() === "suno_lyrics" ? "LYRICS" : action;
     const other: Record<string, unknown> = {
       action: operation,
-      ...(modelId === selectedModel.value.modelId && versions.value.includes(version.value) ? { version: version.value } : {}),
+      ...(modelId === choice.modelId && versions.value.includes(version.value) ? { version: version.value } : {}),
       ...(extra ?? {}),
     };
     if (action === "MUSIC") {
@@ -320,24 +324,35 @@ async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<str
         other.instrumental = instrumental.value;
       }
     }
-    const prompt = showCustom.value
+    const prompt = (showCustom.value
       ? [style.value.trim(), lyrics.value.trim()].filter(Boolean).join("\n")
-      : describe.value.trim();
+      : describe.value.trim()) || (instrumental.value ? "生成纯音乐" : "");
     // ACT: 目录由服务端解析；这里只在已拿到账号工作区时传绝对路径，不再要求用户理解任何路径概念。
     const directory = await ensureRootDirectory();
-    const files = await http<GeneratedMedia[]>({
-      method: "POST",
-      url: "/api/ai/media/generate",
-      data: {
-        directory,
-        mediaType: "audio",
-        providerId: "aicci",
-        modelId,
-        prompt: action === "MUSIC" ? prompt : "续写",
-        other,
-      },
-      timeout: 20 * 60 * 1000,
-    });
+    const taskId = crypto.randomUUID();
+    pendingTask.value = { directory, taskId };
+    upstreamTaskIds.value = [];
+    return mediaAi.generateAudio({ directory, providerId: "aicci", modelId, outputDirectory: "assets/generated",
+      prompt: action === "MUSIC" ? prompt : "续写", other }, undefined, { taskId, onStatus: updateMusicStatus });
+  });
+}
+
+function updateMusicStatus(status: NodeMediaTaskStatus) {
+  if (status.upstreamTaskIds) upstreamTaskIds.value = status.upstreamTaskIds;
+  if (status.state === "succeeded" || status.state === "failed" || status.state === "cancelled"
+    || status.state === "interrupted" && status.resumable === false) pendingTask.value = undefined;
+}
+
+async function recheckMusic() {
+  const task = pendingTask.value;
+  if (!task || running.value) return;
+  await waitForMusic(() => mediaAi.resumeMedia(task.directory, task.taskId, undefined, { onStatus: updateMusicStatus }) as Promise<NodeAudioResult[]>);
+}
+
+async function waitForMusic(run: () => Promise<NodeAudioResult[]>) {
+  running.value = true;
+  try {
+    const files = await run();
     const parsed = await parseTracks(files);
     if (!parsed.length) ElMessage.warning("任务完成，但没有可展示的结果");
     else {
@@ -345,6 +360,8 @@ async function generate(action: "MUSIC" | "EXTEND" = "MUSIC", extra?: Record<str
       if (!activePath.value) activePath.value = parsed.find(track => track.audio)?.path ?? "";
     }
   } catch (error) {
+    if ((error as { mediaTaskRejected?: boolean } | null)?.mediaTaskRejected) pendingTask.value = undefined;
+    if (error instanceof Error && error.name === "AbortError") return;
     const message = error instanceof Error ? error.message : "生成失败";
     ElMessage.error(message === "工作目录必须是绝对路径" ? "作品保存位置未就绪，请重启应用后再试" : message);
   } finally {
@@ -497,6 +514,7 @@ onMounted(() => {
   .playbackError { color: var(--danger); margin: 5px 0 0; font-size: 12px; }
   .pending, .emptyText { color: var(--muted); padding: 13px 2px; }
   .pending { display: flex; align-items: center; gap: 8px; }
+  .relayReceipt { flex-wrap: wrap; overflow-wrap: anywhere; user-select: text; }
   .pending svg { color: var(--gold); }
   .trackList { display: grid; list-style: none; margin: 17px 0 0; padding: 0; gap: 7px; }
   .trackList li { padding: 8px 9px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; }

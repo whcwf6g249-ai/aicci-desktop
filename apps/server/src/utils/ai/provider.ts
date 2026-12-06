@@ -2,7 +2,7 @@ import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/pro
 import { getSupportedThinkingLevels, type KnownApi, type Model, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { defaultThinkingLevels, thinkingLevels, type ThinkingLevel } from "@/lib/modelReasoning";
 import conf from "@/utils/conf";
-import { applyAicciApiKey, getAicciApiKey, isAicciProvider, normalizeAicciApiKey } from "@/utils/credential";
+import { applyAicciApiKey, getAicciApiKey, getAicciBaseUrl, isAicciProvider, normalizeAicciApiKey } from "@/utils/credential";
 import { getAicciCatalogModels } from "@/utils/ai/aicciCatalog";
 import { findModelContextLimits } from "@/utils/ai/modelContextLimits";
 import { validateHeaderName, validateHeaderValue } from "node:http";
@@ -79,7 +79,9 @@ export function getConfiguredProviders() {
   const providers = conf.get("settings", {}).customProviders;
   const account = getAccountProvider();
   const custom = Array.isArray(providers)
-    ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow").map(applyAicciApiKey).map(mergeAicciCatalog) : [];
+    ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow")
+      .map(item => isAicciProvider(item?.id) ? { ...item, apiUrl: `${getAicciBaseUrl()}/v1` } : item)
+      .map(applyAicciApiKey).map(mergeAicciCatalog) : [];
   return [...(account ? [account] : []), ...custom];
 }
 
