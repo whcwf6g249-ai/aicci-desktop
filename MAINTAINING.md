@@ -86,11 +86,9 @@ curl -s https://api.lolol1010.icu/v1/model-catalog/<模型ID>?compact=0 \
 
 ### 2.3 安装 / 升级内置 Claude Code
 
-```bash
-bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
-```
+Windows 构建机运行 `bun scripts/aicci/setup-claude-code.mjs`，下载并校验脚本内指定版本的原生 Claude Code，按构建机架构打包。用户没有安装 Git for Windows 时，原生 CLI 可使用系统自带的 Windows PowerShell。
 
-脚本从 npm 下载对应版本并解压到 `apps/server/resources/claude-code`。装完把 `apps/server/src/routes/claudeCode/index.ts` 里的 `claudeCodeVersion` 常量改成同一版本。
+macOS、Linux 和移动版的现有构建使用 `bun scripts/aicci/setup-claude-code.mjs --version 1.0.128`。两种安装方式都恢复至 `apps/server/resources/claude-code`，编码台从包内的 `package.json` 读取版本。
 
 默认模型是 `ak-claude-sonnet-4-5`（轻量任务 `ak-claude-haiku-4-5`），可用环境变量覆盖：
 

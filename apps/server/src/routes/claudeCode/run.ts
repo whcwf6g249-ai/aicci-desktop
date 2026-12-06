@@ -5,7 +5,7 @@ import { validateFields } from "@/lib/middleware";
 import { error } from "@/lib/responseFormat";
 import { getAicciApiKey } from "@/utils/credential";
 
-import { aicciBaseUrl, isCliAvailable, pickClaudeModel, cliPath, runtimeBinary, permissionMode, pickSmallFastModel, requiresGitBash, findGitBash } from "@/utils/coding/claudeCode";
+import { aicciBaseUrl, isCliAvailable, pickClaudeModel, cliPath, runtimeBinary, permissionMode, pickSmallFastModel, usesNativeClaudeCode } from "@/utils/coding/claudeCode";
 import { assertCodingRequest, resolveCodingWorkspace } from "@/utils/coding/workspace";
 
 export default Router().post("/", validateFields({
@@ -26,11 +26,6 @@ export default Router().post("/", validateFields({
     ));
   }
 
-  const gitBashPath = await findGitBash();
-  if (requiresGitBash && !gitBashPath) {
-    return res.status(503).json(error("未找到 Git Bash，请安装 Git for Windows 后重新检查", null, 503));
-  }
-
   const workdir = await resolveCodingWorkspace(req, cwd, process.env.TOONFLOW_CLAUDE_CODE_ROOT);
 
   if (req.aborted || res.destroyed) return;
@@ -46,7 +41,8 @@ export default Router().post("/", validateFields({
   };
 
   const modelId = model?.trim() || pickClaudeModel();
-  const args = [cliPath, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", permissionMode()];
+  const smallModel = pickSmallFastModel(modelId);
+  const args = [...(usesNativeClaudeCode ? [] : [cliPath]), "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", permissionMode()];
   if (sessionId) args.push("--resume", sessionId);
   args.push("--model", modelId);
 
@@ -55,12 +51,12 @@ export default Router().post("/", validateFields({
     windowsHide: true,
     env: {
       ...process.env,
-      ...(gitBashPath ? { CLAUDE_CODE_GIT_BASH_PATH: gitBashPath } : {}),
       ANTHROPIC_BASE_URL: aicciBaseUrl,
       ANTHROPIC_AUTH_TOKEN: apiKey,
       ANTHROPIC_API_KEY: apiKey,
       ANTHROPIC_MODEL: modelId,
-      ANTHROPIC_SMALL_FAST_MODEL: pickSmallFastModel(modelId),
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: smallModel,
+      ANTHROPIC_SMALL_FAST_MODEL: smallModel,
       // ACT: 关闭非必要流量，避免本地使用时向官方端点发送遥测或检查更新。
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
       DISABLE_TELEMETRY: "1",

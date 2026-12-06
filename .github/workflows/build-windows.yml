@@ -39,7 +39,7 @@ jobs:
 
       - name: 恢复内置 Claude Code 运行时
         shell: pwsh
-        run: bun scripts/aicci/setup-claude-code.mjs --version 1.0.128
+        run: bun scripts/aicci/setup-claude-code.mjs
 
       - name: 恢复内置 Codex 运行时
         run: bun scripts/aicci/setup-codex.mjs --version 0.174.0
