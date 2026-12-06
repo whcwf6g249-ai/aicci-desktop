@@ -2,7 +2,7 @@ import { t, translateMessage } from "@/lib/i18n";
 import { mkdir, readFile, realpath, stat, unlink } from "@toonflow/file";
 import { join, relative } from "node:path";
 import { createHash } from "node:crypto";
-import { aicciVideoUpscaleModel, getMediaReferenceError, getQuoteTotal, getVideoRatios, getVideoResolutions, mediaAspectRatioPattern, type Provider, type ProviderTaskData } from "@toonflow/providers";
+import { aicciVideoUpscaleModel, getMediaReferenceError, getQuoteTotal, getVideoRatios, getVideoResolutions, isPublicMediaUrl, mediaAspectRatioPattern, type Provider, type ProviderTaskData } from "@toonflow/providers";
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
 import { applyAicciMediaConfig, getAicciBaseUrl, isAicciProvider } from "@/utils/credential";
@@ -141,7 +141,7 @@ export async function listMediaModels(selection?: { providerId: string; modelId:
   return result;
 }
 
-export async function readReference(cwd: string, reference: MediaReference, mediaType: string, signal?: AbortSignal): Promise<Extract<MediaInput, { type: "base64" }>> {
+export async function readReference(cwd: string, reference: Extract<MediaReference, { path: string }>, mediaType: string, signal?: AbortSignal): Promise<Extract<MediaInput, { type: "base64" }>> {
   signal?.throwIfAborted();
   const { path } = await resolveWorkspacePath(cwd, reference.path);
   const info = await stat(path);
@@ -224,8 +224,18 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
   }) : undefined;
 }
 
+function validateReferenceLinks(request: MediaGenerationRequest, mediaType: "image" | "video" | "audio", routed = modelGateway.enabled()) {
+  const references = [...(request.images ?? []), ...(request.videos ?? []), ...(request.audios ?? []), request.firstFrame, request.lastFrame];
+  for (const reference of references) {
+    if (!reference || !("url" in reference)) continue;
+    if (routed || mediaType !== "video" || !isAicciProvider(request.providerId)) invalid("参考素材直链适用于 AICCI 视频模型");
+    if (!isPublicMediaUrl(reference.url)) invalid("参考素材需使用公网 HTTPS 直链");
+  }
+}
+
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
-  read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
+  read: (cwd: string, reference: Extract<MediaReference, { path: string }>, type: string, signal?: AbortSignal) => Promise<T>,
+  readLink: (reference: Extract<MediaReference, { url: string }>) => T, signal?: AbortSignal) {
   // ACT: 仅向已适配引用映射的内置供应商传递，其他第三方适配器仍接收原有公共参数。
   const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare", "aicci"].includes(request.providerId) ? request.referenceOrder : undefined;
   if (referenceOrder) {
@@ -242,10 +252,17 @@ async function prepareRequest<T>(directory: string | undefined, mediaType: "imag
   }
   const references = async (items: MediaReference[] | undefined, type: string) => {
     if (!items?.length) return items ? [] : undefined;
-    if (!directory) invalid("参考媒体需要工作目录");
     // ACT: 单次请求顺序处理引用，避免数十个参考媒体同时启动探测进程。
     const result: T[] = [];
-    for (const item of items) result.push(await read(directory, item, type, signal));
+    for (const item of items) {
+      if ("url" in item) {
+        if (!item.mimeType.startsWith(`${type}/`)) invalid(t`参考媒体类型须为 ${type}`);
+        result.push(readLink(item));
+      } else {
+        if (!directory) invalid("参考媒体需要工作目录");
+        result.push(await read(directory, item, type, signal));
+      }
+    }
     return result;
   };
   const images = await references(request.images, "image");
@@ -294,7 +311,8 @@ async function configuredProvider(request: MediaGenerationRequest, mediaType: "i
     // ACT: 超分保持原片时长与画幅；只有中转站确实要求显式提交时长才探测并填入。
     const useSourceDuration = durationField?.required && durationField.const === undefined && durationField.default === undefined;
     request = { ...request, ratio: undefined, duration: undefined };
-    if (directory && (useSourceDuration || minInputDuration || maxInputDuration)) {
+    if (useSourceDuration && "url" in sourceVideo) invalid("该模型需要读取源视频时长，请先将源视频保存到工作区");
+    if (directory && "path" in sourceVideo && (useSourceDuration || minInputDuration || maxInputDuration)) {
       const source = await readPriceReference(directory, sourceVideo, "video", signal);
       if (source.duration === undefined && useSourceDuration) invalid("未能读取源视频的时长，无法提交超分");
       if (source.duration !== undefined && ((minInputDuration && source.duration < minInputDuration)
@@ -323,7 +341,8 @@ async function preparePriceRequest(directory: string | undefined, mediaType: "im
   const deadline = AbortSignal.timeout(5000);
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
   try {
-    const prepared = await prepareRequest(directory, mediaType, request, readPriceReference, combined);
+    const prepared = await prepareRequest<Awaited<ReturnType<typeof readPriceReference>>>(directory, mediaType, request, readPriceReference,
+      item => ({ mimeType: item.mimeType }), combined);
     if (prepared.type === "video") delete prepared.referenceOrder;
     return prepared;
   }
@@ -336,6 +355,7 @@ async function preparePriceRequest(directory: string | undefined, mediaType: "im
 
 export async function getMediaPrice(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest, signal?: AbortSignal, fresh = false, videoDurations?: number[]) {
   signal?.throwIfAborted();
+  validateReferenceLinks(request, mediaType);
   if (modelGateway.enabled()) {
     const quote = await modelGateway.quoteRequest(mediaType, request.providerId, request.modelId, request);
     return { ...quote, price: `${quote.amount} ${quote.currency}`, tips: translateMessage("平台售价，按实际用量结算"), totalAmount: getQuoteTotal(quote.amount) };
@@ -385,6 +405,7 @@ async function executeMedia(
   signal?.throwIfAborted();
   if (!request.prompt.trim()) invalid("请输入生成提示词");
   const modelRouteCipher = task?.modelRouteCipher;
+  validateReferenceLinks(request, mediaType, !!modelRouteCipher || modelGateway.enabled());
   const directory = await realpath(cwd);
   const outputDirectory = request.outputDirectory ?? "assets/generated";
   await resolveWorkspacePath(directory, outputDirectory, true);
@@ -433,7 +454,8 @@ async function executeMedia(
       const rules = Array.isArray(provider.rules) ? provider.rules : [];
       if (provider.id !== "toonflow" && rules.some(rule => rule.field === "apiKey")
         && (typeof provider.config.apiKey !== "string" || !provider.config.apiKey.trim())) invalid("请先在媒体模型设置中配置供应商 API Key");
-      const { type, ...parameters } = await prepareRequest(directory, mediaType, upstreamRequest, readReference, signal);
+      const { type, ...parameters } = await prepareRequest<MediaInput>(directory, mediaType, upstreamRequest, readReference,
+        item => ({ type: "url", ...item, passthrough: true }), signal);
       signal?.throwIfAborted();
       requireGenerationMode(task);
       if (!modelRouteCipher) finish = beginGeneration(provider);

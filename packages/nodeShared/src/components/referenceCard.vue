@@ -50,6 +50,7 @@ import { useVueFlow } from "@vue-flow/core";
 import { ElButton, ElImage } from "element-plus";
 import { IconX, IconFileText, IconPhoto, IconVideo, IconMusic, IconPlayerPlay } from "@tabler/icons-vue";
 import { useNodeFiles } from "@toonflow/nodes-scaffold/workspaceFiles";
+import { isPublicMediaUrl } from "@toonflow/providers";
 import type { NodeData } from "@toonflow/nodes-scaffold/connection";
 import type { NodeInputValue } from "@toonflow/nodes-scaffold/values";
 import { useMediaPreview } from "../mediaPreview";
@@ -61,11 +62,17 @@ const imageRef = ref<InstanceType<typeof ElImage>>();
 const previewReadError = ref("");
 const duration = ref("");
 const videoThumbnail = ref("");
-const media = computed(() => props.item.value !== undefined && (props.item.dataType === "IMAGE" || props.item.dataType === "VIDEO") ? { ...props.item.value } : undefined);
+const linkHost = computed(() => {
+  const { item } = props;
+  if ((item.dataType === "IMAGE" || item.dataType === "VIDEO" || item.dataType === "AUDIO") && item.value && isPublicMediaUrl(item.value.url)) {
+    return new URL(item.value.url).hostname;
+  }
+});
+const media = computed(() => !linkHost.value && props.item.value !== undefined && (props.item.dataType === "IMAGE" || props.item.dataType === "VIDEO") ? { ...props.item.value } : undefined);
 const itemIcon = computed(() => props.item.dataType === "IMAGE" ? IconPhoto : props.item.dataType === "VIDEO" ? IconVideo : props.item.dataType === "AUDIO" ? IconMusic : IconFileText);
 const title = computed(() => {
-  const sourceName = props.item.dataType === "IMAGE" || props.item.dataType === "VIDEO" || props.item.dataType === "AUDIO"
-    ? findNode<NodeData>(props.item.source)?.data.label?.trim() : "";
+  const sourceName = linkHost.value || (props.item.dataType === "IMAGE" || props.item.dataType === "VIDEO" || props.item.dataType === "AUDIO"
+    ? findNode<NodeData>(props.item.source)?.data.label?.trim() : "");
   const content = props.item.value === undefined ? "暂无内容" : props.item.dataType === "STRING" ? props.item.value : props.item.dataType === "FILE" ? props.item.value.url.split(/[\\/]/).pop() || "文件" : props.item.dataType === "VIDEO" ? "视频" : props.item.dataType === "AUDIO" ? "音频" : "图片";
   const status = previewError.value || (preparingPreview.value ? "正在生成兼容预览…" : "");
   return `引用 ${props.index}：${sourceName ? `${sourceName}（${content}）` : content}${status ? `（${status}）` : ""}`;
