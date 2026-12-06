@@ -22,6 +22,7 @@ export type updateSnapshot = {
   updating: boolean;
   canUpdate: boolean;
   usesSystemInstaller?: boolean;
+  updatePhase?: "preparingInstall" | "restarting";
   updateProgress?: { phase: "downloading" | "preparing"; received: number; total?: number };
   installFailure?: {
     attemptId: string;

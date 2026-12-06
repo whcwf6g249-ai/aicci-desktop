@@ -63,6 +63,14 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
   }
 
   function assertUpdatePending(transactionId: string, planPath: string, readyPath?: string) {
+    const failedPath = join(extractionDirectory, `update-${transactionId}.failed.json`);
+    if (regularFile(failedPath)) {
+      const failure = JSON.parse(readFileSync(failedPath, "utf8"));
+      if (failure?.transactionId === transactionId && typeof failure.error === "string" && failure.error.trim()) {
+        throw new Error(failure.error.trim().slice(0, 4000));
+      }
+      throw new Error(t`更新助手返回了无效的交接错误，请重试`);
+    }
     let result;
     if (regularFile(resultPath)) {
       try { result = JSON.parse(readFileSync(resultPath, "utf8")); }
@@ -328,7 +336,7 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
         throw helperError;
       }
       helperStarted = true;
-      const deadline = Date.now() + 120000;
+      const deadline = performance.now() + 120000;
       let quitDeadline = 0;
       while (true) {
         const ready = regularFile(readyPath);
@@ -340,12 +348,20 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
           quitDeadline = handoffStarted + elapsed + Math.min(remaining! - clockRollback, 60000);
           break;
         }
-        if (Date.now() >= deadline) throw new Error(t`更新助手未就绪，已取消本次更新`);
+        if (performance.now() >= deadline) throw new Error(t`更新助手未就绪，已取消本次更新`);
         await Bun.sleep(100);
       }
       // 退出已获批准，留出 HTTP 响应时间后消费同一次批准。
       applyingTransaction = transactionId;
       pendingQuitApproval = approval;
+      const failHandoff = (error: unknown) => {
+        if (pendingQuitApproval) lifecycle.cancelQuitApproval(pendingQuitApproval);
+        pendingQuitApproval = undefined;
+        removeUpdateFile(planPath);
+        busy = false;
+        applyingTransaction = "";
+        state.error = error instanceof Error ? error.message : String(error);
+      };
       setTimeout(() => {
         if (applyingTransaction !== transactionId) return;
         try {
@@ -355,13 +371,15 @@ export default function createWindowsUpdater(resourcesDirectory: string, lifecyc
           assertUpdatePending(transactionId, planPath, readyPath);
           lifecycle.quitAfterApproval(approval);
           pendingQuitApproval = undefined;
+          // ACT: 交接后当前宿主仍存活，说明未完成退出。即使独立助手意外终止且没写结果，也要解除互斥。
+          setTimeout(() => {
+            if (applyingTransaction !== transactionId) return;
+            try { assertUpdatePending(transactionId, planPath); }
+            catch (error) { failHandoff(error); return; }
+            failHandoff(new Error(t`客户端未能退出，已取消本次更新`));
+          }, Math.max(0, quitDeadline - performance.now()) + 1000);
         } catch (error) {
-          lifecycle.cancelQuitApproval(approval);
-          pendingQuitApproval = undefined;
-          removeUpdateFile(planPath);
-          busy = false;
-          applyingTransaction = "";
-          state.error = error instanceof Error ? error.message : String(error);
+          failHandoff(error);
         }
       }, 300);
     } catch (error) {

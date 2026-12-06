@@ -69,7 +69,7 @@ function getInstallFailure(local: Awaited<ReturnType<DesktopRuntime["updater"]["
     currentVersion: local.version,
     currentHash: local.hash,
     message: translateMessage(message),
-    downloadUrl: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest",
+    downloadUrl: `${updateBaseUrls.official}/`,
   };
 }
 
@@ -191,6 +191,7 @@ export async function getDesktopUpdate(req: Request): Promise<updateSnapshot> {
     updating: state.downloadingUpdate || state.applyingUpdate,
     canUpdate: typeof updater.downloadUpdate === "function" && typeof updater.applyUpdate === "function",
     usesSystemInstaller: updater.usesSystemInstaller,
+    updatePhase: state.applyingUpdate && !updater.usesSystemInstaller ? (state.updateHandoffComplete ? "restarting" : "preparingInstall") : undefined,
     updateProgress: state.downloadingUpdate && validUpdate ? update?.updateProgress ?? state.updateProgress : undefined,
   };
 }

@@ -87,6 +87,7 @@ if (isWindows) {
     `[assembly: AssemblyVersion("${version}.0")]`,
     `[assembly: AssemblyFileVersion("${version}.0")]`,
     `[assembly: AssemblyInformationalVersion("${version}")]`,
+    `internal static class applicationBuildInfo { internal const string identifier = ${JSON.stringify(desktopConfig.app.identifier)}; }`,
     "",
   ].join("\n"));
   await prepareRuntime();

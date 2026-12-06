@@ -56,7 +56,7 @@
       <div v-if="!isMobile && snapshot?.installFailure" class="installFailureNotice" role="alert">
         <strong>上次更新未成功</strong>
         <p>{{ snapshot.installFailure.message }}</p>
-        <p>请前往 GitHub 最新发布页或官网 api.lolol1010.icu，选择适合当前系统的完整安装包，关闭客户端后重新安装。</p>
+        <p>请从 AICCI 官网下载当前系统的完整安装包，关闭客户端后安装到原目录。</p>
         <el-button tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
         <el-button tag="a" size="small" href="https://api.lolol1010.icu" target="_blank" rel="noopener noreferrer">前往官网</el-button>
       </div>
@@ -129,7 +129,7 @@
       </div>
       <template #footer>
         <el-button size="small" @click="resultVisible = false">关闭</el-button>
-        <el-button v-if="updateError && !snapshot?.installFailure && !updateInProgress" tag="a" size="small" :href="downloadPageUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
+        <el-button v-if="updateError && !snapshot?.installFailure && !working" tag="a" size="small" :href="downloadPageUrl" target="_blank" rel="noopener noreferrer">下载完整安装包</el-button>
         <el-button v-if="snapshot?.installFailure" tag="a" type="primary" size="small" :href="snapshot.installFailure.downloadUrl" target="_blank" rel="noopener noreferrer">前往下载页</el-button>
         <el-button v-else-if="snapshot?.updating && !working" size="small" type="primary" @click="runUpdate('read')">重新读取状态</el-button>
         <el-button
@@ -204,8 +204,9 @@ const resultTitle = computed(() => {
   if (snapshot.value?.installFailure) return translate("上次更新未成功");
   if (updateError.value) return translate("更新未完成");
   if (checking.value) return translate("正在检查更新");
+  if (snapshot.value?.updatePhase === "restarting") return translate("正在重启并更新");
+  if (snapshot.value?.updatePhase === "preparingInstall" || action.value === "apply") return translate("正在准备安装更新");
   if (action.value === "read") return translate("正在读取更新状态");
-  if (action.value === "apply") return snapshot.value?.usesSystemInstaller ? translate("正在准备更新") : translate("正在重启并更新");
   if (working.value) return translate("正在准备更新");
   if (snapshot.value?.updateReady) return translate("更新已准备完成");
   if (isPatchUpdate.value) return translate("发现小补丁更新");
@@ -215,11 +216,12 @@ const resultMessage = computed(() => {
   if (snapshot.value?.installFailure) return snapshot.value.installFailure.message;
   if (updateError.value) return updateError.value;
   if (checking.value) return translate("正在获取最新版本信息…");
-  if (action.value === "read") return translate("正在确认客户端的更新状态，请稍候…");
   if (snapshot.value?.usesSystemInstaller && (action.value === "apply" || snapshot.value.updateReady)) {
     return translate("打开安装器后，请保存工作并退出 AICCI。安装完成后重新打开应用。");
   }
-  if (action.value === "apply") return translate("客户端即将关闭，更新完成后会自动重新打开。");
+  if (snapshot.value?.updatePhase === "restarting") return translate("客户端即将关闭，更新完成后会自动重新打开。");
+  if (snapshot.value?.updatePhase === "preparingInstall" || action.value === "apply") return translate("正在确认退出并准备安装，准备就绪后客户端会自动重启。");
+  if (action.value === "read") return translate("正在确认客户端的更新状态，请稍候…");
   if (working.value) return translate("正在下载并校验更新包，可以关闭此弹窗继续使用。");
   if (snapshot.value?.updateReady) return translate("点击“重启并更新”安装新版本，请先完成正在进行的任务。");
   if (!snapshot.value?.updateAvailable) return t`当前已是最新版本 v${currentVersion.value}`;
