@@ -7,12 +7,14 @@
     direction="horizontal"
     ghostClass="referenceGhost"
     filter=".removeButton"
+    :disabled="disabled"
     :preventOnFilter="false">
     <referenceCard
       v-for="(item, index) in items"
       :key="JSON.stringify([item.source, item.sourceHandle])"
       :item="item"
-      :index="index + 1"
+      :index="numbers?.[index] ?? index + 1"
+      :disabled="disabled"
       tabindex="0"
       aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
       @keydown.alt.left.stop.prevent="moveReference(index, index - 1)"
@@ -28,11 +30,12 @@ import type { NodeInputValue } from "@toonflow/nodes-scaffold/values";
 import referenceCard from "./referenceCard.vue";
 
 const items = defineModel<NodeInputValue[]>({ required: true });
+const props = defineProps<{ numbers?: number[]; disabled?: boolean }>();
 const emit = defineEmits<{ remove: [item: NodeInputValue]; preview: [item: NodeInputValue, url: string] }>();
 
 function moveReference(from: number, index: number) {
   const item = items.value[from];
-  if (!item || from === index || index < 0 || index >= items.value.length) return;
+  if (props.disabled || !item || from === index || index < 0 || index >= items.value.length) return;
   const next = [...items.value];
   next.splice(from, 1);
   next.splice(index, 0, item);

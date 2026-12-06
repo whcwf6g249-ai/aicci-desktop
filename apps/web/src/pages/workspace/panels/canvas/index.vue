@@ -116,7 +116,7 @@
     </vue-flow>
     <el-dialog v-if="currentUser?.role !== 'user'" :modelValue="!!(assetSelection || assetPick)" class="referenceAssetDialog" title="全局素材库" width="min(1200px, 88vw)" alignCenter appendToBody destroyOnClose @update:modelValue="finishAssetSelection(); finishAssetPick()">
       <assetLibrary :modelValue="!!(assetSelection || assetPick)" expanded :canSelect="canSelectAsset" :selecting="assetSelecting"
-        :accept="assetPick?.accept" :selectionOrder="selectionOrder" @select="selectAsset" />
+        :accept="assetPick?.accept ?? assetSelection?.accept" :selectionOrder="selectionOrder" @select="selectAsset" />
       <template v-if="assetPick?.multiple" #footer>
         <div class="assetPickFooter">
           <span aria-live="polite">{{ t`已选 ${pickedEntries.length} 项` }}</span>
@@ -332,10 +332,10 @@ function saveSelectionToAssets(selection: GraphNode[]) {
 let canvasController = new AbortController();
 let workspaceController = new AbortController();
 type AssetReference = { source: string; sourceHandle: string };
-type AssetSelection = { target: GraphNode; targetHandleId: string; directory: string; sourceId: string; controller: AbortController; signal: AbortSignal; resolve: (reference?: AssetReference) => void };
+type AssetSelection = { target: GraphNode; targetHandleId: string; directory: string; sourceId: string; accept?: string; controller: AbortController; signal: AbortSignal; resolve: (reference?: AssetReference) => void };
 const assetSelection = shallowRef<AssetSelection>();
 const assetSelecting = ref(false);
-provide("selectNodeAsset", (targetId: string, targetHandleId: string) => {
+provide("selectNodeAsset", (targetId: string, targetHandleId: string, kind?: "image" | "video" | "audio") => {
   finishAssetSelection();
   finishAssetPick();
   const target = findNode(targetId);
@@ -344,7 +344,7 @@ provide("selectNodeAsset", (targetId: string, targetHandleId: string) => {
   return new Promise<AssetReference | undefined>(resolve => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, canvasController.signal, workspaceController.signal]);
-    assetSelection.value = { target, targetHandleId, directory, sourceId: crypto.randomUUID(), controller, signal, resolve };
+    assetSelection.value = { target, targetHandleId, directory, sourceId: crypto.randomUUID(), accept: kind ? `${kind}/*` : undefined, controller, signal, resolve };
     signal.addEventListener("abort", () => {
       if (assetSelection.value?.signal === signal) finishAssetSelection();
     }, { once: true });
@@ -433,7 +433,9 @@ function canSelectAsset(entry: { name: string; type: string }) {
   if (pick) return entry.type === "file" && acceptsMediaFile(pick.accept, { name: entry.name, type: "" });
   const selection = assetSelection.value;
   const { type } = getCanvasFileType({ name: entry.name, type: "" });
-  return !!selection && entry.type === "file" && !!type && availableNodes.value.some(node => node.type === type) && !!assetConnection(type, selection);
+  return !!selection && entry.type === "file" && !!type
+    && (!selection.accept || acceptsMediaFile(selection.accept, { name: entry.name, type: "" }))
+    && availableNodes.value.some(node => node.type === type) && !!assetConnection(type, selection);
 }
 
 async function selectAsset(entry: PickedEntry) {
@@ -449,6 +451,8 @@ async function selectAsset(entry: PickedEntry) {
   try {
     const { data, headers } = await axios.get<ArrayBuffer>("/api/assets/read", { params: { path: entry.path }, responseType: "arraybuffer", signal: selection.signal });
     selection.signal.throwIfAborted();
+    const file = new File([data], entry.name, { type: String(headers["content-type"] || "") });
+    if (selection.accept && !acceptsMediaFile(selection.accept, file)) throw new Error("素材类型与所选参考项不匹配");
     await canvasHistory.batch(async () => {
       let importedId: string | undefined;
       let created: GraphNode | undefined;
@@ -456,7 +460,7 @@ async function selectAsset(entry: PickedEntry) {
       const target = selection.target;
       const position = { x: target.computedPosition.x - 440, y: target.computedPosition.y };
       try {
-        [importedId] = await importCanvasFiles([new File([data], entry.name, { type: String(headers["content-type"] || "") })], position, {
+        [importedId] = await importCanvasFiles([file], position, {
           directory: selection.directory, availableNodes: availableNodes.value, signal: selection.signal, flow,
         });
         if (!importedId) return;

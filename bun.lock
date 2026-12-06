@@ -531,6 +531,7 @@
         "@toonflow/node-audio": "workspace:*",
         "@toonflow/node-shared": "workspace:*",
         "@toonflow/nodes-scaffold": "workspace:*",
+        "@toonflow/providers": "workspace:*",
         "typescript": "~6.0.3",
         "vite": "^8.2.2",
         "vue-tsc": "^3.3.11",

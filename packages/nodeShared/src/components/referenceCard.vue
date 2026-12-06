@@ -29,6 +29,7 @@
       class="removeButton nodrag nopan"
       :icon="IconX"
       circle
+      :disabled="disabled"
       :aria-label="`删除引用 ${index}`"
       title="删除引用"
       @pointerdown.stop
@@ -53,7 +54,7 @@ import type { NodeData } from "@toonflow/nodes-scaffold/connection";
 import type { NodeInputValue } from "@toonflow/nodes-scaffold/values";
 import { useMediaPreview } from "../mediaPreview";
 
-const props = defineProps<{ item: NodeInputValue; index: number }>();
+const props = defineProps<{ item: NodeInputValue; index: number; disabled?: boolean }>();
 const emit = defineEmits<{ remove: []; preview: [url: string] }>();
 const { findNode } = useVueFlow();
 const imageRef = ref<InstanceType<typeof ElImage>>();

@@ -26,7 +26,7 @@ export function useNodeReferences(handleId = "in") {
   const { id, node } = useNode<NodeData & { referenceOrder?: Record<string, string[]> }>();
   const flow = useVueFlow();
   const { findNode, removeEdges } = flow;
-  const selectNodeAsset = inject<((targetId: string, targetHandleId: string) => Promise<{ source: string; sourceHandle: string } | undefined>) | undefined>("selectNodeAsset", undefined);
+  const selectNodeAsset = inject<((targetId: string, targetHandleId: string, kind?: "image" | "video" | "audio") => Promise<{ source: string; sourceHandle: string } | undefined>) | undefined>("selectNodeAsset", undefined);
   let disposed = false;
   onScopeDispose(() => { disposed = true; });
   const inputValues = ref<NodeInputValue[]>([]);
@@ -94,10 +94,10 @@ export function useNodeReferences(handleId = "in") {
     if (!disposed) return referenceMentions.value.find(item => item.id === referenceId);
   }
 
-  async function selectAssetReference() {
+  async function selectAssetReference(kind?: "image" | "video" | "audio") {
     if (disposed || findNode(id) !== node) return;
     if (!selectNodeAsset) throw new Error("当前画布未提供全局素材库选择能力");
-    const source = await selectNodeAsset(id, handleId);
+    const source = await selectNodeAsset(id, handleId, kind);
     await nextTick();
     if (!disposed && source) return referenceMentions.value.find(item => item.id === referenceKey(source));
   }
@@ -123,6 +123,6 @@ export function useNodeReferences(handleId = "in") {
   return { refList, referenceMentions, materialMentions, selectMaterialReference, selectAssetReference, setReferencePreview, removeReference };
 }
 
-function referenceKey(item: { source: string; sourceHandle: string }) {
+export function referenceKey(item: { source: string; sourceHandle: string }) {
   return encodeURIComponent(JSON.stringify([item.source, item.sourceHandle]));
 }
