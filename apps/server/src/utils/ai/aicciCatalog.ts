@@ -5,8 +5,15 @@ import { getAicciApiKey } from "@/utils/credential";
 // 纯查询 GET，不提交任何生成任务、不消耗额度。
 
 const CATALOG_URL = "https://api.lolol1010.icu/v1/model-catalog?compact=1";
+const MODEL_CONTRACT_URL = "https://api.lolol1010.icu/v1/model-catalog";
 const REFRESH_INTERVAL = 6 * 60 * 60 * 1000; // 6 小时
 const REQUEST_TIMEOUT = 30_000;
+// ACT: 目录至少要有这么多的媒体模型，才认为是一次“健康”的完整拉取。
+// 防止账号分组/权限异常导致目录残缺时，把在用模型误判为已下架。
+const HEALTHY_MEDIA_MIN = 5;
+// ACT: 独立协议模型（suno 走 /suno/*、tts 走 /v1/audio/speech、后处理走源任务），
+// 它们不出现在标准媒体目录里，任何情况下都不得被自动剔除。
+const PROTECTED_MODEL_IDS = new Set(["suno", "ad-indextts-2", "mf-video-upscale"]);
 
 export type CatalogTextModel = { id: string; label: string };
 export type CatalogMediaModel = {
@@ -23,10 +30,16 @@ type CacheState = {
   media: CatalogMediaModel[];
   catalogVersion: string;
   fetchedAt: number;
+  healthy: boolean;
   timer?: ReturnType<typeof setInterval>;
 };
 
-const state: CacheState = { text: [], media: [], catalogVersion: "", fetchedAt: 0 };
+const state: CacheState = { text: [], media: [], catalogVersion: "", fetchedAt: 0, healthy: false };
+
+// ACT: 经单模型契约接口确认“已下架（404）”的模型 id。只有确定性证据才会进入这里。
+const removedModelIds = new Set<string>();
+const probing = new Set<string>();
+let probeScheduled = false;
 
 function strings(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -100,6 +113,8 @@ export function applyAicciCatalog(data: unknown): number {
     state.catalogVersion = typeof (data as { catalog_version?: unknown })?.catalog_version === "string"
       ? (data as { catalog_version: string }).catalog_version : "";
     state.fetchedAt = Date.now();
+    // ACT: 媒体目录数量达标才算健康，作为“能否据目录判定模型下架”的前提。
+    state.healthy = parsed.media.length >= HEALTHY_MEDIA_MIN;
   }
   return parsed.text.length + parsed.media.length;
 }
@@ -127,6 +142,51 @@ export function getAicciCatalogModels(): CatalogTextModel[] {
 
 export function getAicciMediaModels(): CatalogMediaModel[] {
   return state.media;
+}
+
+// ACT: 已被确认下架的模型 id（只读副本）。生成列表与校验据此剔除。
+export function getRemovedAicciModelIds(): ReadonlySet<string> {
+  return removedModelIds;
+}
+
+// ACT: 单个模型的契约探测。只有 HTTP 404 才判定为“已下架”；
+// 401/403（权限）、5xx、网络失败、超时一律不判定，避免误删在用模型。
+async function probeModelRemoved(modelId: string, apiKey: string): Promise<boolean> {
+  try {
+    const url = `${MODEL_CONTRACT_URL}/${encodeURIComponent(modelId)}?compact=0`;
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+      redirect: "error",
+    });
+    return response.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+// ACT: 后台惰性探测内置模型里“目录已无、疑似下架”的候选。
+// 触发条件严格：目录健康 + 有密钥 + 有候选；逐个并发探测，确认 404 才剔除。
+// 这是纯查询 GET，不提交任何生成任务、不消耗额度。
+export function scheduleRemovedModelProbe(builtinIds: string[]): void {
+  if (probeScheduled || !state.healthy || !builtinIds.length) return;
+  const apiKey = getAicciApiKey();
+  if (!apiKey) return;
+  const inCatalog = new Set(state.media.map(model => model.id));
+  const candidates = [...new Set(builtinIds)].filter(id =>
+    !PROTECTED_MODEL_IDS.has(id) && !inCatalog.has(id) && !removedModelIds.has(id) && !probing.has(id));
+  if (!candidates.length) return;
+  probeScheduled = true;
+  void (async () => {
+    for (const id of candidates) probing.add(id);
+    try {
+      const results = await Promise.all(candidates.map(id => probeModelRemoved(id, apiKey)));
+      candidates.forEach((id, index) => { if (results[index]) removedModelIds.add(id); });
+    } finally {
+      for (const id of candidates) probing.delete(id);
+      probeScheduled = false;
+    }
+  })();
 }
 
 export function startAicciCatalogSync() {

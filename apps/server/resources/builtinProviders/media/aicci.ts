@@ -8,7 +8,7 @@ const rules = [
   },
 ] as const;
 
-const version = "2.1.2";
+const version = "2.1.3";
 const baseUrl = "https://api.lolol1010.icu";
 const catalogTtl = 60_000;
 

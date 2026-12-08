@@ -6,7 +6,7 @@ import { aspectRatioPattern, getQuoteTotal, type Provider, type ProviderTaskData
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
 import { applyAicciMediaConfig, isAicciProvider } from "@/utils/credential";
-import { getAicciMediaModels } from "@/utils/ai/aicciCatalog";
+import { getAicciMediaModels, getRemovedAicciModelIds, scheduleRemovedModelProbe } from "@/utils/ai/aicciCatalog";
 import { getAccountProvider } from "@/utils/ai/provider";
 import { getMediaProvider, listMediaProviders, loadMediaProviderSource } from "@/utils/media/provider";
 import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/utils/workspace/files";
@@ -60,8 +60,17 @@ function effectiveAicciModels<T>(provider: { id: string; models: T[] }): T[] {
       existing.add((model as unknown as { id: string }).id);
     }
   }
+  // ACT: 内置模型里目录已无的候选，触发后台 404 契约探测（纯 GET、零费用）。
+  // 探测确认下架后才会在后续刷新里剔除；目录不健康或无密钥时不触发。
+  const builtinIds = [...existing];
+  scheduleRemovedModelProbe(builtinIds);
+  const removed = getRemovedAicciModelIds();
+  // ACT: 剔除已确认下架的内置模型；目录增补模型始终保留（它们来自最新目录）。
+  const base = removed.size
+    ? own.filter(model => !(model && typeof model === "object" && removed.has((model as unknown as { id?: unknown }).id as string)))
+    : own;
   const additions = catalog.filter(model => !existing.has(model.id));
-  return additions.length ? [...own, ...additions as unknown as T[]] : own;
+  return additions.length ? [...base, ...additions as unknown as T[]] : base;
 }
 
 function requireGenerationMode(task?: MediaGenerationTask) {
