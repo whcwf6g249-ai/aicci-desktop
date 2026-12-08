@@ -25,6 +25,8 @@
     "./imageGenerationSettings": "./src/components/imageGenerationSettings.vue",
     "./modelLabel": "./src/components/modelLabel.vue",
     "./modelSelect": "./src/components/modelSelect.vue",
+    "./modelPricing": "./src/modelPricing.ts",
+    "./mediaModelPicker": "./src/components/mediaModelPicker.vue",
     "./showNodeError": "./src/showNodeError.ts",
     "./useNodeReferences": "./src/useNodeReferences.ts",
     "./useNodeGeneration": "./src/useNodeGeneration.ts",

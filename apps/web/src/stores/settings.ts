@@ -10,6 +10,7 @@ import { nodeToolPermissionsSchema } from "@toonflow/tool-canvas/runtime";
 import type { ReasoningEfforts, ThinkingLevel } from "@toonflow/server/modelReasoning";
 import type { ProviderSources } from "@toonflow/server/channel";
 import http from "@/lib/http";
+import { getModelPricing } from "@toonflow/node-shared/modelPricing";
 import { currentUser, publicWeb } from "@/stores/multiTenant";
 import "element-plus/es/components/message/style/css";
 
@@ -237,6 +238,8 @@ export async function loadSettings() {
   await nextTick();
   settingsReady = true;
   void refreshAICCIProvider();
+  // 预热公开价格目录：让画布模型选择器首次打开即显示 API 站真实模型名与价格（GET，零费用，失败有兜底）。
+  void getModelPricing().catch(() => {});
 }
 
 export function saveSettings(update?: (current: Record<string, unknown>) => Record<string, unknown> | undefined, signal?: AbortSignal) {

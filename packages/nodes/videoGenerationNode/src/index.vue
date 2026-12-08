@@ -82,31 +82,22 @@
         </div>
         <promptInput v-if="!data.retake || (sourceFile && trackClips.length)" v-model="editorModel" :text="data.retake ? combinedPromptText : data.prompt" @update:text="value => { if (!data.retake) data.prompt = value; }" :references="promptReferences" :materials="materialMentions" :selectMaterial="selectMaterialReference" :selectAsset="selectAssetReference" expandable />
         <div class="promptFooter">
-          <modelSelect
-            :empty="!models.length"
+          <mediaModelPicker
+            :models="models"
             :modelValue="selectedModel ? data.model : ''"
-            class="modelSelect"
-            filterable
-            :loading="modelsLoading"
+            :types="['video']"
             :disabled="generating || deleting"
-            placeholder="选择模型"
-            aria-label="生成模型"
-            noDataText="请先在设置中添加视频模型"
-            placement="top-start"
+            class="modelSelect"
             @update:modelValue="selectModel"
-            @visibleChange="(visible: boolean) => visible && loadModels().catch((error) => showNodeError(error, '模型读取失败'))">
-            <template v-if="!selectedModel" #prefix><icon-sparkles :size="17" /></template>
-            <template #label="{ label }"><modelLabel :label="label" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" /></template>
-            <el-option-group v-for="provider in modelGroups" :key="provider.id" :label="provider.label">
-              <el-option
-                v-for="item in provider.models"
-                :key="item.modelId"
-                :label="item.label"
-                :value="getNodeModelKey(item)">
-                <modelLabel :label="item.label" :providerId="item.providerId" :modelId="item.modelId" />
-              </el-option>
-            </el-option-group>
-          </modelSelect>
+            @open="loadModels().catch((error) => showNodeError(error, '模型读取失败'))">
+            <template #reference="{ open }">
+              <el-button class="modelSelectTrigger" text :disabled="generating || deleting" aria-label="生成模型" @click="open">
+                <icon-sparkles :size="17" />
+                <modelLabel class="modelSelectLabel" :label="selectedLabel" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" />
+                <icon-chevron-down :size="14" aria-hidden="true" />
+              </el-button>
+            </template>
+          </mediaModelPicker>
           <generationSettings
             v-model:duration="data.duration"
             v-model:resolution="data.resolution"
@@ -140,12 +131,13 @@
 import mediaNodePreview from "@toonflow/node-shared/mediaNodePreview";
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { ElButton, ElCard, ElOption, ElOptionGroup, ElDropdown, ElDropdownMenu, ElDropdownItem } from "element-plus";
-import { IconCameraAi, IconSparkles, IconArrowUp, IconPlayerStop, IconPlayerPlay, IconPlayerPause, IconTrash, IconTransfer, IconMusic, IconLayersSubtract, IconScissors, IconMovie, IconPhotoScan, IconPlayerSkipBack, IconPlayerSkipForward } from "@tabler/icons-vue";
+import { IconCameraAi, IconSparkles, IconArrowUp, IconPlayerStop, IconPlayerPlay, IconPlayerPause, IconTrash, IconTransfer, IconMusic, IconLayersSubtract, IconScissors, IconMovie, IconPhotoScan, IconPlayerSkipBack, IconPlayerSkipForward, IconChevronDown } from "@tabler/icons-vue";
 import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelMemory, useNodeModelSelection, z, type NodeMediaModel, type NodeMediaResult, type NodeVideoRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
 import { groupNodeModels } from "@toonflow/node-shared/groupNodeModels";
 import { getVideoRatios } from "@toonflow/providers";
 import modelLabel from "@toonflow/node-shared/modelLabel";
-import modelSelect from "@toonflow/node-shared/modelSelect";
+import mediaModelPicker from "@toonflow/node-shared/mediaModelPicker";
+import { findPricing, pricingRevision } from "@toonflow/node-shared/modelPricing";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
 import { useNodeGeneration } from "@toonflow/node-shared/useNodeGeneration";
 import { getModelFormValues, useModelForm } from "@toonflow/node-shared/useModelForm";
@@ -417,6 +409,14 @@ let generationController: AbortController | undefined;
 let generation: Promise<void> | undefined;
 let modelsRequest: Promise<void> | undefined;
 const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
+// 模型名优先用 API 站真实名称（价格目录），与选择框保持一致。
+const selectedLabel = computed(() => {
+  void pricingRevision.value;
+  const choice = selectedModel.value;
+  if (!choice) return "选择模型";
+  const pricing = findPricing(choice.modelId);
+  return pricing ? pricing.modelName : (choice.label || choice.modelId);
+});
 const ratioOptions = computed(() => getVideoRatios(selectedModel.value?.durationResolutionMap, data.value.duration, data.value.resolution));
 const modelMemory = useNodeModelMemory("video");
 useModelForm(data, selectedModel);
@@ -1042,11 +1042,15 @@ nodeTools.register({
       width: 280px;
       min-width: 0;
 
-      &:deep(.el-select__wrapper) {
-        gap: 6px;
-        padding: 0;
-        box-shadow: none;
-        background: transparent;
+      &:deep(.modelSelectTrigger) {
+        max-width: 100%;
+        min-width: 0;
+        height: 28px;
+        padding: 0 8px;
+        color: var(--el-text-color-regular);
+        > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        svg { flex-shrink: 0; }
+        .modelSelectLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
       }
     }
 

@@ -27,27 +27,22 @@
         <referenceItem v-if="refList.length" v-model="refList" @preview="setReferencePreview" @remove="removeReference" />
         <promptInput v-model="data.promptModel" v-model:text="data.prompt" :references="referenceMentions" :materials="materialMentions" :selectMaterial="selectMaterialReference" :selectAsset="selectAssetReference" placeholder="描述您想要的音频效果或输入待朗读文本" expandable />
         <div class="promptFooter">
-          <modelSelect
-            :empty="!models.length"
+          <mediaModelPicker
+            :models="models"
             :modelValue="selectedModel ? data.model : ''"
-            class="modelSelect"
-            filterable
-            :loading="modelsLoading"
+            :types="['audio']"
             :disabled="busy"
-            placeholder="选择模型"
-            aria-label="音频生成模型"
-            noDataText="请先在设置中添加音频模型"
-            placement="top-start"
+            class="modelSelect"
             @update:modelValue="selectModel"
-            @visibleChange="(visible: boolean) => visible && loadModels().catch(error => showNodeError(error, '模型读取失败'))">
-            <template v-if="!selectedModel" #prefix><icon-music-bolt :size="17" /></template>
-            <template #label="{ label }"><modelLabel :label="label" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" /></template>
-            <el-option-group v-for="provider in modelGroups" :key="provider.id" :label="provider.label">
-              <el-option v-for="item in provider.models" :key="item.modelId" :label="item.label" :value="getNodeModelKey(item)">
-                <modelLabel :label="item.label" :providerId="item.providerId" :modelId="item.modelId" />
-              </el-option>
-            </el-option-group>
-          </modelSelect>
+            @open="loadModels().catch(error => showNodeError(error, '模型读取失败'))">
+            <template #reference="{ open }">
+              <el-button class="modelSelectTrigger" text :disabled="busy" aria-label="音频生成模型" @click="open">
+                <icon-music-bolt :size="17" />
+                <modelLabel class="modelSelectLabel" :label="selectedLabel" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" />
+                <icon-chevron-down :size="14" aria-hidden="true" />
+              </el-button>
+            </template>
+          </mediaModelPicker>
           <generationSettings v-model:language="data.language" v-model:sampleRate="data.sampleRate" v-model:format="data.format" v-model:other="data.other" :model="selectedModel" :disabled="busy || !selectedModel" />
           <div class="generationActions">
             <mediaPrice v-if="generationInput" :quote="mediaQuote" />
@@ -69,11 +64,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { ElButton, ElCard, ElOption, ElOptionGroup } from "element-plus";
-import { IconArrowUp, IconGauge, IconMusicBolt, IconPlayerStop, IconScissors, IconTransfer, IconTextRecognition } from "@tabler/icons-vue";
+import { IconArrowUp, IconGauge, IconMusicBolt, IconPlayerStop, IconScissors, IconTransfer, IconTextRecognition, IconChevronDown } from "@tabler/icons-vue";
 import { findNodeModel, getNodeModelIdentity, getNodeModelKey, isTypeCompatible, nodeSkeleton, nodeTools, useNode, useNodeInputs, useNodeModelMemory, useNodeModelSelection, z, type NodeAudioRequest, type NodeHandle, type NodeInputValue, type NodeMediaModel } from "@toonflow/nodes-scaffold/runtime";
 import { groupNodeModels } from "@toonflow/node-shared/groupNodeModels";
 import modelLabel from "@toonflow/node-shared/modelLabel";
-import modelSelect from "@toonflow/node-shared/modelSelect";
+import mediaModelPicker from "@toonflow/node-shared/mediaModelPicker";
+import { findPricing, pricingRevision } from "@toonflow/node-shared/modelPricing";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
 import { useNodeGeneration } from "@toonflow/node-shared/useNodeGeneration";
 import { useAudioTranscription } from "@toonflow/node-shared/useAudioTranscription";
@@ -127,6 +123,14 @@ let generation: Promise<void> | undefined;
 let modelsRequest: Promise<void> | undefined;
 let modelsRefreshPending = false;
 const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
+// 模型名优先用 API 站真实名称（价格目录），与选择框保持一致。
+const selectedLabel = computed(() => {
+  void pricingRevision.value;
+  const choice = selectedModel.value;
+  if (!choice) return "选择模型";
+  const pricing = findPricing(choice.modelId);
+  return pricing ? pricing.modelName : (choice.label || choice.modelId);
+});
 const modelMemory = useNodeModelMemory("audio");
 useModelForm(data, selectedModel);
 const modelGroups = computed(() => groupNodeModels(models.value));
@@ -382,7 +386,13 @@ nodeTools.register({
     .modelSelect {
       width: 280px;
       min-width: 0;
-      &:deep(.el-select__wrapper) { gap: 6px; padding: 0; box-shadow: none; background: transparent; }
+      &:deep(.modelSelectTrigger) {
+        max-width: 100%; min-width: 0; height: 28px; padding: 0 8px;
+        color: var(--el-text-color-regular);
+        > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        svg { flex-shrink: 0; }
+        .modelSelectLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+      }
     }
     .generationActions {
       display: flex;

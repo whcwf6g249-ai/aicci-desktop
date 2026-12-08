@@ -56,32 +56,23 @@
         <promptInput v-if="editor?.mode === 'inpaint'" v-model="data.inpaintPromptModel" v-model:text="data.inpaintPrompt" :references="referenceMentions" :materials="materialMentions" :selectMaterial="selectMaterialReference" :selectAsset="selectAssetReference" expandable />
         <promptInput v-else v-model="data.promptModel" v-model:text="data.prompt" :references="referenceMentions" :materials="materialMentions" :selectMaterial="selectMaterialReference" :selectAsset="selectAssetReference" expandable />
         <div class="promptFooter">
-          <modelSelect
+          <mediaModelPicker
             v-if="editor?.mode !== 'inpaint'"
-            :empty="!models.length"
+            :models="models"
             :modelValue="selectedModel ? data.model : ''"
-            class="modelSelect"
-            filterable
-            :loading="modelsLoading"
+            :types="['image']"
             :disabled="generating || deleting"
-            placeholder="选择模型"
-            aria-label="生成模型"
-            noDataText="请先在设置中添加图片模型"
-            placement="top-start"
+            class="modelSelect"
             @update:modelValue="selectModel"
-            @visibleChange="(visible: boolean) => visible && loadModels().catch((error) => showNodeError(error, '模型读取失败'))">
-            <template v-if="!selectedModel" #prefix><icon-sparkles :size="17" /></template>
-            <template #label="{ label }"><modelLabel :label="label" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" /></template>
-            <el-option-group v-for="provider in modelGroups" :key="provider.id" :label="provider.label">
-              <el-option
-                v-for="item in provider.models"
-                :key="item.modelId"
-                :label="item.label"
-                :value="getNodeModelKey(item)">
-                <modelLabel :label="item.label" :providerId="item.providerId" :modelId="item.modelId" />
-              </el-option>
-            </el-option-group>
-          </modelSelect>
+            @open="loadModels().catch((error) => showNodeError(error, '模型读取失败'))">
+            <template #reference="{ open }">
+              <el-button class="modelSelectTrigger" text :disabled="generating || deleting" aria-label="生成模型" @click="open">
+                <icon-sparkles :size="17" />
+                <modelLabel class="modelSelectLabel" :label="selectedLabel" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" />
+                <icon-chevron-down :size="14" aria-hidden="true" />
+              </el-button>
+            </template>
+          </mediaModelPicker>
           <imageGenerationSettings
             v-if="editor?.mode !== 'inpaint'"
             v-model:size="data.size"
@@ -132,7 +123,8 @@ import mediaToolDialog from "@toonflow/node-shared/mediaToolDialog";
 import type { MediaToolSelection } from "@toonflow/node-shared/mediaTools";
 import { imageTools, runImageTool } from "@toonflow/node-image/imageTools";
 import modelLabel from "@toonflow/node-shared/modelLabel";
-import modelSelect from "@toonflow/node-shared/modelSelect";
+import mediaModelPicker from "@toonflow/node-shared/mediaModelPicker";
+import { findPricing, pricingRevision } from "@toonflow/node-shared/modelPricing";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
 import { useNodeGeneration } from "@toonflow/node-shared/useNodeGeneration";
 import { useNodeReferences } from "@toonflow/node-shared/useNodeReferences";
@@ -200,6 +192,14 @@ let generationController: AbortController | undefined;
 let generation: Promise<void> | undefined;
 let modelsRequest: Promise<void> | undefined;
 const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
+// 模型名优先用 API 站真实名称（价格目录），与选择框保持一致。
+const selectedLabel = computed(() => {
+  void pricingRevision.value;
+  const choice = selectedModel.value;
+  if (!choice) return "选择模型";
+  const pricing = findPricing(choice.modelId);
+  return pricing ? pricing.modelName : (choice.label || choice.modelId);
+});
 const modelMemory = useNodeModelMemory("image");
 const { sizeOptions, ratioOptions } = useImageModelForm(data, selectedModel);
 const modelGroups = computed(() => groupNodeModels(models.value));
@@ -579,11 +579,15 @@ nodeTools.register({
       width: 280px;
       min-width: 0;
 
-      &:deep(.el-select__wrapper) {
-        gap: 6px;
-        padding: 0;
-        box-shadow: none;
-        background: transparent;
+      &:deep(.modelSelectTrigger) {
+        max-width: 100%;
+        min-width: 0;
+        height: 28px;
+        padding: 0 8px;
+        color: var(--el-text-color-regular);
+        > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        svg { flex-shrink: 0; }
+        .modelSelectLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
       }
     }
 
