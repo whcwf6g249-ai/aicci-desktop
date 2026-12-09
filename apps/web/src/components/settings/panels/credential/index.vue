@@ -37,6 +37,46 @@
       <p class="hint">密钥仅保存在本机 <code>data/settings.json</code>，不会上传到任何服务器。</p>
     </section>
 
+    <section class="settingSection balanceSection" aria-labelledby="balanceTitle">
+      <div class="settingHeader">
+        <div class="settingInfo">
+          <h3 id="balanceTitle">账户余额</h3>
+          <p class="description">余额查询需单独令牌：在 API 站控制台「安全设置」创建 access token 后填入（与 sk- 生成密钥不同）。</p>
+        </div>
+        <el-tag :type="balanceSaved ? 'success' : 'info'" size="small" disable-transitions>{{ balanceSaved ? "已配置" : "未配置" }}</el-tag>
+      </div>
+      <div class="keyRow">
+        <el-input
+          v-model="balanceDraft"
+          type="password"
+          show-password
+          clearable
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="余额查询 access token"
+          aria-label="余额查询令牌"
+          :disabled="balanceSaving"
+          @keyup.enter="saveBalance" />
+        <el-button type="primary" :loading="balanceSaving" @click="saveBalance">保存</el-button>
+        <el-button :loading="balanceLoading" :disabled="!balanceSaved && !balanceDraft.trim()" @click="queryBalance">查询余额</el-button>
+      </div>
+      <div v-if="balance || balanceError" class="balanceCard" :class="{ error: balanceError }">
+        <template v-if="balance">
+          <div class="balanceMain">
+            <span class="balanceLabel">当前余额</span>
+            <strong class="balanceValue">{{ formatBalance(balance) }}</strong>
+          </div>
+          <div class="balanceMeta">
+            <span>已用 {{ formatBalance({ ...balance, balance: balance.used }) }}</span>
+            <span v-if="balance.group">分组 {{ balance.group }}</span>
+            <span v-if="updatedAtText">更新于 {{ updatedAtText }}</span>
+          </div>
+        </template>
+        <span v-else class="balanceErr">{{ balanceError }}</span>
+      </div>
+      <p class="hint">查询为只读请求，不消耗额度。令牌仅保存在本机，不会上传。</p>
+    </section>
+
     <section class="settingSection" aria-labelledby="scopeTitle">
       <div class="settingHeader">
         <div class="settingInfo">
@@ -72,6 +112,10 @@
 import { computed, ref, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
 import { refreshModelChoices, resyncAicciModels, saveSettings, settings } from "@/stores/settings";
+import {
+  balanceError, balanceInfo, balanceLoading, balanceToken, balanceUpdatedAt,
+  fetchBalance, formatBalance, saveBalanceToken,
+} from "@/stores/balance";
 import { invalidateNodeModels } from "@toonflow/nodes-scaffold/nodeAi";
 import http from "@/lib/http";
 
@@ -79,6 +123,41 @@ const draft = ref("");
 const saving = ref(false);
 const verifying = ref(false);
 const resyncing = ref(false);
+
+// 余额查询令牌（独立于 sk- 生成密钥）
+const balanceDraft = ref("");
+const balanceSaving = ref(false);
+const balance = computed(() => balanceInfo.value);
+const balanceSaved = computed(() => balanceToken.value.length > 0);
+const updatedAtText = computed(() => balanceUpdatedAt.value
+  ? new Date(balanceUpdatedAt.value).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })
+  : "");
+
+watchEffect(() => { if (!balanceSaving.value) balanceDraft.value = balanceToken.value; });
+
+async function saveBalance() {
+  if (balanceSaving.value) return;
+  balanceSaving.value = true;
+  try {
+    const token = balanceDraft.value.trim();
+    await saveBalanceToken(token);
+    ElMessage.success(token ? "余额查询令牌已保存" : "已清空余额查询令牌");
+    if (token) await fetchBalance(token).catch(() => {});
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "保存失败");
+  } finally {
+    balanceSaving.value = false;
+  }
+}
+
+async function queryBalance() {
+  if (balanceLoading.value) return;
+  try {
+    await fetchBalance();
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "查询失败");
+  }
+}
 type CatalogSummary = { total: number; chat: number; image: number; video: number; music: number };
 const verifySummary = ref<CatalogSummary | null>(null);
 
@@ -255,6 +334,38 @@ async function resync() {
     }
 
     .effectiveLine { color: var(--el-color-success); }
+
+    &.balanceSection {
+      .balanceCard {
+        margin-top: 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--el-color-primary-light-7);
+        border-radius: 10px;
+        background: var(--el-color-primary-light-9);
+
+        &.error { border-color: var(--el-color-danger-light-5); background: var(--el-color-danger-light-9); }
+
+        .balanceMain {
+          display: flex;
+          align-items: baseline;
+          gap: 12px;
+
+          .balanceLabel { font-size: 12px; color: var(--el-text-color-secondary); }
+          .balanceValue { font-size: 22px; font-weight: 700; color: var(--el-color-primary); line-height: 1; }
+        }
+
+        .balanceMeta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+          margin-top: 10px;
+          font-size: 11.5px;
+          color: var(--el-text-color-secondary);
+        }
+
+        .balanceErr { font-size: 12px; color: var(--el-color-danger); }
+      }
+    }
 
     .scope {
       display: grid;

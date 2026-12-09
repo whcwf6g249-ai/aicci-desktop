@@ -84,6 +84,7 @@ import route81 from "./routes/claudeCode/index";
 import route82 from "./routes/codex/index";
 import route83 from "./routes/credential/resync";
 import route84 from "./routes/credential/verify";
+import route246 from "./routes/credential/balance";
 import route85 from "./routes/desktop/clipboard/read";
 import route86 from "./routes/desktop/clipboard/write";
 import route87 from "./routes/desktop/devtools";
@@ -331,6 +332,7 @@ export default (app: Express) => {
   app.use("/api/codex", route82);
   app.use("/api/credential/resync", route83);
   app.use("/api/credential/verify", route84);
+  app.use("/api/credential/balance", route246);
   app.use("/api/desktop/clipboard/read", route85);
   app.use("/api/desktop/clipboard/write", route86);
   app.use("/api/desktop/devtools", route87);
