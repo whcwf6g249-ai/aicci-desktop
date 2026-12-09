@@ -53,7 +53,7 @@
               <button class="gmp-group" :class="{ 'is-on': group === '__all' }" type="button" @click="group = '__all'">
                 <i class="gmp-ico" aria-hidden="true">◎</i>
                 <span><b>全部模型</b><small>{{ allRows.length }} 个模型</small></span>
-                <span class="gmp-dots" aria-hidden="true"><i v-for="n in Math.min(allRows.length, 8)" :key="n" class="is-none" /></span>
+                <span class="gmp-dots" aria-hidden="true"><i v-for="(h, n) in dotsOf(allRows)" :key="n" :class="h" /></span>
               </button>
               <button
                 v-for="([name, list], i) in groups"
@@ -64,7 +64,7 @@
                 @click="group = name">
                 <i class="gmp-ico" :class="'c' + (i % 5)" aria-hidden="true">{{ name.slice(0, 1).toUpperCase() }}</i>
                 <span><b :title="name">{{ name }}</b><small>{{ list.length }} 个模型</small></span>
-                <span class="gmp-dots" aria-hidden="true"><i v-for="n in Math.min(list.length, 8)" :key="n" class="is-none" /></span>
+                <span class="gmp-dots" aria-hidden="true"><i v-for="(h, n) in dotsOf(list)" :key="n" :class="h" /></span>
               </button>
             </aside>
 
@@ -104,8 +104,12 @@
                     </div>
                   </button>
                   <div class="gmp-right">
-                    <span class="gmp-health is-none" title="暂无运行数据">
-                      <i v-for="n in 5" :key="n" /><b>—</b>
+                    <span
+                      class="gmp-health"
+                      :class="'is-' + (item.status?.status || 'none')"
+                      :title="healthTitle(item.status)">
+                      <i v-for="(h, n) in healthDots(item.status)" :key="n" :class="h" />
+                      <b>{{ healthText(item.status) }}</b>
                     </span>
                     <button
                       class="gmp-fav"
@@ -140,6 +144,13 @@ import {
   onPricingUpdated,
   type PricingModel,
 } from "../modelPricing";
+import {
+  findStatus,
+  getModelStatus,
+  onStatusUpdated,
+  type ModelHealth,
+  type ModelStatus,
+} from "../modelStatus";
 
 type MediaType = "image" | "video" | "audio";
 
@@ -233,10 +244,12 @@ type Row = {
   caps: string[];
   priceText: string;
   hasPrice: boolean;
+  status: ModelStatus | undefined;
 };
 
 const allRows = computed<Row[]>(() => {
   void pricingRev.value;
+  void statusRev.value;
   const allowed = new Set(props.types);
   return props.models.filter(m => allowed.has(m.type)).map(m => {
     const p = findPricing(m.modelId);
@@ -266,9 +279,49 @@ const allRows = computed<Row[]>(() => {
       caps: caps.slice(0, 6),
       priceText,
       hasPrice: !!p && p.price > 0,
+      status: findStatus(m.modelId),
     };
   });
 });
+
+// ── 运行状态展示（数据来自 /api/model-status，3 分钟刷新） ──
+const statusRev = ref(0);
+
+/** 分组侧栏的小点：取组内前 8 个模型的当前状态色。 */
+function dotsOf(rows: Row[]): ModelHealth[] {
+  return rows.slice(0, 8).map(r => r.status?.status || "unknown");
+}
+
+/** 单行的最近状态点：取 recent_statuses 末尾最多 12 个，无数据显示 5 个灰色点。 */
+function healthDots(status: ModelStatus | undefined): ModelHealth[] {
+  const recent = status?.recentStatuses ?? [];
+  if (!recent.length) return Array.from({ length: 5 }, () => "unknown" as ModelHealth);
+  return recent.slice(-12);
+}
+
+/** 单行状态文字：有样本显示成功率，否则显示状态中文。 */
+function healthText(status: ModelStatus | undefined): string {
+  if (!status || status.samples === 0) return "—";
+  if (typeof status.successRate === "number") return `${Math.round(status.successRate)}%`;
+  return status.status === "healthy" ? "正常" : status.status === "degraded" ? "波动" : status.status === "unhealthy" ? "异常" : "—";
+}
+
+/** hover 提示：状态、成功率、平均延迟、TPS、样本数、更新时间。 */
+function healthTitle(status: ModelStatus | undefined): string {
+  if (!status || status.samples === 0) return "暂无运行数据";
+  const label: Record<ModelHealth, string> = { healthy: "正常", degraded: "波动", unhealthy: "异常", unknown: "未知" };
+  const parts = [`状态：${label[status.status]}`, `成功率：${typeof status.successRate === "number" ? status.successRate.toFixed(1) + "%" : "—"}`];
+  if (typeof status.avgLatencyMs === "number" && status.avgLatencyMs > 0) {
+    parts.push(`平均延迟：${status.avgLatencyMs >= 1000 ? (status.avgLatencyMs / 1000).toFixed(1) + "s" : Math.round(status.avgLatencyMs) + "ms"}`);
+  }
+  if (typeof status.avgTps === "number" && status.avgTps > 0) parts.push(`TPS：${status.avgTps.toFixed(1)}`);
+  parts.push(`样本：${status.samples}`);
+  if (status.updatedAt) {
+    const d = new Date(status.updatedAt * 1000);
+    if (!Number.isNaN(d.getTime())) parts.push(`更新：${d.toLocaleString()}`);
+  }
+  return parts.join(" · ");
+}
 
 const groups = computed<[string, Row[]][]>(() => {
   const map = new Map<string, Row[]>();
@@ -332,19 +385,32 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 let unsub: (() => void) | undefined;
+let unsubStatus: (() => void) | undefined;
+let statusTimer: ReturnType<typeof setInterval> | undefined;
+const STATUS_REFRESH_MS = 3 * 60 * 1000;
 watch(visible, v => {
   if (v) {
     unsub = onPricingUpdated(() => { pricingRev.value++; });
     void getModelPricing().then(() => { pricingRev.value++; });
+    // 运行状态：订阅更新 + 3 分钟自动刷新（打开弹窗时才启动，关闭即停）
+    unsubStatus = onStatusUpdated(() => { statusRev.value++; });
+    const refresh = () => { void getModelStatus(true).then(() => { statusRev.value++; }); };
+    refresh();
+    statusTimer = setInterval(refresh, STATUS_REFRESH_MS);
     window.addEventListener("keydown", onKeydown, true);
   } else {
     unsub?.();
     unsub = undefined;
+    unsubStatus?.();
+    unsubStatus = undefined;
+    if (statusTimer) { clearInterval(statusTimer); statusTimer = undefined; }
     window.removeEventListener("keydown", onKeydown, true);
   }
 });
 onBeforeUnmount(() => {
   unsub?.();
+  unsubStatus?.();
+  if (statusTimer) clearInterval(statusTimer);
   window.removeEventListener("keydown", onKeydown, true);
 });
 </script>
@@ -421,6 +487,11 @@ onBeforeUnmount(() => {
 .gmp-group small { font-family: inherit; font-size: 10.5px; font-weight: 500; color: #737373; }
 .gmp-dots { display: flex; flex-direction: row; align-items: center; gap: 2px; flex: none; min-width: auto; }
 .gmp-dots i { display: block; flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d4d4d4; }
+/* 运行状态色：正常绿 / 波动黄 / 异常红 / 未知灰 */
+.gmp-dots i.healthy, .gmp-health i.healthy { background: #16a34a; }
+.gmp-dots i.degraded, .gmp-health i.degraded { background: #f59e0b; }
+.gmp-dots i.unhealthy, .gmp-health i.unhealthy { background: #dc2626; }
+.gmp-dots i.unknown, .gmp-health i.unknown, .gmp-health i { background: #d4d4d4; }
 .gmp-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .gmp-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid #f0f0f0; flex: none; }
 .gmp-chips button { height: 26px; padding: 0 10px; border: 1px solid #e5e5e5; border-radius: 999px; background: #fff; color: #525252; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
@@ -442,9 +513,13 @@ onBeforeUnmount(() => {
 .gmp-caps { display: flex; flex-wrap: wrap; gap: 4px; }
 .gmp-caps i { padding: 1px 5px; border: 1px solid #e5e5e5; border-radius: 5px; background: #f5f5f5; color: #525252; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; font-weight: 600; font-style: normal; }
 .gmp-right { display: flex; align-items: center; gap: 8px; flex: none; padding-top: 2px; }
-.gmp-health { display: flex; align-items: center; gap: 2px; }
-.gmp-health i { width: 4px; height: 4px; border-radius: 50%; background: #d4d4d4; }
-.gmp-health b { margin-left: 4px; color: #a3a3a3; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 600; }
+.gmp-health { display: flex; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 6px; cursor: help; }
+.gmp-health i { width: 5px; height: 5px; border-radius: 50%; background: #d4d4d4; }
+.gmp-health b { margin-left: 4px; color: #737373; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 600; }
+.gmp-health.is-healthy b { color: #16a34a; }
+.gmp-health.is-degraded b { color: #d97706; }
+.gmp-health.is-unhealthy b { color: #dc2626; }
+.gmp-health.is-none b, .gmp-health.is-unknown b { color: #a3a3a3; }
 .gmp-fav { width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: #a3a3a3; font-family: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 .gmp-fav:hover { background: #f5f5f5; color: #f59e0b; }
 .gmp-fav.is-on { color: #f59e0b; }
