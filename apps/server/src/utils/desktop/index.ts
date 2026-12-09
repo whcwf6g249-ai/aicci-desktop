@@ -11,7 +11,8 @@ const updateBaseUrls = {
   // TOS 传输加速：对象为公共读，不能携带 Authorization（TOS 会按无效签名拒绝）。
   tos: "https://6663.tos-accelerate.volces.com",
   official: "https://api.lolol1010.icu/desktopUpdates",
-  github: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest/download",
+  // 免费匿名更新源：GitHub Releases 公共仓库，匿名可读、无 query、文件名固定，latest 自动跟随最新版本。
+  github: "https://github.com/whcwf6g249-ai/aicci-desktop/releases/latest/download",
 };
 interface UpdateSource {
   baseUrl: string;
@@ -69,7 +70,7 @@ function getInstallFailure(local: Awaited<ReturnType<DesktopRuntime["updater"]["
     currentVersion: local.version,
     currentHash: local.hash,
     message: translateMessage(message),
-    downloadUrl: "https://github.com/HBAI-Ltd/Toonflow-app/releases/latest",
+    downloadUrl: "https://github.com/whcwf6g249-ai/aicci-desktop/releases/latest",
   };
 }
 
@@ -97,10 +98,13 @@ export function isValidUpdateUrl(value: unknown): value is string {
  */
 function getUpdateSources(): UpdateSource[] {
   const settings = conf.get("settings", {});
-  if (settings.desktopUpdateSource === "github") return [{ baseUrl: updateBaseUrls.github, anonymous: false }];
+  if (settings.desktopUpdateSource === "github") return [{ baseUrl: updateBaseUrls.github, anonymous: true }];
   if (settings.desktopUpdateSource === "custom" && isValidUpdateUrl(settings.desktopUpdateCustomUrl))
     return [{ baseUrl: settings.desktopUpdateCustomUrl, anonymous: false }];
+  // GitHub Releases 公共仓库匿名可读、免费、latest 自动跟随最新版本，作为首选源；
+  // TOS（可能欠费）与自建源保留兜底。
   return [
+    { baseUrl: updateBaseUrls.github, anonymous: true },
     { baseUrl: updateBaseUrls.tos, anonymous: true },
     { baseUrl: updateBaseUrls.official, anonymous: false },
   ];

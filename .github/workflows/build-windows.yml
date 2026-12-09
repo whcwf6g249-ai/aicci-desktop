@@ -124,6 +124,8 @@ jobs:
           path: |
             build/desktop/artifacts/*.exe
             build/desktop/artifacts/*-update.json
+            build/desktop/artifacts/*.tar.zst
+            build/desktop/artifacts/*checksum.json
           retention-days: 30
           if-no-files-found: error
 

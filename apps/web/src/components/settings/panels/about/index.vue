@@ -174,7 +174,7 @@ import {
 
 const privacy = defineAsyncComponent(() => import("./privacy.vue"));
 // ACT: 第三方仓库/群二维码已移除，下载入口统一指向自建更新站的下载页。
-const downloadPageUrl = "https://api.lolol1010.icu/desktopUpdates/";
+const downloadPageUrl = "https://github.com/whcwf6g249-ai/aicci-desktop/releases/latest";
 const clientBuild = ref<{ version: string; channel: string }>();
 const currentVersion = computed(() => actualPlatform.isDesktop && actualPlatform.isRemoteConnection
   ? clientBuild.value?.version || "" : snapshot.value?.version || import.meta.env.appVersion);
