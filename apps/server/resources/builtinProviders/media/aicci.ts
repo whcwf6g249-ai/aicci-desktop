@@ -154,22 +154,19 @@ function fieldName(fields: Field[], ...names: string[]) {
   return undefined;
 }
 
+// 用户明确选择的值一律原样透传：UI 档位本身来自模型能力目录，提交时不得再按
+// 运行时目录做"吸附/模糊匹配/回退"，否则会出现"选 30 秒提交成 15 秒"
+// 或"选 1080p 被换成别的分辨率"这类与用户选择不一致的情况。
 function pickNumber(values: number[] | undefined, requested: number | undefined) {
+  if (typeof requested === "number" && Number.isFinite(requested)) return requested;
   if (!Array.isArray(values) || !values.length) return requested;
   const allowed = values.filter(value => typeof value === "number" && Number.isFinite(value)).sort((a, b) => a - b);
-  if (!allowed.length) return requested;
-  if (requested === undefined) return allowed[0];
-  return allowed.reduce((best, value) => Math.abs(value - requested) < Math.abs(best - requested) ? value : best, allowed[0]!);
+  return allowed[0];
 }
 
 function pickText(values: string[] | undefined, requested: string | undefined) {
+  if (typeof requested === "string" && requested.trim()) return requested;
   if (!Array.isArray(values) || !values.length) return requested;
-  if (requested && values.includes(requested)) return requested;
-  if (requested) {
-    const normalized = requested.toLowerCase();
-    const matched = values.find(value => value.toLowerCase() === normalized || value.toLowerCase().includes(normalized) || normalized.includes(value.toLowerCase()));
-    if (matched) return matched;
-  }
   return values[0];
 }
 
