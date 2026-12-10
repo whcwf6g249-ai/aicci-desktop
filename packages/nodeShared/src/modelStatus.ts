@@ -188,3 +188,14 @@ export function onStatusUpdated(listener: () => void): () => void {
 export function findStatus(modelName: string): ModelStatus | undefined {
   return currentStatus().models.find(m => m.model === modelName);
 }
+
+/** 延迟人性化：毫秒/秒。 */
+export function formatLatency(ms: number | null): string {
+  if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0) return "—";
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
+}
+
+/** 状态中文标签。 */
+export const HEALTH_LABEL: Record<ModelHealth, string> = {
+  healthy: "正常", degraded: "波动", unhealthy: "异常", unknown: "未知",
+};

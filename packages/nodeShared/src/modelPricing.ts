@@ -22,9 +22,13 @@ export interface PricingModel {
   price: number;
   billingMode: string;
   billingExpr: string;
+  /** 计费维度：seconds/resolution/image_count 等 */
+  billingUsage: BillingUsage[];
   channelIds: number[];
   heat: number;
   tags: string[];
+  /** 从描述 + 计费表达式解析出的固定参数 */
+  capabilities: ModelCapabilities;
 }
 
 export interface PricingFile {
@@ -41,8 +45,21 @@ type RawModel = {
   model_price?: unknown;
   billing_mode?: unknown;
   billing_expr?: unknown;
+  billing_usage_schema?: unknown;
   channel_ids?: unknown;
   heat?: unknown;
+};
+
+/** 计费用量维度（来自 billing_usage_schema），如 seconds / resolution / image_count。 */
+export type BillingUsage = { key: string; unit: string };
+/** 模型支持的固定参数（合并 pricing 描述 + catalog 能力）。 */
+export type ModelCapabilities = {
+  durations?: number[];
+  resolutions?: string[];
+  ratios?: string[];
+  /** 时长范围 [min,max]，从描述解析 */
+  durationMin?: number;
+  durationMax?: number;
 };
 
 let memory: PricingFile | null = null;
@@ -62,6 +79,53 @@ function ids(value: unknown): number[] {
   return value.filter((x): x is number => typeof x === "number" && Number.isFinite(x));
 }
 
+/** 解析 billing_usage_schema 的键与单位。 */
+function parseBillingUsage(value: unknown): BillingUsage[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  const out: BillingUsage[] = [];
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    const item = raw && typeof raw === "object" ? raw as { unit?: unknown } : {};
+    out.push({ key, unit: str(item.unit) });
+  }
+  return out;
+}
+
+const RESOLUTION_RE = /\b(480p|720p|1080p|2k|4k)\b/gi;
+const RATIO_RE = /\b(\d{1,2}:\d{1,2})\b/g;
+// 描述中的时长范围："4–30 秒" / "5-30 秒" / "5 ~ 30s" / "时长 10 秒"
+const DURATION_RANGE_RE = /(\d{1,3})\s*(?:[-–~至]|to)\s*(\d{1,3})\s*(?:秒|s\b)/i;
+
+/** 从描述 + 计费表达式合并解析模型的固定参数。 */
+function parseCapabilities(description: string, billingExpr: string, usage: BillingUsage[]): ModelCapabilities {
+  const caps: ModelCapabilities = {};
+  const resolutions = new Set<string>();
+  const ratios = new Set<string>();
+  for (const match of description.matchAll(RESOLUTION_RE)) resolutions.add(match[1].toUpperCase());
+  for (const match of description.matchAll(RATIO_RE)) ratios.add(match[1]);
+  // 计费表达式里的 tier("720p", …) / tier("480p", …) 也算可用分辨率档位
+  for (const match of billingExpr.matchAll(/tier\(\s*["']([^"']+)["']/gi)) {
+    const tier = match[1];
+    if (/^\d{3,4}p$/i.test(tier) || /^[24]k$/i.test(tier)) resolutions.add(tier.toUpperCase());
+  }
+  const range = description.match(DURATION_RANGE_RE);
+  if (range) {
+    caps.durationMin = Number(range[1]);
+    caps.durationMax = Number(range[2]);
+    // 生成离散时长档位：范围 <= 60 秒时按常见 5 秒步长铺开，便于 UI 选择。
+    const lo = caps.durationMin, hi = caps.durationMax;
+    if (hi > lo && hi <= 60) {
+      const step = hi - lo <= 12 ? 1 : 5;
+      const list: number[] = [];
+      for (let d = lo; d <= hi; d += step) list.push(d);
+      if (list[list.length - 1] !== hi) list.push(hi);
+      caps.durations = list;
+    }
+  }
+  if (resolutions.size) caps.resolutions = [...resolutions];
+  if (ratios.size) caps.ratios = [...ratios];
+  return caps;
+}
+
 function parse(raw: unknown): PricingFile {
   const root = (raw && typeof raw === "object" ? raw : {}) as { data?: unknown; pricing_version?: unknown };
   const list = Array.isArray(root.data) ? root.data : [];
@@ -71,18 +135,23 @@ function parse(raw: unknown): PricingFile {
     const modelName = str(m.model_name);
     if (!modelName) continue;
     const tags = str(m.tags).split(",").map(t => t.trim()).filter(Boolean);
+    const description = str(m.description);
+    const billingExpr = str(m.billing_expr);
+    const billingUsage = parseBillingUsage(m.billing_usage_schema);
     models.push({
       modelName,
-      description: str(m.description),
+      description,
       icon: str(m.icon),
       category: (tags[0] as PricingCategory) || "其他",
       series: tags[1] || "",
       price: num(m.model_price),
       billingMode: str(m.billing_mode),
-      billingExpr: str(m.billing_expr),
+      billingExpr,
+      billingUsage,
       channelIds: ids(m.channel_ids),
       heat: num(m.heat),
       tags,
+      capabilities: parseCapabilities(description, billingExpr, billingUsage),
     });
   }
   return { fetchedAt: Date.now(), pricingVersion: str(root.pricing_version), models };
@@ -184,4 +253,48 @@ export function billingLabel(model: PricingModel | undefined): string {
   if (expr.includes("per_call")) return "按次";
   if (model.billingMode === "tiered_expr") return "阶梯计费";
   return model.billingMode || "";
+}
+
+export type LocalPriceInput = {
+  modelId: string;
+  mediaType: "image" | "video" | "audio";
+  duration?: number;
+  size?: string;
+  count?: number;
+};
+export type LocalPrice = { price: string; tips: string; totalAmount: number };
+
+/**
+ * 本地估价：仅用 /api/pricing 的公开单价 + 计费维度估算，不调用任何生成接口、不消耗额度。
+ * 单价取 model_price（按秒模型即为每秒单价，按次模型即为单次单价）；时长/数量来自节点参数。
+ * 无法得到有效单价时返回 null，交由服务端报价流程处理。
+ */
+export function estimateLocalPrice(input: LocalPriceInput): LocalPrice | null {
+  const model = findPricing(input.modelId);
+  if (!model) return null;
+  const unit = model.price;
+  if (!Number.isFinite(unit) || unit < 0) return null;
+  const perSecond = model.billingUsage.some(u => u.key === "seconds")
+    || /u\(["']seconds["']\)/i.test(model.billingExpr);
+  let total: number;
+  let basis: string;
+  if (perSecond && input.mediaType !== "image" && typeof input.duration === "number" && input.duration > 0) {
+    total = unit * input.duration;
+    basis = `¥${unit}/秒 × ${input.duration} 秒`;
+  } else {
+    const count = Math.max(1, Math.floor(input.count ?? 1));
+    total = unit * count;
+    basis = count > 1 ? `¥${unit}/次 × ${count}` : `¥${unit}/次`;
+  }
+  const totalAmount = Number(total.toFixed(4));
+  return {
+    price: `¥${totalAmount}`,
+    tips: `参考价（${basis}），以实际用量结算 · API 公开定价`,
+    totalAmount,
+  };
+}
+
+/** 供画布读取模型的固定参数（时长档位/分辨率/比例）。 */
+export function findCapabilities(modelId: string): ModelCapabilities | undefined {
+  return findPricing(modelId)?.capabilities;
 }

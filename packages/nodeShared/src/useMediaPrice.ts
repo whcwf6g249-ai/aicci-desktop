@@ -1,6 +1,7 @@
 import { computed, inject, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue";
 import { getQuoteTotal } from "@toonflow/providers";
 import { getMediaPriceKey, subscribeNodeModels, type NodeMediaPrice, type NodeMediaPriceRequest, type useNodeAi } from "@toonflow/nodes-scaffold/nodeAi";
+import { estimateLocalPrice, getModelPricing, pricingRevision } from "./modelPricing";
 
 type MediaPriceState = { supported: boolean; loading: boolean; price: NodeMediaPrice | null; error: string };
 type MediaPriceInput = Omit<NodeMediaPriceRequest, "directory" | "mediaType">;
@@ -37,6 +38,19 @@ export function useMediaPrice(
   let current: { keys: string[]; start: () => void } | undefined;
 
   onScopeDispose(subscribeNodeModels(type => { if (type === "media") revision.value++; }));
+  // 公开定价目录刷新后（pricingRevision 递增）重算本地估价；只读取，不提交任务。
+  void getModelPricing();
+
+  /** 用 /api/pricing 的公开单价在本地估算，返回 null 表示该模型无公开报价。 */
+  function estimateFromLocal(request: NodeMediaPriceRequest): NodeMediaPrice | null {
+    const raw = request as unknown as Record<string, unknown>;
+    const duration = typeof raw.duration === "number" ? raw.duration : undefined;
+    const size = typeof raw.size === "string" ? raw.size : undefined;
+    const count = typeof raw.count === "number" ? raw.count
+      : typeof raw.imageCount === "number" ? raw.imageCount : 1;
+    return estimateLocalPrice({ modelId: request.modelId, mediaType: toValue(mediaType), duration, size, count });
+  }
+
   const requestKey = computed(() => {
     if (!visible.value) return;
     const inputs = getInputs();
@@ -45,12 +59,24 @@ export function useMediaPrice(
     try { directory = getDirectory?.(); } catch { /* 工作区关闭时由价签显示失败。 */ }
     return JSON.stringify(inputs.map(input => getMediaPriceKey({ ...input, mediaType: toValue(mediaType), directory: directory ?? "" } as NodeMediaPriceRequest)));
   });
-  watch([requestKey, isSupported, revision], ([key, supported], _previous, onCleanup) => {
+  watch([requestKey, isSupported, revision, pricingRevision], ([key, supported], _previous, onCleanup) => {
     current = undefined;
-    const keys: string[] = key && supported ? JSON.parse(key) : [];
+    const keys: string[] = key ? JSON.parse(key) : [];
     const inputs = getInputs();
     const requests: NodeMediaPriceRequest[] = keys.map((item, index) => ({ ...JSON.parse(item), outputDirectory: inputs[index]!.outputDirectory }));
     const directory = requests[0]?.directory;
+
+    // provider 无服务端报价能力时，尝试用公开定价目录在本地估价（零费用、零配额）。
+    if (!supported && requests.length) {
+      const localPrices = requests.map(estimateFromLocal);
+      if (localPrices.every(price => price !== null)) {
+        state.value = { supported: true, loading: false, price: sumMediaPrices(localPrices), error: "" };
+      } else {
+        state.value = { supported: false, loading: false, price: null, error: "" };
+      }
+      return;
+    }
+
     state.value = { supported, loading: !!directory, price: null, error: requests.length && !directory ? "请先选择工作目录" : "" };
     if (!directory) return;
     const controller = new AbortController();
@@ -73,7 +99,8 @@ export function useMediaPrice(
   async function getQuote(request: NodeMediaPriceRequest, signal: AbortSignal) {
     signal.throwIfAborted();
     const input = getInputs()[0];
-    if (input?.providerId === request.providerId && input.modelId === request.modelId && !isSupported()) return null;
+    // provider 无服务端报价时，用公开定价目录本地估价，供费用提醒使用。
+    if (!isSupported()) return estimateFromLocal(request);
     if (current?.keys.length === 1 && current.keys[0] === getMediaPriceKey(request)) {
       if (!state.value.loading) return state.value.price;
       // 工具也可触发生成；若仍在防抖中，立即开始，由节点 AI 复用同一个进行中的请求。

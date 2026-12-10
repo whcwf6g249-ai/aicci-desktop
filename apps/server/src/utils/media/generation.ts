@@ -47,13 +47,39 @@ function invalid(message: string): never {
 }
 
 // ACT: AICCI 统一密钥模式下，把网站目录里的新媒体模型增量并入内置供应商。
-// 只增补本地尚不存在的模型，已有模型及其能力配置保持本地优先；能力字段取自目录 capabilities，
-// 生成时再由媒体适配器的 loadCatalog 按模型精确校正。
+// 内置模型的能力参数（时长档位、分辨率、比例）以网站 catalog 为准覆盖——内置发行包里的
+// durationResolutionMap 是静态快照，网站会扩展时长（如 15s→30s）与分辨率；目录是最新权威源。
+// 目录只做 GET 查询，不提交任何生成任务、不消耗额度。
+type AicciCaps = {
+  durationResolutionMap?: { duration: number[]; resolution: string[]; ratio?: string[] }[];
+  imageSizes?: string[];
+  imageRatios?: string[];
+};
+
+function mergeCatalogCaps<T>(model: T, caps: AicciCaps | undefined): T {
+  if (!caps || !model || typeof model !== "object") return model;
+  const own = model as unknown as Record<string, unknown> & AicciCaps;
+  const patch: Record<string, unknown> = {};
+  // 视频：目录给出时长/分辨率/比例档位时，整体替换过时的静态配置。
+  if (caps.durationResolutionMap?.length) {
+    const ownDur = own.durationResolutionMap ?? [];
+    const catDur = caps.durationResolutionMap;
+    const ownMax = Math.max(0, ...ownDur.flatMap(x => x.duration ?? []));
+    const catMax = Math.max(0, ...catDur.flatMap(x => x.duration ?? []));
+    if (catMax > ownMax || !ownDur.length) patch.durationResolutionMap = catDur;
+  }
+  // 图片：目录的分辨率/比例更全时覆盖。
+  if (caps.imageSizes?.length && caps.imageSizes.length > (own.imageSizes?.length ?? 0)) patch.imageSizes = caps.imageSizes;
+  if (caps.imageRatios?.length && caps.imageRatios.length > (own.imageRatios?.length ?? 0)) patch.imageRatios = caps.imageRatios;
+  return Object.keys(patch).length ? { ...own, ...patch } as unknown as T : model;
+}
+
 function effectiveAicciModels<T>(provider: { id: string; models: T[] }): T[] {
   const own = Array.isArray(provider.models) ? provider.models : [];
   if (!isAicciProvider(provider.id)) return own;
   const catalog = getAicciMediaModels();
   if (!catalog.length) return own;
+  const catalogById = new Map(catalog.map(model => [model.id, model]));
   const existing = new Set<string>();
   for (const model of own) {
     if (model && typeof model === "object" && typeof (model as unknown as { id?: unknown }).id === "string") {
@@ -66,9 +92,14 @@ function effectiveAicciModels<T>(provider: { id: string; models: T[] }): T[] {
   scheduleRemovedModelProbe(builtinIds);
   const removed = getRemovedAicciModelIds();
   // ACT: 剔除已确认下架的内置模型；目录增补模型始终保留（它们来自最新目录）。
-  const base = removed.size
-    ? own.filter(model => !(model && typeof model === "object" && removed.has((model as unknown as { id?: unknown }).id as string)))
-    : own;
+  // 同时用目录 capabilities 覆盖内置模型过时的时长/分辨率配置。
+  const base = own.flatMap(model => {
+    if (model && typeof model === "object" && removed.has((model as unknown as { id?: unknown }).id as string)) return [];
+    if (!model || typeof model !== "object") return [model];
+    const id = (model as unknown as { id?: unknown }).id;
+    const caps = typeof id === "string" ? catalogById.get(id) : undefined;
+    return [mergeCatalogCaps(model, caps as AicciCaps | undefined)];
+  });
   const additions = catalog.filter(model => !existing.has(model.id));
   return additions.length ? [...base, ...additions as unknown as T[]] : base;
 }
