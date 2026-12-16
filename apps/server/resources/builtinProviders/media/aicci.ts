@@ -1262,34 +1262,148 @@ export default {
     ]
   },
   {
-    "id": "ali-happywan-preview",
-    "label": "ali-happywan-preview",
+    "id": "mw-happywan-deal",
+    "label": "mw-happywan-deal",
     "type": "video",
+    "mode": ["text", ["imageReference:50", "videoReference:10", "audioReference:10"]],
     "durationResolutionMap": [
       {
-        "duration": [
-          2,
-          5,
-          10,
-          15,
-          20,
-          30,
-          45
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "4:3",
-          "1:1",
-          "3:4",
-          "9:16"
-        ]
+        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p", "720p", "1080p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
       }
     ]
   },
+  {
+    "id": "aj-happywan-preview",
+    "label": "aj-happywan-preview",
+    "type": "video",
+    "mode": ["text", ["imageReference:50", "videoReference:10", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [2, 5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p", "720p", "1080p"],
+        "ratio": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "am-happywan-hh",
+    "label": "am-happywan-hh",
+    "type": "video",
+    "mode": ["text", "singleImage", "startEndRequired", ["imageReference:50", "videoReference:10", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "ty-happywan",
+    "label": "ty-happywan",
+    "type": "video",
+    "mode": ["text", ["imageReference:50", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [2, 5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p", "720p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "gt-happywan",
+    "label": "gt-happywan",
+    "type": "video",
+    "mode": ["text", "singleImage", "startEndRequired", ["imageReference:50", "videoReference:10", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p", "720p", "1080p"],
+        "ratio": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "am-happywan-fft",
+    "label": "am-happywan-fft",
+    "type": "video",
+    "mode": ["text", ["imageReference:50", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4"]
+      }
+    ]
+  },
+  {
+    "id": "gt-happywan-prime",
+    "label": "gt-happywan-prime",
+    "type": "video",
+    "mode": ["text", "singleImage", "startEndRequired", ["imageReference:50", "videoReference:10", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p", "720p", "1080p"],
+        "ratio": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "hj-happywan-30s",
+    "label": "hj-happywan-30s",
+    "type": "video",
+    "mode": ["text"],
+    "durationResolutionMap": [
+      {
+        "duration": [30],
+        "resolution": ["720p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "hj-happywan",
+    "label": "hj-happywan",
+    "type": "video",
+    "mode": ["text", ["imageReference:50", "audioReference:10"]],
+    "durationResolutionMap": [
+      {
+        "duration": [5, 10, 15, 20],
+        "resolution": ["720p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "mw-happywan",
+    "label": "mw-happywan",
+    "type": "video",
+    "mode": ["text", ["imageReference:50"]],
+    "durationResolutionMap": [
+      {
+        "duration": [2, 5, 10, 15, 20, 30, 40],
+        "resolution": ["480p", "720p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  },
+  {
+    "id": "hj-happywan-sec",
+    "label": "hj-happywan-sec",
+    "type": "video",
+    "mode": ["text"],
+    "durationResolutionMap": [
+      {
+        "duration": [5, 10, 15, 20, 30, 40, 45],
+        "resolution": ["480p", "720p"],
+        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+      }
+    ]
+  }
   {
     "id": "am-minimax-h3-official",
     "label": "am-minimax-h3-official",
