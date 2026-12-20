@@ -798,10 +798,44 @@ export default {
   apiUrl: "https://api.lolol1010.icu/v1",
   readme: "## AICCI\nOpenAI 兼容的多模态 API 网关，支持文字、图像、视频与语音模型。\n\n- Base URL：`https://api.lolol1010.icu/v1`\n- 鉴权：`Authorization: Bearer sk-…`\n- 图像：`POST /v1/images/generations`（同步）\n- 视频：`POST /v1/videos` → 轮询 → `/content` 下载\n- 语音：`POST /v1/audio/speech`\n- 音乐：`POST /suno/submit/MUSIC` → `GET /suno/fetch/{id}`\n\n模型能力以账号可用的模型目录为准，适配器会自动读取 `/v1/model-catalog/{model}` 校正参数。",
   rules,
-  models:     [
+  models:     models:     [
   {
     "id": "ac-image-2",
     "label": "ac-image-2",
+    "type": "image",
+    "imageSizes": [
+      "1K",
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "ac-image-2-5-flare",
+    "label": "ac-image-2-5-flare",
+    "type": "image",
+    "imageSizes": [
+      "1K",
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "ac-image-2-5-sunburst",
+    "label": "ac-image-2-5-sunburst",
     "type": "image",
     "imageSizes": [
       "1K",
@@ -839,25 +873,7 @@ export default {
     "type": "image",
     "imageSizes": [
       "1K",
-      "2K",
-      "4K"
-    ],
-    "imageRatios": [
-      "1:1",
-      "4:3",
-      "3:4",
-      "16:9",
-      "9:16"
-    ]
-  },
-  {
-    "id": "gpt-image-2.6",
-    "label": "gpt-image-2.6",
-    "type": "image",
-    "imageSizes": [
-      "1K",
-      "2K",
-      "4K"
+      "2K"
     ],
     "imageRatios": [
       "1:1",
@@ -872,7 +888,70 @@ export default {
     "label": "image-2",
     "type": "image",
     "imageSizes": [
-      "1K",
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "kr-image-2-5-flare",
+    "label": "kr-image-2-5-flare",
+    "type": "image",
+    "imageSizes": [
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "kr-image-2-5-sunburst",
+    "label": "kr-image-2-5-sunburst",
+    "type": "image",
+    "imageSizes": [
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "kr-image-2-6-flare",
+    "label": "kr-image-2-6-flare",
+    "type": "image",
+    "imageSizes": [
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "kr-image-2-6-sunburst",
+    "label": "kr-image-2-6-sunburst",
+    "type": "image",
+    "imageSizes": [
       "2K",
       "4K"
     ],
@@ -890,8 +969,7 @@ export default {
     "type": "image",
     "imageSizes": [
       "1K",
-      "2K",
-      "4K"
+      "2K"
     ],
     "imageRatios": [
       "1:1",
@@ -909,6 +987,21 @@ export default {
       "1K",
       "2K",
       "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "mw-midjourney-8-2",
+    "label": "mw-midjourney-8-2",
+    "type": "image",
+    "imageSizes": [
+      "1K"
     ],
     "imageRatios": [
       "1:1",
@@ -975,42 +1068,7 @@ export default {
     "type": "image",
     "imageSizes": [
       "1K",
-      "2K",
-      "4K"
-    ],
-    "imageRatios": [
-      "1:1",
-      "4:3",
-      "3:4",
-      "16:9",
-      "9:16"
-    ]
-  },
-  {
-    "id": "s9-image-2",
-    "label": "s9-image-2",
-    "type": "image",
-    "imageSizes": [
-      "1K",
-      "2K",
-      "4K"
-    ],
-    "imageRatios": [
-      "1:1",
-      "4:3",
-      "3:4",
-      "16:9",
-      "9:16"
-    ]
-  },
-  {
-    "id": "s9-image-2-5",
-    "label": "s9-image-2-5",
-    "type": "image",
-    "imageSizes": [
-      "1K",
-      "2K",
-      "4K"
+      "2K"
     ],
     "imageRatios": [
       "1:1",
@@ -1076,6 +1134,7 @@ export default {
     "label": "tinysnow-banana-3-1",
     "type": "image",
     "imageSizes": [
+      "512",
       "1K",
       "2K",
       "4K"
@@ -1140,13 +1199,64 @@ export default {
     ]
   },
   {
-    "id": "ty-seedream-5-5",
-    "label": "ty-seedream-5-5",
+    "id": "tinysnow-image-2-6",
+    "label": "tinysnow-image-2-6",
     "type": "image",
     "imageSizes": [
       "1K",
       "2K",
       "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "tinysnow-nano-banana-3",
+    "label": "tinysnow-nano-banana-3",
+    "type": "image",
+    "imageSizes": [
+      "1K",
+      "2K",
+      "4K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "ty-nano-banana-3",
+    "label": "ty-nano-banana-3",
+    "type": "image",
+    "imageSizes": [
+      "1K",
+      "2K",
+      "4K",
+      "8K"
+    ],
+    "imageRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ]
+  },
+  {
+    "id": "ty-seedream-5-5",
+    "label": "ty-seedream-5-5",
+    "type": "image",
+    "imageSizes": [
+      "1K",
+      "2K"
     ],
     "imageRatios": [
       "1:1",
@@ -1162,8 +1272,7 @@ export default {
     "type": "image",
     "imageSizes": [
       "1K",
-      "2K",
-      "4K"
+      "2K"
     ],
     "imageRatios": [
       "1:1",
@@ -1174,290 +1283,390 @@ export default {
     ]
   },
   {
-    "id": "ad-minimax-h3-replace",
-    "label": "ad-minimax-h3-replace",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          25
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ad-minimax-h3-replace-multi",
-    "label": "ad-minimax-h3-replace-multi",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          25
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "aj-wan-3-0",
-    "label": "aj-wan-3-0",
+    "id": "59-happywan-m5",
+    "label": "59-happywan-m5",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           2,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "aj-wan-3-0-prime",
-    "label": "aj-wan-3-0-prime",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          2,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mw-happywan-deal",
-    "label": "mw-happywan-deal",
-    "type": "video",
-    "mode": ["text", ["imageReference:50", "videoReference:10", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p", "720p", "1080p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "aj-happywan-preview",
-    "label": "aj-happywan-preview",
-    "type": "video",
-    "mode": ["text", ["imageReference:50", "videoReference:10", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [2, 5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p", "720p", "1080p"],
-        "ratio": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "am-happywan-hh",
-    "label": "am-happywan-hh",
-    "type": "video",
-    "mode": ["text", "singleImage", "startEndRequired", ["imageReference:50", "videoReference:10", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "ty-happywan",
-    "label": "ty-happywan",
-    "type": "video",
-    "mode": ["text", ["imageReference:50", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [2, 5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p", "720p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "gt-happywan",
-    "label": "gt-happywan",
-    "type": "video",
-    "mode": ["text", "singleImage", "startEndRequired", ["imageReference:50", "videoReference:10", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p", "720p", "1080p"],
-        "ratio": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "am-happywan-fft",
-    "label": "am-happywan-fft",
-    "type": "video",
-    "mode": ["text", ["imageReference:50", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4"]
-      }
-    ]
-  },
-  {
-    "id": "gt-happywan-prime",
-    "label": "gt-happywan-prime",
-    "type": "video",
-    "mode": ["text", "singleImage", "startEndRequired", ["imageReference:50", "videoReference:10", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [4, 5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p", "720p", "1080p"],
-        "ratio": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "hj-happywan-30s",
-    "label": "hj-happywan-30s",
-    "type": "video",
-    "mode": ["text"],
-    "durationResolutionMap": [
-      {
-        "duration": [30],
-        "resolution": ["720p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "hj-happywan",
-    "label": "hj-happywan",
-    "type": "video",
-    "mode": ["text", ["imageReference:50", "audioReference:10"]],
-    "durationResolutionMap": [
-      {
-        "duration": [5, 10, 15, 20],
-        "resolution": ["720p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "mw-happywan",
-    "label": "mw-happywan",
-    "type": "video",
-    "mode": ["text", ["imageReference:50"]],
-    "durationResolutionMap": [
-      {
-        "duration": [2, 5, 10, 15, 20, 30, 40],
-        "resolution": ["480p", "720p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  },
-  {
-    "id": "hj-happywan-sec",
-    "label": "hj-happywan-sec",
-    "type": "video",
-    "mode": ["text"],
-    "durationResolutionMap": [
-      {
-        "duration": [5, 10, 15, 20, 30, 40, 45],
-        "resolution": ["480p", "720p"],
-        "ratio": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
-      }
-    ]
-  }
-  {
-    "id": "am-minimax-h3-official",
-    "label": "am-minimax-h3-official",
-    "type": "video",
-    "mode": [
-      "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
-    "durationResolutionMap": [
-      {
-        "duration": [
+          3,
           4,
           5,
           6,
+          7,
           8,
+          9,
           10,
+          11,
           12,
+          13,
+          14,
           15
         ],
         "resolution": [
           "720p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
           "4:3",
           "3:4",
+          "16:9",
+          "9:16",
           "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "am-wan-3-0-480p",
-    "label": "am-wan-3-0-480p",
+    "id": "SD2.5QC",
+    "label": "SD2.5QC",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ]
+      }
+    ],
+    "mode": [
+      "text"
+    ]
+  },
+  {
+    "id": "Y-HappyWan-按次",
+    "label": "Y-HappyWan-按次",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
+          7,
           10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "Y-sd2.5-满血",
+    "label": "Y-sd2.5-满血",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          5,
+          7,
+          9,
+          11,
+          13,
           15,
-          20
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
+          30
+        ],
+        "resolution": [
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "Y-sd2.6-flash",
+    "label": "Y-sd2.6-flash",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
+          30
+        ],
+        "resolution": [
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "videoReference:5",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "Y-sd2.6-满血",
+    "label": "Y-sd2.6-满血",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
+          30
+        ],
+        "resolution": [
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "aj-happywan-preview",
+    "label": "aj-happywan-preview",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          2,
+          5,
+          8,
+          11,
+          14,
+          17,
+          20,
+          23,
+          26,
+          29,
+          32,
+          35,
+          38,
+          41,
+          44,
+          45
+        ],
+        "resolution": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "alg-qn-2-6-flash",
+    "label": "alg-qn-2-6-flash",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:10",
+        "videoReference:5",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "am-happywan-hh",
+    "label": "am-happywan-hh",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
         ],
         "resolution": [
           "480p",
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "ap-kling-4-5-preview",
+    "label": "ap-kling-4-5-preview",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "480p",
+          "1080p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
     ]
   },
   {
@@ -1467,10 +1676,7 @@ export default {
     "durationResolutionMap": [
       {
         "duration": [
-          4,
-          5,
-          6,
-          8
+          30
         ],
         "resolution": [
           "720p"
@@ -1479,52 +1685,111 @@ export default {
           "16:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:9",
+        "videoReference:3",
+        "audioReference:3"
+      ]
     ]
   },
   {
-    "id": "ap-muse-video-720-10s",
-    "label": "ap-muse-video-720-10s",
+    "id": "ap-qn-2-5-flash-bj",
+    "label": "ap-qn-2-5-flash-bj",
     "type": "video",
-    "mode": [
-      "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
           6,
           8,
           10,
           12,
-          15
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
         ],
         "resolution": [
           "720p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
           "4:3",
           "3:4",
+          "16:9",
+          "9:16",
           "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "videoReference:5",
+        "audioReference:5"
+      ]
     ]
   },
   {
-    "id": "ap-qn-2-5-yz",
-    "label": "ap-qn-2-5-yz",
+    "id": "ap-qn-2-6-flash",
+    "label": "ap-qn-2-6-flash",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:10",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "c1-qn-2-5-flash",
+    "label": "c1-qn-2-5-flash",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
           5,
           10,
           15,
@@ -1532,102 +1797,310 @@ export default {
           30
         ],
         "resolution": [
-          "1080p",
           "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:9",
+        "audioReference:3"
+      ]
     ]
   },
   {
-    "id": "ap-seedance-2-5-yz",
-    "label": "ap-seedance-2-5-yz",
+    "id": "gt-happywan",
+    "label": "gt-happywan",
     "type": "video",
-    "mode": [
-      "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "gt-happywan-prime",
+    "label": "gt-happywan-prime",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "gt-kling-4-5-preview",
+    "label": "gt-kling-4-5-preview",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "480p",
+          "1080p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
+    ]
+  },
+  {
+    "id": "gt-qn-2-5-flash-sdj",
+    "label": "gt-qn-2-5-flash-sdj",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
           6,
           8,
           10,
           12,
-          15
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
         ],
         "resolution": [
+          "480p",
           "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:10",
+        "videoReference:5",
+        "audioReference:5"
+      ]
     ]
   },
   {
-    "id": "c1-qn-2-5-3010",
-    "label": "c1-qn-2-5-3010",
+    "id": "gt-qn-2-5-full-sdj",
+    "label": "gt-qn-2-5-full-sdj",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
           6,
-          8
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
         ],
         "resolution": [
-          "720p"
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
+    ]
+  },
+  {
+    "id": "gt-qn-2-6-flash-sdj",
+    "label": "gt-qn-2-6-flash-sdj",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p",
+          "1080p"
         ],
         "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
           "16:9",
-          "9:16"
+          "9:16",
+          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:10",
+        "videoReference:5",
+        "audioReference:5"
+      ]
     ]
   },
   {
-    "id": "dola2.0",
-    "label": "dola2.0",
+    "id": "gt-qn-2-6-full-sdj",
+    "label": "gt-qn-2-6-full-sdj",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          5,
+          4,
+          6,
+          8,
           10,
-          15
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
         ],
         "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "dola2.5",
-    "label": "dola2.5",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15
+          "720p",
+          "1080p",
+          "4k"
         ],
-        "resolution": [
-          "720p"
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -1640,54 +2113,27 @@ export default {
           4,
           5,
           6,
-          8
+          8,
+          10
         ],
         "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gt-wan-3-0",
-    "label": "gt-wan-3-0",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          2,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
+          "480p",
+          "720p",
+          "768p",
           "1080p",
-          "720p"
+          "1080p-native",
+          "1440p",
+          "2k",
+          "4k"
         ]
       }
-    ]
-  },
-  {
-    "id": "gt-wan-3-0-prime",
-    "label": "gt-wan-3-0-prime",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          2,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ]
-      }
+    ],
+    "mode": [
+      "text",
+      [
+        "videoReference:1",
+        "audioReference:6"
+      ]
     ]
   },
   {
@@ -1698,16 +2144,74 @@ export default {
       {
         "duration": [
           4,
-          5,
+          6,
+          8,
           10,
-          15,
+          12,
+          14,
+          16,
+          18,
           20,
+          22,
+          24,
+          26,
+          28,
           30
         ],
         "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "hc-qn-2-5-ip",
+    "label": "hc-qn-2-5-ip",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -1718,227 +2222,78 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
           "720p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
-          "1:1"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "hc-qn-2-5-t",
-    "label": "hc-qn-2-5-t",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "hn-minimax-h3-max",
-    "label": "hn-minimax-h3-max",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          2,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "hn-qn-2-0-full-933-720p",
-    "label": "hn-qn-2-0-full-933-720p",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
           "16:9",
-          "9:16",
-          "1:1"
+          "9:16"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "hn-qn-2-0-mini-b1-480p",
-    "label": "hn-qn-2-0-mini-b1-480p",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "hn-qn-2-0-mini-c9-933-720p",
-    "label": "hn-qn-2-0-mini-c9-933-720p",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "jl-kling-4",
-    "label": "jl-kling-4",
+    "id": "jl-kling-4-5-preview",
+    "label": "jl-kling-4-5-preview",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           3,
-          5,
-          10,
+          6,
+          9,
+          12,
           15,
-          20,
-          30
+          18,
+          21,
+          24,
+          27,
+          30,
+          33,
+          36,
+          39,
+          42,
+          45
         ],
         "resolution": [
-          "1080p",
-          "720p"
+          "480p",
+          "1080p"
         ],
         "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
           "16:9",
           "9:16",
-          "1:1",
           "21:9"
         ]
       }
-    ]
-  },
-  {
-    "id": "JSadanco2.0",
-    "label": "JSadanco2.0",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "jw-qn-2-0-fast",
-    "label": "jw-qn-2-0-fast",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "jw-qn-2-5-flash",
-    "label": "jw-qn-2-5-flash",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
     ]
   },
   {
@@ -1949,23 +2304,85 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
+          "720p",
           "1080p",
+          "2k",
+          "4k"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "ld-happywan",
+    "label": "ld-happywan",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          2,
+          5,
+          8,
+          11,
+          14,
+          17,
+          20,
+          23,
+          26,
+          29,
+          32,
+          35,
+          38,
+          40
+        ],
+        "resolution": [
+          "480p",
           "720p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
           "4:3",
-          "3:4"
+          "3:4",
+          "16:9",
+          "9:16"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50"
+      ]
     ]
   },
   {
@@ -1976,92 +2393,38 @@ export default {
       {
         "duration": [
           4,
-          5,
+          6,
+          8,
           10,
-          15,
+          12,
+          14,
+          16,
+          18,
           20,
+          22,
+          24,
+          26,
+          28,
           30
         ],
         "resolution": [
           "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ld-seedance-2-5",
-    "label": "ld-seedance-2-5",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15,
-          20,
-          30
         ],
-        "resolution": [
-          "720p"
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16"
         ]
       }
-    ]
-  },
-  {
-    "id": "ll-qn-2-0",
-    "label": "ll-qn-2-0",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ll-qn-2-0-fast",
-    "label": "ll-qn-2-0-fast",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ll-qn-2-0-mini",
-    "label": "ll-qn-2-0-mini",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:10",
+        "audioReference:5"
+      ]
     ]
   },
   {
@@ -2072,17 +2435,35 @@ export default {
       {
         "duration": [
           4,
-          5,
+          6,
+          8,
           10,
-          15,
+          12,
+          14,
+          16,
+          18,
           20,
+          22,
+          24,
+          26,
+          28,
           30
         ],
         "resolution": [
           "480p",
-          "720p"
+          "720p",
+          "1080p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -2093,150 +2474,73 @@ export default {
       {
         "duration": [
           4,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "magi-2",
-    "label": "magi-2",
-    "type": "video",
-    "mode": [
-      "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
           6,
           8,
           10,
           12,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "MAX-seedance-2.5",
-    "label": "MAX-seedance-2.5",
-    "type": "video",
-    "mode": [
-      "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          6,
-          8,
-          10,
-          12,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "md-qn-2-0-900-720p",
-    "label": "md-qn-2-0-900-720p",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          6,
-          8
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mf-gemini-omni-1-2-flash",
-    "label": "mf-gemini-omni-1-2-flash",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          3,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mf-qn-2-5-flash-gz",
-    "label": "mf-qn-2-5-flash-gz",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
+          14,
+          16,
+          18,
           20,
+          22,
+          24,
+          26,
+          28,
           30
         ],
         "resolution": [
-          "480p",
-          "720p"
+          "480p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:10",
+        "videoReference:5",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "mf-happywan",
+    "label": "mf-happywan",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -2247,16 +2551,69 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "1080p",
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "mf-seed-audio-1-5",
+    "label": "mf-seed-audio-1-5",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          2,
+          11,
+          20,
+          29,
+          38,
+          47,
+          56,
+          65,
+          74,
+          83,
+          92,
+          101,
+          110,
+          119,
+          120
+        ],
+        "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "videoReference:1",
+        "audioReference:5"
+      ]
     ]
   },
   {
@@ -2303,71 +2660,30 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
           "720p"
         ]
       }
-    ]
-  },
-  {
-    "id": "mg-qn-2-5-6",
-    "label": "mg-qn-2-5-6",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "minimax-h3-768p",
-    "label": "minimax-h3-768p",
-    "type": "video",
+    ],
     "mode": [
       "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          6,
-          8,
-          10,
-          12,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
-        ]
-      }
+      [
+        "imageReference:30"
+      ]
     ]
   },
   {
@@ -2378,171 +2694,361 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "mj-qn-2-5-vd-480p",
-    "label": "mj-qn-2-5-vd-480p",
+    "id": "mm-qn-2-5-full",
+    "label": "mm-qn-2-5-full",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          4,
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "480p",
           "720p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
           "4:3",
-          "3:4"
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "mjs-qn-2-0-fast",
-    "label": "mjs-qn-2-0-fast",
+    "id": "mvd-kling-4-5",
+    "label": "mvd-kling-4-5",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          5,
-          10,
-          15
+          3,
+          6,
+          9,
+          12,
+          15,
+          18,
+          21,
+          24,
+          27,
+          30,
+          33,
+          36,
+          39,
+          42,
+          45
         ],
         "resolution": [
-          "720p"
+          "480p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
     ]
   },
   {
-    "id": "mjs-qn-2-0-full",
-    "label": "mjs-qn-2-0-full",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mjs-qn-2-0-mini",
-    "label": "mjs-qn-2-0-mini",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mjs-qn-2-5",
-    "label": "mjs-qn-2-5",
+    "id": "mw-happywan-deal",
+    "label": "mw-happywan-deal",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
+          7,
           10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mjs-qn-2-5-flash",
-    "label": "mjs-qn-2-5-flash",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15,
-          20,
-          30
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
         ],
         "resolution": [
           "480p",
-          "720p"
+          "720p",
+          "1080p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:50",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "ml-wan-3",
-    "label": "ml-wan-3",
+    "id": "mw-kling-4-5",
+    "label": "mw-kling-4-5",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
+          7,
           10,
-          15,
-          20,
-          30
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
         ],
         "resolution": [
-          "1080p",
-          "720p"
+          "480p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "singleImage"
     ]
   },
   {
-    "id": "MMX-seedance-2.5",
-    "label": "MMX-seedance-2.5",
+    "id": "mw-qn-2-6",
+    "label": "mw-qn-2-6",
     "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
     "mode": [
       "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "mw-qn-2-6-flash",
+    "label": "mw-qn-2-6-flash",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
     ],
-    "audio": "optional",
+    "mode": [
+      "text",
+      [
+        "imageReference:10",
+        "videoReference:5",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "mw-qn-2-6-flash-t",
+    "label": "mw-qn-2-6-flash-t",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:10",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "mw-qn-2-6-t",
+    "label": "mw-qn-2-6-t",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "mw-seed-audio-1-5",
+    "label": "mw-seed-audio-1-5",
+    "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
@@ -2550,317 +3056,261 @@ export default {
           5,
           6,
           8,
-          10,
-          12,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ms-minimax-h3",
-    "label": "ms-minimax-h3",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ms-minimax-h3-upscale",
-    "label": "ms-minimax-h3-upscale",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "muse-zr-700",
-    "label": "muse-zr-700",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mw-vidu-q4",
-    "label": "mw-vidu-q4",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
           10
         ],
         "resolution": [
-          "1080p",
           "720p"
-        ],
-        "ratio": [
-          "1:1",
-          "16:9",
-          "9:16",
-          "4:3",
-          "3:4"
         ]
       }
-    ]
-  },
-  {
-    "id": "mw-vidu-q4-nopeak",
-    "label": "mw-vidu-q4-nopeak",
-    "type": "video",
+    ],
     "mode": [
       "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
+      [
+        "videoReference:1",
+        "audioReference:6"
+      ]
+    ]
+  },
+  {
+    "id": "qora-happywan",
+    "label": "qora-happywan",
+    "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          4,
           5,
-          6,
           8,
-          10,
-          12,
-          15
+          11,
+          14,
+          17,
+          20,
+          23,
+          26,
+          29,
+          32,
+          35,
+          38,
+          41,
+          44,
+          45
         ],
         "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
+          "480p",
+          "720p",
+          "1080p",
+          "1080p-native"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
     ]
   },
   {
-    "id": "nw-grok-video-1-5",
-    "label": "nw-grok-video-1-5",
+    "id": "s5-happywan",
+    "label": "s5-happywan",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
+          7,
           10,
-          15
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
         ],
         "resolution": [
-          "1080p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
+          "480p",
+          "720p",
+          "1080p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "O-6SD-2-5-满血全参特价",
-    "label": "O-6SD-2-5-满血全参特价",
+    "id": "s5-qn-2-5",
+    "label": "s5-qn-2-5",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "21:9",
-          "4:3",
-          "3:4"
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "singleImage",
+      [
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "O-6SD-2-5-满血按次特价",
-    "label": "O-6SD-2-5-满血按次特价",
+    "id": "s5-qn-2-5-flash",
+    "label": "s5-qn-2-5-flash",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          4,
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
+          "480p",
           "720p"
         ],
         "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
           "16:9",
           "9:16",
-          "21:9",
-          "4:3",
-          "3:4"
+          "21:9"
         ]
       }
-    ]
-  },
-  {
-    "id": "rs-qn-2-0-fast",
-    "label": "rs-qn-2-0-fast",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          6,
-          8
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seedance-2-5-fullparam",
-    "label": "seedance-2-5-fullparam",
-    "type": "video",
+    ],
     "mode": [
       "text",
       "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
+      [
+        "imageReference:10",
+        "audioReference:5"
+      ]
+    ]
+  },
+  {
+    "id": "s5-qn-2-5-request",
+    "label": "s5-qn-2-5-request",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
+          30
+        ],
+        "resolution": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ]
+      }
     ],
-    "audio": "optional",
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "s5-qn-2-6",
+    "label": "s5-qn-2-6",
+    "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
           6,
           8,
           10,
           12,
-          15
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
         ],
         "resolution": [
-          "720p"
+          "720p",
+          "1080p",
+          "4k"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
           "4:3",
           "3:4",
+          "16:9",
+          "9:16",
           "21:9"
         ]
       }
-    ]
-  },
-  {
-    "id": "seedance-2-5-fullparam-pro",
-    "label": "seedance-2-5-fullparam-pro",
-    "type": "video",
+    ],
     "mode": [
       "text",
-      "singleImage",
-      "startEndRequired",
-      "endFrameOptional"
-    ],
-    "audio": "optional",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          6,
-          8,
-          10,
-          12,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
-        ]
-      }
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -2872,13 +3322,24 @@ export default {
         "duration": [
           4,
           5,
+          6,
+          7,
+          8,
+          9,
           10,
+          11,
+          12,
+          13,
+          14,
           15
         ],
         "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text"
     ]
   },
   {
@@ -2889,35 +3350,58 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "1080p",
-          "720p"
+          "1080p"
         ]
       }
+    ],
+    "mode": [
+      "text"
     ]
   },
   {
-    "id": "seedance2.5-Flash",
-    "label": "seedance2.5-Flash",
+    "id": "seedance2.5-MAX",
+    "label": "seedance2.5-MAX",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text"
     ]
   },
   {
@@ -2928,52 +3412,206 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text"
     ]
   },
   {
-    "id": "shuikule-qn-2-5-m",
-    "label": "shuikule-qn-2-5-m",
+    "id": "sh-kling-4-5",
+    "label": "sh-kling-4-5",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
+        ],
+        "resolution": [
+          "480p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
+    ]
+  },
+  {
+    "id": "sh-qn-2-5",
+    "label": "sh-qn-2-5",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "1080p",
           "720p"
         ],
         "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
           "16:9",
-          "9:16"
+          "9:16",
+          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "shuikule-seedance-2-5-m",
-    "label": "shuikule-seedance-2-5-m",
+    "id": "sh-qn-2-6",
+    "label": "sh-qn-2-6",
     "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
+    ],
     "mode": [
       "text",
-      "singleImage",
       "startEndRequired",
-      "endFrameOptional"
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "sh-qn-2-6-flash",
+    "label": "sh-qn-2-6-flash",
+    "type": "video",
+    "durationResolutionMap": [
+      {
+        "duration": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "resolution": [
+          "720p"
+        ],
+        "ratio": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      }
     ],
-    "audio": "optional",
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "videoReference:10",
+        "audioReference:10"
+      ]
+    ]
+  },
+  {
+    "id": "tk-qn-2-5-flash-official",
+    "label": "tk-qn-2-5-flash-official",
+    "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
@@ -2981,65 +3619,43 @@ export default {
           5,
           6,
           8,
-          10,
-          12,
-          15
+          10
         ],
         "resolution": [
+          "480p",
           "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4",
-          "21:9"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
     ]
   },
   {
-    "id": "tk-magi-2-official",
-    "label": "tk-magi-2-official",
+    "id": "tk-qn-2-5-full-official",
+    "label": "tk-qn-2-5-full-official",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
           5,
-          10,
-          15,
-          20,
-          30
+          6,
+          8,
+          10
         ],
         "resolution": [
+          "480p",
+          "720p",
           "1080p",
-          "720p"
+          "4k"
         ]
       }
-    ]
-  },
-  {
-    "id": "tt-gemini-omni-1-2-flash",
-    "label": "tt-gemini-omni-1-2-flash",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          3,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired"
     ]
   },
   {
@@ -3052,52 +3668,55 @@ export default {
           4,
           5,
           6,
-          8
+          8,
+          10
         ],
         "resolution": [
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text"
     ]
   },
   {
-    "id": "ty-face-processing-1-0",
-    "label": "ty-face-processing-1-0",
+    "id": "ty-happywan",
+    "label": "ty-happywan",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          4,
+          2,
           5,
-          6,
-          8
+          8,
+          11,
+          14,
+          17,
+          20,
+          23,
+          26,
+          29,
+          32,
+          35,
+          38,
+          41,
+          44,
+          45
         ],
         "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ty-qn-2-0-full-933-w-720p",
-    "label": "ty-qn-2-0-full-933-w-720p",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15
-        ],
-        "resolution": [
+          "480p",
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      "startEndRequired",
+      [
+        "imageReference:50",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -3108,9 +3727,18 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
@@ -3118,249 +3746,91 @@ export default {
           "720p"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:10",
+        "audioReference:5"
+      ]
     ]
   },
   {
-    "id": "ty-qn-2-5-xc",
-    "label": "ty-qn-2-5-xc",
+    "id": "vg-qn-2-5-request",
+    "label": "vg-qn-2-5-request",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "1080p",
           "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
         ]
       }
+    ],
+    "mode": [
+      "text"
     ]
   },
   {
-    "id": "ty-seedance-2-5-1050-flxd",
-    "label": "ty-seedance-2-5-1050-flxd",
+    "id": "vp-happywan-4-5-prime",
+    "label": "vp-happywan-4-5-prime",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
-          5,
+          4,
+          7,
           10,
-          15,
-          20,
-          30
+          13,
+          16,
+          19,
+          22,
+          25,
+          28,
+          31,
+          34,
+          37,
+          40,
+          43,
+          45
         ],
         "resolution": [
           "480p",
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ty-wan-3-0-w-1055",
-    "label": "ty-wan-3-0-w-1055",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "1080p",
-          "720p"
+          "720p",
+          "1080p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
           "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vg-qn-2-0-full-933",
-    "label": "vg-qn-2-0-full-933",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vg-qn-2-0-max",
-    "label": "vg-qn-2-0-max",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vg-qn-2-0-mini-cc",
-    "label": "vg-qn-2-0-mini-cc",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "1:1",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vg-qn-2-5-pa",
-    "label": "vg-qn-2-5-pa",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "480p",
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vg-qn-2-5-wd",
-    "label": "vg-qn-2-5-wd",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vp-qn-2-0-903",
-    "label": "vp-qn-2-0-903",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
           "3:4",
-          "4:3",
-          "1:1"
+          "16:9",
+          "9:16",
+          "21:9"
         ]
       }
-    ]
-  },
-  {
-    "id": "vp-qn-2-0-933-s2",
-    "label": "vp-qn-2-0-933-s2",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:50",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -3371,192 +3841,108 @@ export default {
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
-        ],
-        "resolution": [
-          "720p"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vw-qn-2-0-fast",
-    "label": "vw-qn-2-0-fast",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          6,
-          8
         ],
         "resolution": [
           "720p"
         ],
         "ratio": [
-          "16:9",
-          "9:16",
           "1:1",
-          "4:3",
-          "3:4"
+          "16:9",
+          "9:16"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "X-6SD-2-5-Flash",
-    "label": "X-6SD-2-5-Flash",
+    "id": "vr-qn-2-5",
+    "label": "vr-qn-2-5",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           4,
-          5,
+          6,
+          8,
           10,
-          15,
+          12,
+          14,
+          16,
+          18,
           20,
+          22,
+          24,
+          26,
+          28,
           30
         ],
         "resolution": [
           "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "21:9",
-          "4:3",
-          "3:4"
         ]
       }
+    ],
+    "mode": [
+      "text",
+      [
+        "imageReference:30",
+        "videoReference:10",
+        "audioReference:10"
+      ]
     ]
   },
   {
-    "id": "Y-6SD-2-5-Flash",
-    "label": "Y-6SD-2-5-Flash",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          4,
-          5,
-          10,
-          15,
-          20,
-          25
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "21:9",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "Y-6SD-2-5-R",
-    "label": "Y-6SD-2-5-R",
+    "id": "特惠sd2.5-op",
+    "label": "特惠sd2.5-op",
     "type": "video",
     "durationResolutionMap": [
       {
         "duration": [
           5,
-          10,
+          7,
+          9,
+          11,
+          13,
           15,
-          20,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
           30
         ],
         "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
+          "720p",
+          "1080p"
         ]
       }
-    ]
-  },
-  {
-    "id": "Y-6SD-2-5-满血",
-    "label": "Y-6SD-2-5-满血",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "Y-6SD-2-5-满血按次",
-    "label": "Y-6SD-2-5-满血按次",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "21:9",
-          "4:3",
-          "3:4"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "Z-6SD-2-5-满血按次特价",
-    "label": "Z-6SD-2-5-满血按次特价",
-    "type": "video",
-    "durationResolutionMap": [
-      {
-        "duration": [
-          5,
-          10,
-          15,
-          20,
-          30
-        ],
-        "resolution": [
-          "720p"
-        ],
-        "ratio": [
-          "16:9",
-          "9:16",
-          "21:9",
-          "4:3",
-          "3:4"
-        ]
-      }
+    ],
+    "mode": [
+      "text",
+      [
+        "audioReference:10"
+      ]
     ]
   },
   {
@@ -3569,11 +3955,6 @@ export default {
         "voice": "alloy"
       }
     ]
-  },
-  {
-    "id": "mw-seed-audio-1-5",
-    "label": "mw-seed-audio-1-5",
-    "type": "audio"
   },
   {
     "id": "suno",
@@ -3594,7 +3975,7 @@ export default {
       "maxDescribe": 500
     }
   }
-],
+  ],
   generateImage,
   generateVideo,
   generateAudio,
